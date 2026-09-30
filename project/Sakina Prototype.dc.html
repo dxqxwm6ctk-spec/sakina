@@ -1,0 +1,417 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Amiri+Quran&family=Amiri:wght@400;700&family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#E7E1D5;} a{color:#2F5A4B;} a:hover{color:#1E3D32;}
+@keyframes skMoon{0%{opacity:0;transform:scale(.55) rotate(-35deg)}100%{opacity:1;transform:none}}
+@keyframes skFade{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+@keyframes skRing{from{opacity:0;transform:scale(.7)}to{opacity:1;transform:scale(1)}}
+@keyframes skLine{from{width:0}to{width:36px}}
+@keyframes skStar{0%{opacity:0;transform:scale(.25) rotate(-120deg)}55%{opacity:1}100%{opacity:.16;transform:scale(1) rotate(0)}}
+@keyframes skDisc{0%{opacity:0;transform:scale(.3)}70%{transform:scale(1.06)}100%{opacity:1;transform:scale(1)}}
+@keyframes skCut{0%{transform:translateX(90px)}100%{transform:translateX(0)}}
+@keyframes skGlow{0%{opacity:0;transform:scale(.4)}45%{opacity:1}100%{opacity:.45;transform:scale(1.2)}}
+@keyframes skPulse{0%{transform:scale(.5);opacity:.7}100%{transform:scale(2.6);opacity:0}}
+@keyframes skReveal{from{clip-path:inset(0 0 0 100%);letter-spacing:6px}to{clip-path:inset(0 0 0 0);letter-spacing:0}}
+@keyframes skShine{from{background-position:160% 0}to{background-position:-60% 0}}
+@keyframes skRise{0%{opacity:0;transform:translateY(0) scale(.6)}25%{opacity:1}100%{opacity:0;transform:translateY(-220px) scale(1)}}
+@keyframes skOut{to{opacity:0;transform:scale(1.12);filter:blur(8px)}}
+</style>
+</helmet>
+<div style="min-height:100vh;display:flex;align-items:center;justify-content:center;padding:32px;box-sizing:border-box;font-family:'IBM Plex Sans Arabic',sans-serif">
+<div style="{{ vars }}">
+<div dir="rtl" ref="{{ phoneRef }}" style="width:390px;height:844px;border-radius:46px;background:var(--bg,#0C0B09);color:var(--ink,#ECEBE7);overflow:hidden;position:relative;box-shadow:0 0 0 1px var(--line,#2A2620),0 0 0 10px #151515,0 50px 80px -40px rgba(0,0,0,.6);display:flex;flex-direction:column;user-select:none">
+<div dir="ltr" style="height:50px;flex:none;display:flex;justify-content:space-between;align-items:flex-end;padding:0 32px 6px;font:600 15px system-ui;color:var(--ink,#ECEBE7);position:relative;z-index:30"><span>9:41</span><span style="display:flex;gap:6px;align-items:center"><span style="width:16px;height:10px;background:var(--ink,#ECEBE7);border-radius:2px"></span><span style="width:24px;height:11px;border:1.5px solid var(--ink,#ECEBE7);border-radius:3px"></span></span></div>
+
+<sc-if value="{{ isMushaf }}" hint-placeholder-val="{{ true }}">
+<div style="flex:1;display:flex;flex-direction:column;background:var(--page,#000000);position:relative;min-height:0">
+<div style="height:44px;flex:none;display:flex;align-items:center;justify-content:space-between;padding:0 20px 0 18px;font-size:15px">
+<div onClick="{{ openIndex }}" style="display:flex;align-items:center;gap:8px;cursor:pointer"><span>{{ surahName }}</span><span style="width:12px;height:12px;border-radius:3px;background:var(--gold,#C9A038);display:flex;align-items:center;justify-content:center;font:700 9px system-ui;color:var(--page,#000000)">‹</span></div>
+<div onClick="{{ toggleChrome }}" style="display:grid;grid-template-columns:8px 8px;gap:3px;cursor:pointer;padding:6px"><span style="width:8px;height:8px;box-sizing:border-box;border:1.5px solid var(--gold,#C9A038);border-radius:2px"></span><span style="width:8px;height:8px;box-sizing:border-box;border:1.5px solid var(--gold,#C9A038);border-radius:2px"></span><span style="width:8px;height:8px;box-sizing:border-box;border:1.5px solid var(--gold,#C9A038);border-radius:2px"></span><span style="width:8px;height:8px;box-sizing:border-box;border:1.5px solid var(--gold,#C9A038);border-radius:2px"></span></div>
+<div onClick="{{ toggleBookmark }}" style="display:flex;align-items:center;gap:8px;cursor:pointer"><span>{{ juzLabel }}</span><span style="width:14px;height:20px;background:var(--gold,#C9A038);clip-path:polygon(0 0,100% 0,100% 100%,50% 76%,0 100%);display:flex;justify-content:center;padding-top:2px;box-sizing:border-box"><span style="width:8px;height:14px;background:{{ bookmarkInner }};clip-path:polygon(0 0,100% 0,100% 100%,50% 70%,0 100%)"></span></span></div>
+</div>
+<div onPointerDown="{{ onDown }}" onPointerUp="{{ onUp }}" style="flex:1;min-height:0;padding:0 12px 0 6px;display:flex;flex-direction:column;justify-content:{{ pageJustify }};overflow:hidden;position:relative;touch-action:pan-y;cursor:pointer">
+<div style="position:absolute;right:-7px;top:0;bottom:0;width:2px;background:var(--edge,#6E5A2A)"></div>
+<sc-if value="{{ loading }}"><div style="position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:13px;color:var(--muted,#8A7F68)">جارٍ تحميل الصفحة {{ pageAr }}…</div></sc-if>
+<sc-for list="{{ rows }}" as="r" hint-placeholder-count="15">
+<sc-if value="{{ r.isHeader }}"><div style="height:42px;flex:none;border:1.5px solid var(--gold2,#B8912F);background:var(--banner,#0B0A07);display:flex;align-items:center;gap:4px;padding:0 5px;margin:4px 0"><span style="display:flex;align-items:center;gap:3px;flex:none"><span style="width:9px;height:9px;transform:rotate(45deg);border:1.5px solid var(--gold,#C9A038)"></span><span style="width:12px;height:12px;border-radius:50%;border:1.5px solid var(--gold,#C9A038)"></span></span><div style="flex:1;height:32px;border:1.5px solid var(--gold2,#B8912F);border-radius:16px;display:flex;align-items:center;justify-content:center;font:700 20px 'Amiri',serif">{{ r.title }}</div><span style="display:flex;align-items:center;gap:3px;flex:none;flex-direction:row-reverse"><span style="width:9px;height:9px;transform:rotate(45deg);border:1.5px solid var(--gold,#C9A038)"></span><span style="width:12px;height:12px;border-radius:50%;border:1.5px solid var(--gold,#C9A038)"></span></span></div></sc-if>
+<sc-if value="{{ r.isBism }}"><div style="height:40px;flex:none;display:flex;align-items:center;justify-content:center;font-size:24px;font-family:'Amiri Quran',serif">بِسْمِ ٱللَّهِ ٱلرَّحْمَٰنِ ٱلرَّحِيمِ</div></sc-if>
+<sc-if value="{{ r.isEmpty }}"><div style="height:44px;flex:none"></div></sc-if>
+<sc-if value="{{ r.isLine }}"><div data-mline="1" style="height:44px;flex:none;display:flex;align-items:center;justify-content:{{ r.jc }};gap:{{ r.gap }};white-space:nowrap;overflow:hidden;font-family:{{ r.font }};font-size:22px;padding:0 2px"><sc-for list="{{ r.items }}" as="it"><span style="line-height:44px;color:{{ it.c }}">{{ it.w }}</span></sc-for></div></sc-if>
+</sc-for>
+</div>
+<div style="height:52px;flex:none;display:flex;align-items:center;justify-content:space-between;padding:0 18px 10px">
+<span onClick="{{ nextPage }}" style="width:32px;height:32px;display:flex;align-items:center;justify-content:center;cursor:pointer;color:var(--gold,#C9A038);font-size:18px">‹</span>
+<span style="height:28px;padding:0 3px;border-radius:14px;background:var(--gold,#C9A038);display:flex;align-items:center"><span style="height:22px;padding:0 14px;border-radius:11px;background:var(--marker,#15110A);display:flex;align-items:center;font:600 13px 'IBM Plex Sans Arabic';color:var(--markerInk,#F0D68A)">{{ pageAr }}</span></span>
+<span onClick="{{ prevPage }}" style="width:32px;height:32px;display:flex;align-items:center;justify-content:center;cursor:pointer;color:var(--gold,#C9A038);font-size:18px">›</span>
+</div>
+</div>
+</sc-if>
+
+<sc-if value="{{ isIndex }}">
+<div style="flex:1;min-height:0;display:flex;flex-direction:column;padding-bottom:84px">
+<div style="padding:14px 22px 12px;display:flex;flex-direction:column;gap:12px;flex:none">
+<div style="font:700 30px 'Amiri',serif">الفهرس</div>
+<div style="font-size:12px;color:var(--muted,#8A7F68)">اختر سورة للانتقال إلى صفحتها</div>
+</div>
+<div style="flex:1;overflow-y:auto;padding:0 22px">
+<sc-for list="{{ chapters }}" as="s" hint-placeholder-count="10">
+<div onClick="{{ s.go }}" style="display:flex;align-items:center;gap:16px;height:62px;border-bottom:1px solid var(--line,#2A2620);cursor:pointer">
+<div style="width:34px;height:34px;display:flex;align-items:center;justify-content:center;position:relative;flex:none"><span style="position:absolute;width:24px;height:24px;transform:rotate(45deg);border:1px solid var(--gold,#C9A038)"></span><span style="font-size:12px;font-weight:600;position:relative">{{ s.n }}</span></div>
+<div style="flex:1;display:flex;flex-direction:column;gap:1px"><div style="font:700 20px 'Amiri',serif">{{ s.name }}</div><div style="font-size:11px;color:var(--muted,#8A7F68)">{{ s.meta }}</div></div>
+<div style="font-size:12px;color:var(--muted,#8A7F68)">ص {{ s.page }}</div>
+</div>
+</sc-for>
+</div>
+</div>
+</sc-if>
+
+<sc-if value="{{ isToday }}">
+<div style="flex:1;padding:18px 22px 100px;display:flex;flex-direction:column;gap:20px;overflow:hidden">
+<div style="display:flex;flex-direction:column;gap:4px"><div style="font-size:13px;color:var(--muted,#8A7F68)">الأربعاء · ١٨ ربيع الآخر ١٤٤٨</div><div style="font:700 30px 'Amiri',serif">مساء النور</div></div>
+<div onClick="{{ openMushaf }}" style="background:var(--accent,#C9A038);color:var(--onAccent,#0C0B09);border-radius:22px;padding:22px;display:flex;flex-direction:column;gap:16px;cursor:pointer">
+<div style="font-size:12px;opacity:.8">تابع القراءة</div>
+<div style="display:flex;justify-content:space-between;align-items:flex-end"><div style="display:flex;flex-direction:column;gap:2px"><div style="font:700 32px 'Amiri',serif;line-height:1.2">سورة {{ surahShort }}</div><div style="font-size:13px;opacity:.8">الصفحة {{ pageAr }} · {{ juzLabel }}</div></div><div style="height:44px;padding:0 20px;border-radius:22px;background:var(--onAccent,#0C0B09);color:var(--accent,#C9A038);display:flex;align-items:center;font-weight:600;font-size:14px">افتح</div></div>
+</div>
+<div style="display:flex;flex-direction:column;gap:10px;padding:18px;border:1px solid var(--line,#2A2620);border-radius:18px">
+<div style="display:flex;justify-content:space-between;font-size:12px;color:var(--muted,#8A7F68)"><span>الختمة</span><span>{{ khatmaAr }}٪</span></div>
+<div style="height:4px;background:var(--line,#2A2620);border-radius:2px;overflow:hidden"><div style="height:4px;width:{{ khatmaW }};background:var(--gold,#C9A038)"></div></div>
+</div>
+<div style="display:flex;justify-content:space-between;align-items:center;padding:16px 18px;border:1px solid var(--line,#2A2620);border-radius:18px"><div style="display:flex;flex-direction:column;gap:2px"><div style="font-size:12px;color:var(--muted,#8A7F68)">الصلاة القادمة</div><div style="font-size:18px;font-weight:600">المغرب · ٦:٠٠ م</div></div><div style="font-size:20px;color:var(--gold,#C9A038)">‎−١:٢٤</div></div>
+<div style="display:flex;flex-direction:column;gap:8px;text-align:center;padding-top:6px"><div style="font:25px/2 'Amiri Quran',serif">أَلَا بِذِكْرِ ٱللَّهِ تَطْمَئِنُّ ٱلْقُلُوبُ</div><div style="font-size:12px;color:var(--muted,#8A7F68)">الرعد · ٢٨</div></div>
+</div>
+</sc-if>
+
+<sc-if value="{{ isMore }}">
+<div style="flex:1;padding:18px 22px 100px;display:flex;flex-direction:column;gap:18px">
+<div style="font:700 30px 'Amiri',serif">المزيد</div>
+<div style="border:1px solid var(--line,#2A2620);border-radius:18px;overflow:hidden">
+<div onClick="{{ toggleTheme }}" style="display:flex;justify-content:space-between;align-items:center;height:56px;padding:0 16px;border-bottom:1px solid var(--line,#2A2620);cursor:pointer"><span>الوضع الداكن</span><span style="width:46px;height:28px;border-radius:14px;background:{{ switchBg }};display:flex;align-items:center;padding:0 3px;box-sizing:border-box;justify-content:{{ switchJc }}"><span style="width:22px;height:22px;border-radius:50%;background:#FBF9F4"></span></span></div>
+<div onClick="{{ replaySplash }}" style="display:flex;justify-content:space-between;align-items:center;height:56px;padding:0 16px;border-bottom:1px solid var(--line,#2A2620);cursor:pointer"><span>إعادة شاشة البداية</span><span style="color:var(--muted,#8A7F68)">‹</span></div>
+<div onClick="{{ goBookmark }}" style="display:flex;justify-content:space-between;align-items:center;height:56px;padding:0 16px;cursor:pointer"><span>الانتقال إلى العلامة</span><span style="color:var(--muted,#8A7F68);font-size:13px">{{ bookmarkLabel }}</span></div>
+</div>
+<div style="font-size:12px;color:var(--muted,#8A7F68);line-height:1.8">في المصحف: اسحب يميناً أو اضغط يسار الصفحة للصفحة التالية، ويمينها للسابقة. اضغط وسط الصفحة لإظهار شريط التنقل. الأسهم في لوحة المفاتيح تعمل أيضاً.</div>
+</div>
+</sc-if>
+
+<sc-if value="{{ isHifz }}">
+<div style="flex:1;min-height:0;overflow-y:auto;padding:14px 22px 104px;display:flex;flex-direction:column;gap:18px">
+
+<sc-if value="{{ hz.showPlans }}">
+<div style="display:flex;flex-direction:column;gap:4px"><div style="font:700 30px 'Amiri',serif">خطط الحفظ</div><div style="font-size:13px;color:var(--muted,#8A7F68);line-height:1.7">اختر خطة ثم عدّل مقدارها على وقتك. تقدر تغيّرها أي وقت.</div></div>
+<div style="display:flex;flex-direction:column;gap:10px">
+<sc-for list="{{ hz.presets }}" as="p" hint-placeholder-count="6">
+<div onClick="{{ p.pick }}" style="display:flex;align-items:center;gap:14px;padding:14px 16px;border:1px solid var(--line,#2A2620);border-radius:18px;cursor:pointer">
+<div style="width:46px;height:46px;border-radius:14px;background:var(--soft,#17150F);display:flex;align-items:center;justify-content:center;flex:none;position:relative"><span style="position:absolute;width:26px;height:26px;border:1px solid var(--gold,#C9A038);transform:rotate(45deg)"></span><span style="position:relative;font-size:13px;font-weight:700;color:var(--gold,#C9A038)">{{ p.badge }}</span></div>
+<div style="flex:1;display:flex;flex-direction:column;gap:3px"><div style="font:700 19px 'Amiri',serif">{{ p.name }}</div><div style="font-size:12px;color:var(--muted,#8A7F68)">{{ p.sub }}</div></div>
+<span style="color:var(--muted,#8A7F68);font-size:18px">‹</span>
+</div>
+</sc-for>
+</div>
+</sc-if>
+
+<sc-if value="{{ hz.showSetup }}">
+<div style="display:flex;justify-content:space-between;align-items:center;font-size:13px"><span onClick="{{ hz.back }}" style="color:var(--accent,#C9A038);cursor:pointer">رجوع</span><span style="color:var(--muted,#8A7F68)">إعداد الخطة</span><span style="width:30px"></span></div>
+<div style="display:flex;flex-direction:column;gap:4px"><div style="font:700 30px 'Amiri',serif">{{ hz.setupName }}</div><div style="font-size:13px;color:var(--muted,#8A7F68)">{{ hz.totalLabel }}</div></div>
+<div style="display:flex;flex-direction:column;gap:10px"><div style="font-size:12px;color:var(--muted,#8A7F68)">المقدار اليومي</div>
+<div style="display:flex;background:var(--soft,#17150F);border-radius:12px;padding:4px;gap:4px"><sc-for list="{{ hz.amounts }}" as="o"><div onClick="{{ o.pick }}" style="flex:1;height:40px;border-radius:9px;display:flex;align-items:center;justify-content:center;font-size:13px;cursor:pointer;background:{{ o.bg }};color:{{ o.color }};font-weight:{{ o.weight }}">{{ o.label }}</div></sc-for></div></div>
+<div style="display:flex;flex-direction:column;gap:10px"><div style="font-size:12px;color:var(--muted,#8A7F68)">أيام الحفظ في الأسبوع</div>
+<div style="display:flex;background:var(--soft,#17150F);border-radius:12px;padding:4px;gap:4px"><sc-for list="{{ hz.dayOpts }}" as="o"><div onClick="{{ o.pick }}" style="flex:1;height:40px;border-radius:9px;display:flex;align-items:center;justify-content:center;font-size:13px;cursor:pointer;background:{{ o.bg }};color:{{ o.color }};font-weight:{{ o.weight }}">{{ o.label }}</div></sc-for></div></div>
+<sc-if value="{{ hz.isFull }}"><div style="display:flex;flex-direction:column;gap:10px"><div style="font-size:12px;color:var(--muted,#8A7F68)">نقطة البداية</div>
+<div style="display:flex;background:var(--soft,#17150F);border-radius:12px;padding:4px;gap:4px"><sc-for list="{{ hz.dirOpts }}" as="o"><div onClick="{{ o.pick }}" style="flex:1;height:40px;border-radius:9px;display:flex;align-items:center;justify-content:center;font-size:13px;cursor:pointer;background:{{ o.bg }};color:{{ o.color }};font-weight:{{ o.weight }}">{{ o.label }}</div></sc-for></div></div></sc-if>
+<div style="border:1px solid var(--line,#2A2620);border-radius:18px;overflow:hidden">
+<sc-for list="{{ hz.revOpts }}" as="o"><div onClick="{{ o.pick }}" style="display:flex;justify-content:space-between;align-items:center;gap:12px;padding:12px 16px;border-bottom:1px solid var(--line,#2A2620);cursor:pointer"><div style="display:flex;flex-direction:column;gap:2px"><span style="font-size:15px">{{ o.label }}</span><span style="font-size:11px;color:var(--muted,#8A7F68)">{{ o.sub }}</span></div><span style="width:46px;height:28px;flex:none;border-radius:14px;background:{{ o.bg }};display:flex;align-items:center;padding:0 3px;box-sizing:border-box;justify-content:{{ o.jc }}"><span style="width:22px;height:22px;border-radius:50%;background:#FBF9F4"></span></span></div></sc-for>
+</div>
+<div style="padding:18px;border-radius:18px;background:var(--soft,#17150F);display:flex;flex-direction:column;gap:6px">
+<div style="font-size:12px;color:var(--muted,#8A7F68)">بهذا المعدّل تُتمّ الحفظ خلال</div>
+<div style="font:600 26px 'IBM Plex Sans Arabic';color:var(--gold,#C9A038)">{{ hz.estSpan }}</div>
+<div style="font-size:12px;color:var(--muted,#8A7F68)">تقريباً في {{ hz.estDate }} · {{ hz.dailyMins }}</div>
+</div>
+<div onClick="{{ hz.start }}" style="height:52px;flex:none;border-radius:16px;background:var(--accent,#C9A038);color:var(--onAccent,#0C0B09);display:flex;align-items:center;justify-content:center;font-size:16px;font-weight:600;cursor:pointer">ابدأ الخطة</div>
+</sc-if>
+
+<sc-if value="{{ hz.showDash }}">
+<div style="display:flex;justify-content:space-between;align-items:flex-end"><div style="display:flex;flex-direction:column;gap:2px"><div style="font-size:12px;color:var(--muted,#8A7F68)">خطتك · اليوم {{ hz.dayAr }}</div><div style="font:700 26px 'Amiri',serif">{{ hz.planName }}</div></div><span onClick="{{ hz.edit }}" style="font-size:13px;color:var(--accent,#C9A038);cursor:pointer">تعديل</span></div>
+<div style="display:flex;align-items:center;gap:18px;padding:18px;border:1px solid var(--line,#2A2620);border-radius:20px">
+<div style="width:104px;height:104px;border-radius:50%;flex:none;background:{{ hz.ring }};display:flex;align-items:center;justify-content:center"><div style="width:92px;height:92px;border-radius:50%;background:var(--bg,#0C0B09);display:flex;flex-direction:column;align-items:center;justify-content:center"><span style="font:600 24px 'IBM Plex Sans Arabic';line-height:1.1">{{ hz.pctAr }}٪</span><span style="font-size:10px;color:var(--muted,#8A7F68)">محفوظ</span></div></div>
+<div style="flex:1;display:flex;flex-direction:column;gap:8px;font-size:13px">
+<div style="display:flex;justify-content:space-between"><span style="color:var(--muted,#8A7F68)">المحفوظ</span><span style="font-weight:600">{{ hz.doneLabel }}</span></div>
+<div style="display:flex;justify-content:space-between"><span style="color:var(--muted,#8A7F68)">المتبقي</span><span style="font-weight:600">{{ hz.leftLabel }}</span></div>
+<div style="display:flex;justify-content:space-between"><span style="color:var(--muted,#8A7F68)">الختم المتوقع</span><span style="font-weight:600">{{ hz.estDate }}</span></div>
+<div style="display:flex;justify-content:space-between"><span style="color:var(--muted,#8A7F68)">أيام متتالية</span><span style="font-weight:600;color:var(--gold,#C9A038)">{{ hz.streakAr }}</span></div>
+</div>
+</div>
+<sc-if value="{{ hz.finished }}"><div style="padding:18px;border-radius:18px;background:var(--accent,#C9A038);color:var(--onAccent,#0C0B09);text-align:center;font:700 20px 'Amiri',serif">أتممت الخطة، بارك الله فيك وفي حفظك</div></sc-if>
+<div style="display:flex;flex-direction:column;gap:4px">
+<div style="display:flex;justify-content:space-between;font-size:12px;color:var(--muted,#8A7F68)"><span>مهام اليوم</span><span>{{ hz.tasksDone }}</span></div>
+<sc-for list="{{ hz.tasks }}" as="t">
+<div style="display:flex;align-items:center;gap:14px;padding:12px 0;border-bottom:1px solid var(--line,#2A2620)">
+<span onClick="{{ t.toggle }}" style="width:26px;height:26px;border-radius:50%;flex:none;box-sizing:border-box;cursor:pointer;background:{{ t.checkBg }};border:{{ t.checkBorder }};display:flex;align-items:center;justify-content:center;color:var(--onAccent,#0C0B09);font-size:13px;font-weight:700">{{ t.mark }}</span>
+<div style="flex:1;display:flex;flex-direction:column;gap:2px;opacity:{{ t.op }}"><div style="font-size:11px;color:var(--gold,#C9A038);font-weight:600">{{ t.kind }}</div><div style="font-size:15px;font-weight:600">{{ t.title }}</div><div style="font-size:11px;color:var(--muted,#8A7F68)">{{ t.sub }}</div></div>
+<span onClick="{{ t.open }}" style="height:34px;padding:0 14px;border-radius:17px;border:1px solid var(--line,#2A2620);font-size:12px;display:flex;align-items:center;cursor:pointer">افتح</span>
+</div>
+</sc-for>
+</div>
+<div onClick="{{ hz.nextDay }}" style="height:48px;flex:none;border-radius:14px;background:{{ hz.nextBg }};color:{{ hz.nextColor }};display:flex;align-items:center;justify-content:center;font-size:14px;font-weight:600;cursor:pointer">{{ hz.nextLabel }}</div>
+<sc-if value="{{ hz.isFull }}"><div style="display:flex;flex-direction:column;gap:10px"><div style="font-size:12px;color:var(--muted,#8A7F68)">الأجزاء</div>
+<div style="display:grid;grid-template-columns:repeat(10,1fr);gap:5px"><sc-for list="{{ hz.grid }}" as="g"><span style="aspect-ratio:1;border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:600;background:{{ g.bg }};color:{{ g.color }}">{{ g.n }}</span></sc-for></div></div></sc-if>
+<sc-if value="{{ hz.notFull }}"><div style="display:flex;flex-direction:column;gap:10px"><div style="font-size:12px;color:var(--muted,#8A7F68)">الصفحات</div>
+<div style="display:flex;flex-wrap:wrap;gap:4px"><sc-for list="{{ hz.grid }}" as="g"><span style="width:26px;height:26px;border-radius:7px;display:flex;align-items:center;justify-content:center;font-size:9px;background:{{ g.bg }};color:{{ g.color }}">{{ g.n }}</span></sc-for></div></div></sc-if>
+<div onClick="{{ hz.reset }}" style="text-align:center;font-size:13px;color:var(--muted,#8A7F68);cursor:pointer;padding:6px">اختيار خطة أخرى</div>
+</sc-if>
+
+</div>
+</sc-if>
+
+<sc-if value="{{ showTabs }}">
+<div style="position:absolute;left:0;right:0;bottom:0;height:84px;border-top:1px solid var(--line,#2A2620);display:flex;justify-content:space-around;padding-top:12px;box-sizing:border-box;font-size:11px;background:var(--bg,#0C0B09);z-index:10">
+<sc-for list="{{ tabs }}" as="t">
+<div onClick="{{ t.go }}" style="display:flex;flex-direction:column;align-items:center;gap:7px;cursor:pointer;min-width:56px;color:{{ t.color }};font-weight:{{ t.weight }}"><span style="width:6px;height:6px;transform:rotate(45deg);background:{{ t.dot }}"></span>{{ t.label }}</div>
+</sc-for>
+</div>
+</sc-if>
+
+<sc-if value="{{ showSplash }}">{{ splashEl }}</sc-if>
+</div>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script>
+class Component extends DCLogic {
+  state = { screen: 'mushaf', page: +(localStorage.getItem('sakina_page') || 595), loading: true, chrome: false, dark: localStorage.getItem('sakina_dark') !== '0', splash: true, splashOut: false, chapters: [], bookmark: +(localStorage.getItem('sakina_bm') || 0), tick: 0, plan: JSON.parse(localStorage.getItem('sakina_hifz') || 'null'), draft: null };
+  cache = {};
+  phoneRef = React.createRef();
+  ar = n => String(n).replace(/\d/g, x => '٠١٢٣٤٥٦٧٨٩'[x]);
+  componentDidMount() {
+    this.startSplash();
+    fetch('https://api.quran.com/api/v4/chapters?language=ar').then(r => r.json()).then(j => { this.setState({ chapters: j.chapters }); this.loadPage(this.state.page); }).catch(() => this.loadPage(this.state.page));
+    this.onKey = e => { if (this.state.screen !== 'mushaf') return; if (e.key === 'ArrowLeft') this.go(1); if (e.key === 'ArrowRight') this.go(-1); };
+    window.addEventListener('keydown', this.onKey);
+  }
+  componentWillUnmount() { window.removeEventListener('keydown', this.onKey); clearTimeout(this.t1); clearTimeout(this.t2); }
+  componentDidUpdate() { cancelAnimationFrame(this.raf); this.raf = requestAnimationFrame(() => this.fit()); }
+  startSplash() {
+    clearTimeout(this.t1); clearTimeout(this.t2);
+    this.setState({ splash: true, splashOut: false });
+    this.t1 = setTimeout(() => this.setState({ splashOut: true }), 3900);
+    this.t2 = setTimeout(() => this.setState({ splash: false }), 4500);
+  }
+  fit() {
+    const root = this.phoneRef.current; if (!root) return;
+    const els = [...root.querySelectorAll('[data-mline]')]; if (!els.length) return;
+    const key = this.state.page + '|' + this.state.screen + '|' + els.length;
+    if (this.fitKey === key) return; this.fitKey = key;
+    const sizes = els.map(el => { let fs = 26; el.style.fontSize = fs + 'px'; while (el.scrollWidth > el.clientWidth + 1 && fs > 12) { fs -= 0.5; el.style.fontSize = fs + 'px'; } return fs; });
+    const s = [...sizes].sort((a, b) => a - b); const med = s[Math.floor(s.length / 2)];
+    els.forEach((el, i) => el.style.fontSize = Math.min(sizes[i], med) + 'px');
+  }
+  async fetchPage(p) {
+    const fam = 'QCFp' + p;
+    if (![...document.fonts].some(f => f.family === fam)) {
+      const ff = new FontFace(fam, 'url(https://verses.quran.com/fonts/quran/hafs/v2/woff2/p' + p + '.woff2)');
+      await ff.load(); document.fonts.add(ff);
+    }
+    const ps = [p - 1, p, p + 1].filter(x => x >= 1 && x <= 604);
+    const js = await Promise.all(ps.map(x => fetch('https://api.quran.com/api/v4/verses/by_page/' + x + '?words=true&word_fields=code_v2,line_number,v2_page&per_page=50').then(r => r.json())));
+    const lines = {}; const starts = {}; let meta = null;
+    js.forEach(j => j.verses.forEach(v => v.words.forEach(w => {
+      if (w.v2_page !== p) return;
+      const ch = +v.verse_key.split(':')[0];
+      if (!meta) meta = { ch, juz: v.juz_number };
+      (lines[w.line_number] = lines[w.line_number] || []).push({ w: w.code_v2, c: w.char_type_name === 'end' ? 'var(--gold,#C9A038)' : 'var(--ink,#ECEBE7)' });
+      if (v.verse_number === 1 && !(ch in starts)) starts[ch] = w.line_number;
+    })));
+    const short = p <= 2;
+    const nums = Object.keys(lines).map(Number);
+    const maxLn = short ? Math.max(...nums) : 15;
+    const title = ch => { const c = this.state.chapters.find(x => x.id === +ch); return 'سُورَةُ ' + (c ? c.name_arabic : ''); };
+    const rows = [];
+    for (let ln = 1; ln <= maxLn; ln++) {
+      if (lines[ln]) { rows.push({ isLine: true, font: "'" + fam + "'", jc: short ? 'center' : 'space-between', gap: short ? '6px' : '0', items: lines[ln] }); continue; }
+      const c1 = Object.keys(starts).find(c => starts[c] === ln + 1);
+      const c2 = Object.keys(starts).find(c => starts[c] === ln + 2);
+      if (c1 && (+c1 === 1 || +c1 === 9)) rows.push({ isHeader: true, title: title(c1) });
+      else if (c1) rows.push({ isBism: true });
+      else if (c2) rows.push({ isHeader: true, title: title(c2) });
+      else rows.push({ isEmpty: true });
+    }
+    return { rows, meta, short };
+  }
+  async loadPage(p) {
+    p = Math.max(1, Math.min(604, p));
+    localStorage.setItem('sakina_page', p);
+    this.setState({ page: p, loading: !this.cache[p] });
+    try {
+      if (!this.cache[p]) this.cache[p] = await this.fetchPage(p);
+      if (this.state.page === p) this.setState({ loading: false, tick: this.state.tick + 1 });
+      [p + 1, p - 1].forEach(q => { if (q >= 1 && q <= 604 && !this.cache[q]) this.fetchPage(q).then(d => this.cache[q] = d).catch(() => {}); });
+    } catch (e) { console.warn('page load failed', e); if (this.state.page === p) this.setState({ loading: false }); }
+  }
+  go(d) { this.loadPage(this.state.page + d); }
+  vars(dark) {
+    return dark
+      ? { '--bg': '#0C0B09', '--page': '#000000', '--ink': '#ECEBE7', '--muted': '#8A7F68', '--line': '#2A2620', '--gold': '#C9A038', '--gold2': '#B8912F', '--banner': '#0B0A07', '--marker': '#15110A', '--markerInk': '#F0D68A', '--edge': '#6E5A2A', '--accent': '#C9A038', '--onAccent': '#0C0B09', '--soft': '#17150F' }
+      : { '--bg': '#F6F2EA', '--page': '#F6F2EA', '--ink': '#1E2420', '--muted': '#6B6A62', '--line': '#E1D9C8', '--gold': '#A8842F', '--gold2': '#A8842F', '--banner': '#EFE8D6', '--marker': '#FBF9F4', '--markerInk': '#6E5420', '--edge': '#CDBF9C', '--accent': '#2F5A4B', '--onAccent': '#F6F2EA', '--soft': '#EDE7DA' };
+  }
+  splash() {
+    const e = React.createElement, out = this.state.splashOut;
+    const A = (n, d, dur, ease) => n + ' ' + dur + 's ' + (ease || 'cubic-bezier(.2,.8,.2,1)') + ' ' + d + 's both';
+    const sq = rot => e('span', { style: { position: 'absolute', inset: 0, border: '1.5px solid var(--gold,#C9A038)', transform: 'rotate(' + rot + 'deg)' } });
+    const star = e('div', { style: { position: 'absolute', top: '50%', left: '50%', width: 230, height: 230, marginLeft: -115, marginTop: -115 - 90, animation: A('skStar', .1, 1.6) } }, sq(0), sq(45));
+    const ring = (s, o, d) => e('div', { style: { position: 'absolute', top: '50%', left: '50%', width: s, height: s, marginLeft: -s / 2, marginTop: -s / 2 - 90, borderRadius: '50%', border: '1px solid rgba(201,160,56,' + o + ')', animation: A('skRing', d, 1.8) } });
+    const dots = Array.from({ length: 16 }, (_, i) => { const x = ((i * 37) % 100) / 100, s = 2 + (i % 3); return e('span', { key: i, style: { position: 'absolute', bottom: 180 + (i * 23) % 120, left: 60 + x * 270, width: s, height: s, borderRadius: '50%', background: 'var(--gold,#C9A038)', animation: 'skRise ' + (2.4 + (i % 5) * .35) + 's ease-out ' + (.8 + (i % 7) * .22) + 's infinite both' } }); });
+    const moon = e('div', { style: { width: 140, height: 140, position: 'relative', display: 'flex', alignItems: 'center', justifyContent: 'center' } },
+      e('span', { style: { position: 'absolute', inset: -40, borderRadius: '50%', background: 'radial-gradient(circle, rgba(201,160,56,.35) 0%, rgba(201,160,56,0) 65%)', animation: A('skGlow', .5, 1.8) } }),
+      e('span', { style: { position: 'absolute', width: 110, height: 110, borderRadius: '50%', border: '1.5px solid var(--gold,#C9A038)', animation: A('skPulse', 1.35, 1.3, 'ease-out') } }),
+      e('div', { style: { width: 112, height: 112, position: 'relative', overflow: 'hidden' } },
+        e('span', { style: { position: 'absolute', top: 6, left: 6, width: 100, height: 100, borderRadius: '50%', background: 'var(--gold,#C9A038)', animation: A('skDisc', .45, .9) } }),
+        e('span', { style: { position: 'absolute', top: 0, left: 36, width: 88, height: 88, borderRadius: '50%', background: 'var(--bg,#0C0B09)', animation: A('skCut', 1.15, .9, 'cubic-bezier(.7,0,.2,1)') } })));
+    const name = e('div', { style: { font: "700 60px 'Amiri',serif", lineHeight: 1.2, padding: '0 8px', backgroundImage: 'linear-gradient(100deg, var(--ink,#ECEBE7) 38%, var(--gold,#C9A038) 50%, var(--ink,#ECEBE7) 62%)', backgroundSize: '260% 100%', backgroundPosition: '-60% 0', WebkitBackgroundClip: 'text', backgroundClip: 'text', WebkitTextFillColor: 'transparent', animation: A('skReveal', 1.7, 1, 'cubic-bezier(.6,0,.2,1)') + ', skShine 1.4s ease-in-out 2.5s both' } }, 'سَكِينة');
+    return e('div', { style: { position: 'absolute', inset: 0, zIndex: 20, background: 'var(--bg,#0C0B09)', display: 'flex', flexDirection: 'column', alignItems: 'center', overflow: 'hidden', animation: out ? 'skOut .6s ease-in forwards' : 'none' } },
+      star, ring(300, .14, .3), ring(460, .08, .5), ...dots,
+      e('div', { style: { flex: 1, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 26, marginTop: -90, position: 'relative' } },
+        moon,
+        e('div', { style: { display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 14 } },
+          name,
+          e('span', { style: { height: 1, background: 'var(--gold2,#B8912F)', animation: A('skLine', 2.4, .8) } }),
+          e('div', { style: { fontSize: 13, letterSpacing: .5, color: 'var(--muted,#8A7F68)', animation: A('skFade', 2.6, .9) } }, 'مصحف · تلاوة · حفظ'))),
+      e('div', { style: { padding: '0 40px 58px', textAlign: 'center', position: 'relative', animation: A('skFade', 2.9, 1) } },
+        e('div', { style: { font: "19px/2 'Amiri Quran',serif", color: 'var(--muted,#8A7F68)' } }, 'هُوَ ٱلَّذِىٓ أَنزَلَ ٱلسَّكِينَةَ فِى قُلُوبِ ٱلْمُؤْمِنِينَ'),
+        e('div', { style: { fontSize: 11, color: 'var(--muted,#8A7F68)', opacity: .7 } }, 'الفتح · ٤')));
+  }
+  JUZ = [1,22,42,62,82,102,121,142,162,182,201,222,242,262,282,302,322,342,362,382,402,422,442,462,482,502,522,542,562,582];
+  range = (a, b) => Array.from({ length: b - a + 1 }, (_, i) => a + i);
+  juzOf = p => { let j = 1; this.JUZ.forEach((s, i) => { if (p >= s) j = i + 1; }); return j; };
+  presets = [
+    { id: 'full', name: 'القرآن الكريم كاملاً', badge: '٣٠', sub: '٦٠٤ صفحة · خطة طويلة بمراجعة ثابتة', full: true },
+    { id: 'amma', name: 'جزء عمّ', badge: '٣٠', sub: '٢٣ صفحة · البداية المعتادة للحفظ', pages: this.range(582, 604) },
+    { id: 'tabarak', name: 'جزء تبارك', badge: '٢٩', sub: '٢٠ صفحة', pages: this.range(562, 581) },
+    { id: 'munjiyat', name: 'سور مختارة', badge: '٥', sub: 'يس · السجدة · الدخان · الواقعة · الملك', pages: [...this.range(415, 417), ...this.range(440, 445), ...this.range(496, 498), ...this.range(534, 537), ...this.range(562, 564)] },
+    { id: 'kahf', name: 'سورة الكهف', badge: '١٨', sub: '١٢ صفحة · لقراءة الجمعة', pages: this.range(293, 304) },
+    { id: 'baqara', name: 'سورة البقرة', badge: '٢', sub: '٤٨ صفحة · ٢٨٦ آية', pages: this.range(2, 49) }
+  ];
+  planPages(d) {
+    const p = this.presets.find(x => x.id === d.id);
+    if (!p.full) return p.pages;
+    const juzP = j => this.range(this.JUZ[j - 1], j < 30 ? this.JUZ[j] - 1 : 604);
+    return d.dir === 'amma' ? this.range(1, 30).reverse().flatMap(juzP) : this.range(1, 604);
+  }
+  saveOnly(plan) { localStorage.setItem('sakina_hifz', JSON.stringify(plan)); this.setState({ plan }); }
+  surahAt(p) { const c = this.state.chapters.find(c => p >= c.pages[0] && p <= c.pages[1]); return c ? c.name_arabic : ''; }
+  pgLabel(a, b) { const ar = this.ar; return a === b ? this.surahAt(a) + ' · ص ' + ar(a) : this.surahAt(a) + ' · ص ' + ar(a) + ' – ' + ar(b); }
+  est(total, done, per, days) {
+    const ar = this.ar; const studyDays = Math.ceil((total - done) / per); const cal = Math.ceil(studyDays / days * 7);
+    const d = new Date(2026, 8, 30 + cal);
+    const M = ['كانون الثاني','شباط','آذار','نيسان','أيار','حزيران','تموز','آب','أيلول','تشرين الأول','تشرين الثاني','كانون الأول'];
+    const months = cal / 30.4;
+    const span = cal < 60 ? ar(Math.max(1, Math.round(cal / 7))) + ' أسابيع' : months < 24 ? ar(Math.round(months)) + ' شهراً' : ar((months / 12).toFixed(1)).replace('.', '٫') + ' سنة';
+    return { span, date: M[d.getMonth()] + ' ' + ar(d.getFullYear()) };
+  }
+  hifzVals() {
+    const st = this.state, ar = this.ar;
+    const seg = (items, cur, key) => items.map(([v, label]) => { const on = v === cur; return { label, pick: () => this.setState({ draft: { ...st.draft, [key]: v } }), bg: on ? 'var(--bg,#0C0B09)' : 'transparent', color: on ? 'var(--ink,#ECEBE7)' : 'var(--muted,#8A7F68)', weight: on ? 600 : 400 }; });
+    const presets = this.presets.map(p => ({ ...p, pick: () => this.setState({ draft: { id: p.id, per: p.full ? 1 : 0.5, days: 6, dir: 'amma', near: true, far: true } }) }));
+    const unitLabel = n => n === 0.25 ? 'ربع صفحة' : n === 0.5 ? 'نصف صفحة' : n === 1 ? 'صفحة' : ar(n) + ' صفحات';
+    const pagesLabel = n => { n = Math.round(n * 4) / 4; return n === 1 ? 'صفحة واحدة' : ar(String(n).replace('.', '٫')) + ' صفحة'; };
+    if (st.draft) {
+      const d = st.draft, pre = this.presets.find(x => x.id === d.id), total = this.planPages(d).length, e = this.est(total, 0, d.per, d.days);
+      const tog = (k) => () => this.setState({ draft: { ...d, [k]: !d[k] } });
+      const sw = on => ({ bg: on ? 'var(--accent,#C9A038)' : 'var(--line,#2A2620)', jc: on ? 'flex-end' : 'flex-start' });
+      return {
+        showSetup: true, setupName: pre.name, totalLabel: pagesLabel(total), isFull: !!pre.full,
+        amounts: seg([[0.25, 'ربع صفحة'], [0.5, 'نصف صفحة'], [1, 'صفحة'], [2, 'صفحتان']], d.per, 'per'),
+        dayOpts: seg([[5, '٥ أيام'], [6, '٦ أيام'], [7, 'كل يوم']], d.days, 'days'),
+        dirOpts: seg([['amma', 'من جزء عمّ'], ['fatiha', 'من الفاتحة']], d.dir, 'dir'),
+        revOpts: [{ label: 'مراجعة قريبة', sub: 'آخر ٥ صفحات حفظتها، كل يوم', pick: tog('near'), ...sw(d.near) }, { label: 'مراجعة بعيدة', sub: 'تدور على كل محفوظك مرة في الأسبوع', pick: tog('far'), ...sw(d.far) }],
+        estSpan: e.span, estDate: e.date, dailyMins: 'نحو ' + ar(Math.round(d.per * 12 + (d.near ? 6 : 0) + (d.far ? 10 : 0))) + ' دقيقة يومياً',
+        back: () => this.setState({ draft: null }),
+        start: () => { const old = st.plan && st.plan.id === d.id && st.plan.dir === d.dir ? st.plan : null; this.saveOnly({ ...d, done: old ? old.done : 0, day: old ? old.day : 1, streak: old ? old.streak : 0, today: old ? old.today : {}, name: pre.name }); this.setState({ draft: null }); }
+      };
+    }
+    const P = st.plan;
+    if (!P) return { showPlans: true, presets };
+    const order = this.planPages(P), total = order.length, done = Math.min(P.done, total), fin = done >= total, i0 = Math.floor(done);
+    const tasks = [];
+    if (!fin) {
+      let title, sub;
+      if (P.per < 1) { const parts = Math.round(1 / P.per), k = Math.round((done - i0) / P.per) + 1; title = this.pgLabel(order[i0], order[i0]); sub = (parts === 2 ? (k === 1 ? 'النصف الأول' : 'النصف الثاني') : 'الربع ' + ar(k) + ' من ٤') + ' · ' + unitLabel(P.per); }
+      else { const b = Math.min(total - 1, i0 + P.per - 1); title = this.pgLabel(order[i0], order[b]); sub = unitLabel(P.per) + ' جديدة'; }
+      tasks.push({ key: 'new', kind: 'حفظ جديد', title, sub, page: order[i0] });
+    }
+    if (P.near && i0 > 0) { const a = Math.max(0, i0 - 5); tasks.push({ key: 'near', kind: 'مراجعة قريبة', title: this.pgLabel(order[a], order[i0 - 1]), sub: pagesLabel(i0 - a), page: order[a] }); }
+    const pool = order.slice(0, Math.max(0, i0 - 5));
+    if (P.far && pool.length) { const ch = Math.max(1, Math.ceil(pool.length / 7)), s = ((P.day - 1) * ch) % pool.length, e2 = Math.min(pool.length - 1, s + ch - 1); tasks.push({ key: 'far', kind: 'مراجعة بعيدة', title: this.pgLabel(pool[s], pool[e2]), sub: pagesLabel(e2 - s + 1) + ' من محفوظك القديم', page: pool[s] }); }
+    const t = P.today || {};
+    const tv = tasks.map(x => { const dn = !!t[x.key]; return { ...x, mark: dn ? '✓' : '', checkBg: dn ? 'var(--accent,#C9A038)' : 'transparent', checkBorder: dn ? 'none' : '1.5px solid var(--line,#2A2620)', op: dn ? .55 : 1,
+      toggle: () => this.saveOnly({ ...P, today: { ...t, [x.key]: !dn } }),
+      open: () => { this.setState({ screen: 'mushaf', chrome: false }); this.loadPage(x.page); } }; });
+    const nDone = tv.filter(x => t[x.key]).length, allDone = tv.length > 0 && nDone === tv.length;
+    const e = this.est(total, done, P.per, P.days), pct = Math.round(done / total * 100);
+    const doneSet = new Set(order.slice(0, i0));
+    let grid;
+    if (P.id === 'full') grid = this.range(1, 30).map(j => { const pg = this.range(this.JUZ[j - 1], j < 30 ? this.JUZ[j] - 1 : 604); const f = pg.filter(x => doneSet.has(x)).length / pg.length; return { n: ar(j), bg: f >= 1 ? 'var(--accent,#C9A038)' : f > 0 ? 'conic-gradient(var(--gold,#C9A038) 0 ' + Math.round(f * 100) + '%, var(--soft,#17150F) 0)' : 'var(--soft,#17150F)', color: f >= 1 ? 'var(--onAccent,#0C0B09)' : 'var(--ink,#ECEBE7)' }; });
+    else grid = order.map((p, k) => ({ n: ar(p), bg: k < i0 ? 'var(--accent,#C9A038)' : k === i0 ? 'var(--gold2,#B8912F)' : 'var(--soft,#17150F)', color: k <= i0 ? 'var(--onAccent,#0C0B09)' : 'var(--muted,#8A7F68)' }));
+    return {
+      showDash: true, planName: P.name, dayAr: ar(P.day), isFull: P.id === 'full', notFull: P.id !== 'full', finished: fin,
+      ring: 'conic-gradient(var(--gold,#C9A038) 0 ' + pct + '%, var(--line,#2A2620) ' + pct + '% 100%)', pctAr: ar(pct),
+      doneLabel: pagesLabel(done), leftLabel: pagesLabel(total - done), estDate: fin ? 'تمّت' : e.date, streakAr: ar(P.streak) + ' يوم',
+      tasks: tv, tasksDone: ar(nDone) + ' من ' + ar(tv.length),
+      nextLabel: allDone ? 'أنهيت ورد اليوم · انتقل لليوم التالي' : 'انتقل لليوم التالي', nextBg: allDone ? 'var(--accent,#C9A038)' : 'var(--soft,#17150F)', nextColor: allDone ? 'var(--onAccent,#0C0B09)' : 'var(--muted,#8A7F68)',
+      nextDay: () => { const nw = !!t.new; this.saveOnly({ ...P, done: nw ? Math.min(total, done + P.per) : done, day: P.day + 1, streak: allDone ? P.streak + 1 : 0, today: {} }); },
+      grid, edit: () => this.setState({ draft: { id: P.id, per: P.per, days: P.days, dir: P.dir, near: P.near, far: P.far } }),
+      reset: () => { localStorage.removeItem('sakina_hifz'); this.setState({ plan: null }); }
+    };
+  }
+  renderVals() {
+    const st = this.state, ar = this.ar;
+    const data = this.cache[st.page];
+    const meta = data && data.meta;
+    const chap = meta && st.chapters.find(c => c.id === meta.ch);
+    const setScreen = s => () => this.setState({ screen: s, chrome: false });
+    const showTabs = st.screen !== 'mushaf' || st.chrome;
+    const tabs = [['mushaf', 'المصحف'], ['index', 'الفهرس'], ['hifz', 'الحفظ'], ['today', 'اليوم'], ['more', 'المزيد']].map(([k, label]) => {
+      const on = st.screen === k;
+      return { label, go: setScreen(k), color: on ? 'var(--accent,#C9A038)' : 'var(--muted,#8A7F68)', weight: on ? 600 : 400, dot: on ? 'var(--gold,#C9A038)' : 'transparent' };
+    });
+    const chapters = st.chapters.map(c => ({ n: ar(c.id), name: c.name_arabic, meta: (c.revelation_place === 'makkah' ? 'مكية' : 'مدنية') + ' · ' + ar(c.verses_count) + ' آية', page: ar(c.pages[0]), go: () => { this.setState({ screen: 'mushaf', chrome: false }); this.loadPage(c.pages[0]); } }));
+    const khatma = Math.round(st.page / 604 * 100);
+    return {
+      vars: this.vars(st.dark), phoneRef: this.phoneRef,
+      isMushaf: st.screen === 'mushaf', isIndex: st.screen === 'index', isToday: st.screen === 'today', isMore: st.screen === 'more', isHifz: st.screen === 'hifz', hz: this.hifzVals(),
+      rows: data ? data.rows : [], loading: st.loading, pageJustify: data && data.short ? 'center' : 'flex-start',
+      pageAr: ar(st.page), surahName: chap ? chap.name_arabic : '…', surahShort: chap ? chap.name_arabic : '…', juzLabel: meta ? 'الجزء ' + ar(meta.juz) : '',
+      bookmarkInner: st.bookmark === st.page ? 'var(--gold,#C9A038)' : 'var(--page,#000000)',
+      bookmarkLabel: st.bookmark ? 'ص ' + ar(st.bookmark) : 'لا توجد',
+      toggleBookmark: () => { const b = st.bookmark === st.page ? 0 : st.page; localStorage.setItem('sakina_bm', b); this.setState({ bookmark: b }); },
+      goBookmark: () => { if (st.bookmark) { this.setState({ screen: 'mushaf' }); this.loadPage(st.bookmark); } },
+      nextPage: () => this.go(1), prevPage: () => this.go(-1),
+      onDown: e => { this.dx = e.clientX; this.dt = Date.now(); },
+      onUp: e => {
+        const dx = e.clientX - (this.dx ?? e.clientX);
+        if (Math.abs(dx) > 40) return this.go(dx > 0 ? 1 : -1);
+        const r = e.currentTarget.getBoundingClientRect(); const x = (e.clientX - r.left) / r.width;
+        if (x < 0.3) this.go(1); else if (x > 0.7) this.go(-1); else this.setState({ chrome: !st.chrome });
+      },
+      toggleChrome: () => this.setState({ chrome: !st.chrome }),
+      openIndex: setScreen('index'), openMushaf: setScreen('mushaf'),
+      chapters, tabs, showTabs,
+      khatmaAr: ar(khatma), khatmaW: khatma + '%',
+      toggleTheme: () => { localStorage.setItem('sakina_dark', st.dark ? '0' : '1'); this.setState({ dark: !st.dark }); },
+      switchBg: st.dark ? 'var(--accent,#C9A038)' : '#D6CDBA', switchJc: st.dark ? 'flex-end' : 'flex-start',
+      replaySplash: () => this.startSplash(),
+      showSplash: st.splash, splashEl: st.splash ? this.splash() : null
+    };
+  }
+}
+</script>
+</body>
+</html>
