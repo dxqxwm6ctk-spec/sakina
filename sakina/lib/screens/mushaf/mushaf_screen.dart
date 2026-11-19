@@ -100,147 +100,200 @@ class _MushafScreenState extends State<MushafScreen> {
       child: Padding(
         padding: const EdgeInsetsDirectional.only(start: 20, end: 18),
         child: material
-            ? Row(children: [
-                GestureDetector(onTap: () => shell.go(AppTab.fihris), child: Text(surah.name, style: amiri(19, color: t.ink))),
-                Expanded(
-                  child: Text('الجزء ${ar(juz)} · الحزب ${ar(Quran.I.hizbOfPage(p))}', textAlign: TextAlign.center, style: sans(13, color: t.muted)),
-                ),
-                GestureDetector(
-                  onTap: () => st.toggleBookmark(p),
-                  child: Ribbon(color: t.mushafGold, width: 12, height: 18, inner: bm ? null : t.page),
-                ),
-              ])
-            : Row(children: [
-                GestureDetector(
-                  onTap: () => shell.go(AppTab.fihris),
-                  child: Row(children: [
-                    Text(surah.name, style: sans(15, color: t.ink)),
-                    const SizedBox(width: 8),
-                    Container(
-                      width: 12,
-                      height: 12,
-                      alignment: Alignment.center,
-                      decoration: BoxDecoration(color: t.mushafGold, borderRadius: BorderRadius.circular(3)),
-                      child: Text('‹', style: TextStyle(fontSize: 9, height: 1, fontWeight: FontWeight.w700, color: t.page)),
-                    ),
-                  ]),
-                ),
-                const Spacer(),
-                GestureDetector(
-                  onTap: shell.toggleChrome,
-                  child: Padding(
-                    padding: const EdgeInsets.all(6),
-                    child: SizedBox(
-                      width: 19,
-                      height: 19,
-                      child: Wrap(spacing: 3, runSpacing: 3, children: [
-                        for (var i = 0; i < 4; i++)
-                          Container(
-                              width: 8,
-                              height: 8,
-                              decoration: BoxDecoration(border: Border.all(color: t.mushafGold, width: 1.5), borderRadius: BorderRadius.circular(2))),
-                      ]),
+            ? Row(
+                children: [
+                  GestureDetector(
+                    onTap: () => shell.go(AppTab.fihris),
+                    child: Text(surah.name, style: amiri(19, color: t.ink)),
+                  ),
+                  Expanded(
+                    child: Text(
+                      'الجزء ${ar(juz)} · الحزب ${ar(Quran.I.hizbOfPage(p))}',
+                      textAlign: TextAlign.center,
+                      style: sans(13, color: t.muted),
                     ),
                   ),
-                ),
-                const Spacer(),
-                GestureDetector(
-                  onTap: () {
-                    st.toggleBookmark(p);
-                    HapticFeedback.selectionClick();
-                  },
-                  child: Row(children: [
-                    Text('الجزء ${ar(juz)}', style: sans(15, color: t.ink)),
-                    const SizedBox(width: 8),
-                    Ribbon(color: t.mushafGold, inner: bm ? t.mushafGold : t.page),
-                  ]),
-                ),
-              ]),
+                  GestureDetector(
+                    onTap: () => st.toggleBookmark(p),
+                    child: Ribbon(color: t.mushafGold, width: 12, height: 18, inner: bm ? null : t.page),
+                  ),
+                ],
+              )
+            : Row(
+                children: [
+                  GestureDetector(
+                    onTap: () => shell.go(AppTab.fihris),
+                    child: Row(
+                      children: [
+                        Text(surah.name, style: sans(15, color: t.ink)),
+                        const SizedBox(width: 8),
+                        Container(
+                          width: 12,
+                          height: 12,
+                          alignment: Alignment.center,
+                          decoration: BoxDecoration(color: t.mushafGold, borderRadius: BorderRadius.circular(3)),
+                          child: Text(
+                            '‹',
+                            style: TextStyle(fontSize: 9, height: 1, fontWeight: FontWeight.w700, color: t.page),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  const Spacer(),
+                  GestureDetector(
+                    onTap: shell.toggleChrome,
+                    child: Padding(
+                      padding: const EdgeInsets.all(6),
+                      child: SizedBox(
+                        width: 19,
+                        height: 19,
+                        child: Wrap(
+                          spacing: 3,
+                          runSpacing: 3,
+                          children: [
+                            for (var i = 0; i < 4; i++)
+                              Container(
+                                width: 8,
+                                height: 8,
+                                decoration: BoxDecoration(
+                                  border: Border.all(color: t.mushafGold, width: 1.5),
+                                  borderRadius: BorderRadius.circular(2),
+                                ),
+                              ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ),
+                  const Spacer(),
+                  GestureDetector(
+                    onTap: () {
+                      st.toggleBookmark(p);
+                      HapticFeedback.selectionClick();
+                    },
+                    child: Row(
+                      children: [
+                        Text('الجزء ${ar(juz)}', style: sans(15, color: t.ink)),
+                        const SizedBox(width: 8),
+                        Ribbon(color: t.mushafGold, inner: bm ? t.mushafGold : t.page),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
       ),
     );
 
-    final body = LayoutBuilder(builder: (context, c) {
-      return GestureDetector(
-        behavior: HitTestBehavior.translucent,
-        onTapUp: (d) => _onTapUp(d, c),
-        child: PageView.builder(
-          controller: _pc,
-          itemCount: 604,
-          // In RTL, the next page is on the left, so a rightward swipe turns forward.
-          onPageChanged: (i) {
-            app.setPage(i + 1);
-            MushafSource.I.prefetch(i + 1);
-          },
-          itemBuilder: (context, i) => ValueListenableBuilder<String?>(
-            valueListenable: AudioService.I.currentKey,
-            builder: (context, playing, _) {
-              final hl = _selected ?? playing;
-              return switch (st.readingMode) {
-                ReadingMode.pages => Padding(
-                    padding: const EdgeInsetsDirectional.only(start: 12, end: 6),
-                    child: Stack(clipBehavior: Clip.none, children: [
-                      PositionedDirectional(start: -7, top: 0, bottom: 0, child: Container(width: 2, color: t.edge)),
-                      Positioned.fill(child: MushafPage(page: i + 1, highlight: hl, onAyahLongPress: _longPress)),
-                    ]),
-                  ),
-                ReadingMode.flow => FlowPage(page: i + 1, highlight: hl, onAyahLongPress: _longPress),
-                ReadingMode.tafsir => TafsirPage(page: i + 1, highlight: hl, onAyahLongPress: _longPress),
-              };
+    final body = LayoutBuilder(
+      builder: (context, c) {
+        return GestureDetector(
+          behavior: HitTestBehavior.translucent,
+          onTapUp: (d) => _onTapUp(d, c),
+          child: PageView.builder(
+            controller: _pc,
+            itemCount: 604,
+            // In RTL, the next page is on the left, so a rightward swipe turns forward.
+            onPageChanged: (i) {
+              app.setPage(i + 1);
+              MushafSource.I.prefetch(i + 1);
             },
+            itemBuilder: (context, i) => ValueListenableBuilder<String?>(
+              valueListenable: AudioService.I.currentKey,
+              builder: (context, playing, _) {
+                final hl = _selected ?? playing;
+                return switch (st.readingMode) {
+                  ReadingMode.pages => Padding(
+                    padding: const EdgeInsetsDirectional.only(start: 12, end: 6),
+                    child: Stack(
+                      clipBehavior: Clip.none,
+                      children: [
+                        PositionedDirectional(start: -7, top: 0, bottom: 0, child: Container(width: 2, color: t.edge)),
+                        Positioned.fill(
+                          child: MushafPage(page: i + 1, highlight: hl, onAyahLongPress: _longPress),
+                        ),
+                      ],
+                    ),
+                  ),
+                  ReadingMode.flow => FlowPage(page: i + 1, highlight: hl, onAyahLongPress: _longPress),
+                  ReadingMode.tafsir => TafsirPage(page: i + 1, highlight: hl, onAyahLongPress: _longPress),
+                };
+              },
+            ),
           ),
-        ),
-      );
-    });
+        );
+      },
+    );
 
     final bottom = SizedBox(
       height: material ? 48 : 52,
       child: Padding(
         padding: const EdgeInsets.fromLTRB(18, 0, 18, 10),
-        child: Row(children: [
-          if (!material) _arrow('›', () => _go(-1), t),
-          const Spacer(),
-          GestureDetector(
-            onTap: () => _jumpDialog(context),
-            child: Container(
-              height: 28,
-              padding: const EdgeInsets.symmetric(horizontal: 3),
-              decoration: BoxDecoration(color: t.mushafGold, borderRadius: BorderRadius.circular(14)),
-              alignment: Alignment.center,
+        child: Row(
+          children: [
+            if (!material) _arrow('›', () => _go(-1), t),
+            const Spacer(),
+            GestureDetector(
+              onTap: () => _jumpDialog(context),
               child: Container(
-                height: 22,
-                padding: const EdgeInsets.symmetric(horizontal: 14),
+                height: 28,
+                padding: const EdgeInsets.symmetric(horizontal: 3),
+                decoration: BoxDecoration(color: t.mushafGold, borderRadius: BorderRadius.circular(14)),
                 alignment: Alignment.center,
-                decoration: BoxDecoration(color: t.marker, borderRadius: BorderRadius.circular(11)),
-                child: Text(ar(p), style: sans(13, w: FontWeight.w600, color: t.markerInk, height: 1)),
+                child: Container(
+                  height: 22,
+                  padding: const EdgeInsets.symmetric(horizontal: 14),
+                  alignment: Alignment.center,
+                  decoration: BoxDecoration(color: t.marker, borderRadius: BorderRadius.circular(11)),
+                  child: Text(
+                    ar(p),
+                    style: sans(13, w: FontWeight.w600, color: t.markerInk, height: 1),
+                  ),
+                ),
               ),
             ),
-          ),
-          const Spacer(),
-          if (!material) _arrow('‹', () => _go(1), t),
-        ]),
+            const Spacer(),
+            if (!material) _arrow('‹', () => _go(1), t),
+          ],
+        ),
       ),
     );
 
-    return Focus(
-      focusNode: _focus,
-      autofocus: true,
-      onKeyEvent: (_, e) {
-        if (e is! KeyDownEvent) return KeyEventResult.ignored;
-        if (e.logicalKey == LogicalKeyboardKey.arrowLeft) _go(1);
-        if (e.logicalKey == LogicalKeyboardKey.arrowRight) _go(-1);
-        return KeyEventResult.handled;
+    // Keyboard: ← next page, → previous page (RTL Mushaf).
+    return CallbackShortcuts(
+      bindings: {
+        const SingleActivator(LogicalKeyboardKey.arrowLeft): () => _go(1),
+        const SingleActivator(LogicalKeyboardKey.arrowRight): () => _go(-1),
       },
-      child: Container(
-        color: t.page,
-        child: SafeArea(child: Column(children: [top, Expanded(child: body), bottom])),
+      child: Focus(
+        focusNode: _focus,
+        autofocus: true,
+        child: Container(
+          color: t.page,
+          child: SafeArea(
+            child: Column(
+              children: [
+                top,
+                Expanded(child: body),
+                bottom,
+              ],
+            ),
+          ),
+        ),
       ),
     );
   }
 
   Widget _arrow(String s, VoidCallback onTap, Sk t) => GestureDetector(
-        onTap: onTap,
-        child: SizedBox(width: 32, height: 32, child: Center(child: Text(s, style: sans(18, color: t.mushafGold)))),
-      );
+    onTap: onTap,
+    child: SizedBox(
+      width: 32,
+      height: 32,
+      child: Center(
+        child: Text(s, style: sans(18, color: t.mushafGold)),
+      ),
+    ),
+  );
 
   Future<void> _jumpDialog(BuildContext context) async {
     final t = context.sk;
@@ -254,12 +307,21 @@ class _MushafScreenState extends State<MushafScreen> {
           controller: ctrl,
           autofocus: true,
           keyboardType: TextInputType.number,
-          decoration: InputDecoration(hintText: '١ – ٦٠٤', hintStyle: sans(14, color: t.faint)),
+          decoration: InputDecoration(
+            hintText: '١ – ٦٠٤',
+            hintStyle: sans(14, color: t.faint),
+          ),
           onSubmitted: (v) => Navigator.pop(c, _parse(v)),
         ),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(c), child: Text('إلغاء', style: sans(14, color: t.muted))),
-          TextButton(onPressed: () => Navigator.pop(c, _parse(ctrl.text)), child: Text('انتقال', style: sans(14, color: t.accent))),
+          TextButton(
+            onPressed: () => Navigator.pop(c),
+            child: Text('إلغاء', style: sans(14, color: t.muted)),
+          ),
+          TextButton(
+            onPressed: () => Navigator.pop(c, _parse(ctrl.text)),
+            child: Text('انتقال', style: sans(14, color: t.accent)),
+          ),
         ],
       ),
     );
@@ -311,27 +373,49 @@ class _FlowPageState extends State<FlowPage> {
     final spans = <InlineSpan>[];
     void flush() {
       if (spans.isEmpty) return;
-      children.add(Text.rich(TextSpan(children: List.of(spans)),
-          textAlign: TextAlign.justify, textDirection: TextDirection.rtl, style: quranText(size, color: t.ink, height: 2.1)));
+      children.add(
+        Text.rich(
+          TextSpan(children: List.of(spans)),
+          textAlign: TextAlign.justify,
+          textDirection: TextDirection.rtl,
+          style: quranText(size, color: t.ink, height: 2.1),
+        ),
+      );
       spans.clear();
     }
 
     for (final a in Quran.I.ayatOnPage(widget.page)) {
       if (a.number == 1) {
         flush();
-        children.add(Padding(padding: const EdgeInsets.symmetric(vertical: 8), child: SurahHeader(surah: a.surah)));
+        children.add(
+          Padding(
+            padding: const EdgeInsets.symmetric(vertical: 8),
+            child: SurahHeader(surah: a.surah),
+          ),
+        );
         if (a.surah != 1 && a.surah != 9) {
-          children.add(Center(child: Text('بِسۡمِ ٱللَّهِ ٱلرَّحۡمَٰنِ ٱلرَّحِيمِ', style: quranText(size, color: t.ink))));
+          children.add(
+            Center(
+              child: Text('بِسۡمِ ٱللَّهِ ٱلرَّحۡمَٰنِ ٱلرَّحِيمِ', style: quranText(size, color: t.ink)),
+            ),
+          );
         }
       }
       final on = widget.highlight == a.key;
-      spans.add(TextSpan(
-        text: a.text,
-        recognizer: _rec(a),
-        style: on ? TextStyle(backgroundColor: t.mushafGold.withValues(alpha: .22)) : null,
-      ));
+      spans.add(
+        TextSpan(
+          text: a.text,
+          recognizer: _rec(a),
+          style: on ? TextStyle(backgroundColor: t.mushafGold.withValues(alpha: .22)) : null,
+        ),
+      );
       spans.add(const TextSpan(text: ' '));
-      spans.add(WidgetSpan(alignment: PlaceholderAlignment.middle, child: AyahMarker(number: ar(a.number), size: size)));
+      spans.add(
+        WidgetSpan(
+          alignment: PlaceholderAlignment.middle,
+          child: AyahMarker(number: ar(a.number), size: size),
+        ),
+      );
       spans.add(const TextSpan(text: ' '));
     }
     flush();
@@ -361,25 +445,37 @@ class TafsirPage extends StatelessWidget {
           onLongPress: onAyahLongPress == null ? null : () => onAyahLongPress!(a),
           child: Container(
             color: highlight == a.key ? t.mushafGold.withValues(alpha: .15) : null,
-            child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-              if (a.number == 1) Padding(padding: const EdgeInsets.only(bottom: 10), child: SurahHeader(surah: a.surah)),
-              Text.rich(
-                TextSpan(children: [
-                  TextSpan(text: '${a.text} '),
-                  WidgetSpan(alignment: PlaceholderAlignment.middle, child: AyahMarker(number: ar(a.number), size: size * .9)),
-                ]),
-                textAlign: TextAlign.center,
-                style: quranText(size * .9, color: t.ink, height: 2),
-              ),
-              const SizedBox(height: 8),
-              FutureBuilder<(String, String?)>(
-                future: TafsirService.I.ayah(16, a),
-                builder: (context, s) => Text(
-                  s.hasData ? s.data!.$1 : (s.hasError ? 'التفسير يحتاج اتصالاً أو تحميله من «التحميلات».' : '…'),
-                  style: sans(15, color: t.body, height: 1.9),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                if (a.number == 1)
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: 10),
+                    child: SurahHeader(surah: a.surah),
+                  ),
+                Text.rich(
+                  TextSpan(
+                    children: [
+                      TextSpan(text: '${a.text} '),
+                      WidgetSpan(
+                        alignment: PlaceholderAlignment.middle,
+                        child: AyahMarker(number: ar(a.number), size: size * .9),
+                      ),
+                    ],
+                  ),
+                  textAlign: TextAlign.center,
+                  style: quranText(size * .9, color: t.ink, height: 2),
                 ),
-              ),
-            ]),
+                const SizedBox(height: 8),
+                FutureBuilder<(String, String?)>(
+                  future: TafsirService.I.ayah(16, a),
+                  builder: (context, s) => Text(
+                    s.hasData ? s.data!.$1 : (s.hasError ? 'التفسير يحتاج اتصالاً أو تحميله من «التحميلات».' : '…'),
+                    style: sans(15, color: t.body, height: 1.9),
+                  ),
+                ),
+              ],
+            ),
           ),
         );
       },

@@ -66,17 +66,21 @@ class _MushafPageState extends State<MushafPage> {
     final t = context.sk;
     final l = layout;
     if (l == null) {
-      return Center(child: Text('جارٍ تحميل الصفحة ${ar(widget.page)}…', style: sans(13, color: t.muted)));
-    }
-    return LayoutBuilder(builder: (context, c) {
-      final rows = l.isShort ? l.lines.length : 15;
-      final rowH = l.isShort ? math.min(c.maxHeight / 15, 52.0) : c.maxHeight / rows;
-      final sizes = _fit(l, c.maxWidth - 4, rowH);
-      return Column(
-        mainAxisAlignment: l.isShort ? MainAxisAlignment.center : MainAxisAlignment.start,
-        children: [for (final (i, line) in l.lines.indexed) SizedBox(height: rowH, child: _line(context, l, line, sizes[i], rowH))],
+      return Center(
+        child: Text('جارٍ تحميل الصفحة ${ar(widget.page)}…', style: sans(13, color: t.muted)),
       );
-    });
+    }
+    return LayoutBuilder(
+      builder: (context, c) {
+        final rows = l.isShort ? l.lines.length : 15;
+        final rowH = l.isShort ? math.min(c.maxHeight / 15, 52.0) : c.maxHeight / rows;
+        final sizes = _fit(l, c.maxWidth - 4, rowH);
+        return Column(
+          mainAxisAlignment: l.isShort ? MainAxisAlignment.center : MainAxisAlignment.start,
+          children: [for (final (i, line) in l.lines.indexed) SizedBox(height: rowH, child: _line(context, l, line, sizes[i], rowH))],
+        );
+      },
+    );
   }
 
   // Font sizes: each line gets the largest size that fits, then capped by the
@@ -101,16 +105,24 @@ class _MushafPageState extends State<MushafPage> {
       final gaps = l.isShort ? (line.words.length - 1) * 6.0 : (l.isQcf ? 0 : (line.words.length - 1) * 3.0);
       sizes.add(math.min(cap, base * (width - gaps) / math.max(natural, 1)));
     }
-    final text = [for (final s in sizes) if (s > 0) s]..sort();
+    final text = [
+      for (final s in sizes)
+        if (s > 0) s,
+    ]..sort();
     final med = text.isEmpty ? cap : text[text.length ~/ 2];
     return _fitCache[key] = [for (final s in sizes) s == 0 ? 0.0 : math.min(s, l.isShort ? cap : med)];
   }
 
   static final Map<String, double> _mCache = {};
-  static double _measure(String s, String fam, double size) => _mCache['$fam|$s'] ??= (TextPainter(
-        text: TextSpan(text: s, style: TextStyle(fontFamily: fam, fontSize: size)),
-        textDirection: TextDirection.rtl,
-      )..layout())
+  static double _measure(String s, String fam, double size) => _mCache['$fam|$s'] ??=
+      (TextPainter(
+              text: TextSpan(
+                text: s,
+                style: TextStyle(fontFamily: fam, fontSize: size),
+              ),
+            )
+            ..textDirection = TextDirection.rtl
+            ..layout())
           .width;
 
   Widget _line(BuildContext context, PageLayout l, MLine line, double size, double rowH) {
@@ -124,7 +136,10 @@ class _MushafPageState extends State<MushafPage> {
         return Center(
           child: FittedBox(
             fit: BoxFit.scaleDown,
-            child: Text('بِسۡمِ ٱللَّهِ ٱلرَّحۡمَٰنِ ٱلرَّحِيمِ', style: TextStyle(fontFamily: kUthmani, fontSize: rowH * .5, color: t.ink, height: 1.2)),
+            child: Text(
+              'بِسۡمِ ٱللَّهِ ٱلرَّحۡمَٰنِ ٱلرَّحِيمِ',
+              style: TextStyle(fontFamily: kUthmani, fontSize: rowH * .5, color: t.ink, height: 1.2),
+            ),
           ),
         );
       case LineKind.text:
@@ -132,18 +147,20 @@ class _MushafPageState extends State<MushafPage> {
         final words = <Widget>[];
         for (final w in line.words) {
           final on = widget.highlight == '${w.surah}:${w.ayah}';
-          words.add(Container(
-            height: rowH,
-            alignment: Alignment.center,
-            color: on ? t.mushafGold.withValues(alpha: .22) : Colors.transparent,
-            child: w.isEnd && !l.isQcf
-                ? AyahMarker(number: w.glyph, size: size)
-                : Text(
-                    w.glyph,
-                    textDirection: TextDirection.rtl,
-                    style: TextStyle(fontFamily: fam, fontSize: size, height: 1, color: w.isEnd ? t.mushafGold : t.ink),
-                  ),
-          ));
+          words.add(
+            Container(
+              height: rowH,
+              alignment: Alignment.center,
+              color: on ? t.mushafGold.withValues(alpha: .22) : Colors.transparent,
+              child: w.isEnd && !l.isQcf
+                  ? AyahMarker(number: w.glyph, size: size)
+                  : Text(
+                      w.glyph,
+                      textDirection: TextDirection.rtl,
+                      style: TextStyle(fontFamily: fam, fontSize: size, height: 1, color: w.isEnd ? t.mushafGold : t.ink),
+                    ),
+            ),
+          );
         }
         final rowKey = GlobalObjectKey(line);
         // Long-press anywhere on the line (including the justified gaps) selects the nearest word's ayah.
@@ -177,7 +194,11 @@ class _MushafPageState extends State<MushafPage> {
             child: Row(
               key: rowKey,
               mainAxisAlignment: l.isShort ? MainAxisAlignment.center : MainAxisAlignment.spaceBetween,
-              children: l.isShort ? [for (final (i, w) in words.indexed) ...[if (i > 0) const SizedBox(width: 6), w]] : words,
+              children: l.isShort
+                  ? [
+                      for (final (i, w) in words.indexed) ...[if (i > 0) const SizedBox(width: 6), w],
+                    ]
+                  : words,
             ),
           ),
         );
@@ -197,14 +218,29 @@ class AyahMarker extends StatelessWidget {
     return SizedBox(
       width: size * 1.05,
       height: size * 1.4,
-      child: Stack(alignment: Alignment.center, clipBehavior: Clip.none, children: [
-        Text('۝', style: TextStyle(fontFamily: kUthmani, fontSize: size * .9, color: t.mushafGold, height: 1)),
-        Padding(
-          padding: EdgeInsets.only(top: size * .08),
-          child: Text(number,
-              style: TextStyle(fontFamily: kSans, fontSize: size * (number.length > 2 ? .3 : .38), color: t.ink, height: 1, fontWeight: FontWeight.w600)),
-        ),
-      ]),
+      child: Stack(
+        alignment: Alignment.center,
+        clipBehavior: Clip.none,
+        children: [
+          Text(
+            '۝',
+            style: TextStyle(fontFamily: kUthmani, fontSize: size * .9, color: t.mushafGold, height: 1),
+          ),
+          Padding(
+            padding: EdgeInsets.only(top: size * .08),
+            child: Text(
+              number,
+              style: TextStyle(
+                fontFamily: kSans,
+                fontSize: size * (number.length > 2 ? .3 : .38),
+                color: t.ink,
+                height: 1,
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+          ),
+        ],
+      ),
     );
   }
 }
@@ -220,35 +256,58 @@ class SurahHeader extends StatelessWidget {
     final t = context.sk;
     final s = Quran.I.surah(surah);
     Widget orn({bool flip = false}) => Row(
-          mainAxisSize: MainAxisSize.min,
-          textDirection: flip ? TextDirection.ltr : TextDirection.rtl,
-          children: [
-            Transform.rotate(
-                angle: math.pi / 4,
-                child: Container(width: 9, height: 9, decoration: BoxDecoration(border: Border.all(color: t.mushafGold, width: 1.5)))),
-            const SizedBox(width: 3),
-            Container(width: 12, height: 12, decoration: BoxDecoration(shape: BoxShape.circle, border: Border.all(color: t.mushafGold, width: 1.5))),
-          ],
-        );
+      mainAxisSize: MainAxisSize.min,
+      textDirection: flip ? TextDirection.ltr : TextDirection.rtl,
+      children: [
+        Transform.rotate(
+          angle: math.pi / 4,
+          child: Container(
+            width: 9,
+            height: 9,
+            decoration: BoxDecoration(border: Border.all(color: t.mushafGold, width: 1.5)),
+          ),
+        ),
+        const SizedBox(width: 3),
+        Container(
+          width: 12,
+          height: 12,
+          decoration: BoxDecoration(
+            shape: BoxShape.circle,
+            border: Border.all(color: t.mushafGold, width: 1.5),
+          ),
+        ),
+      ],
+    );
     return Center(
       child: Container(
         height: height,
         padding: const EdgeInsets.symmetric(horizontal: 5),
-        decoration: BoxDecoration(color: t.banner, border: Border.all(color: t.gold2, width: 1.5)),
-        child: Row(children: [
-          orn(),
-          const SizedBox(width: 4),
-          Expanded(
-            child: Container(
-              height: height - 10,
-              alignment: Alignment.center,
-              decoration: BoxDecoration(border: Border.all(color: t.gold2, width: 1.5), borderRadius: BorderRadius.circular((height - 10) / 2)),
-              child: FittedBox(fit: BoxFit.scaleDown, child: Text('سُورَةُ ${s.name}', style: amiri(math.min(20, height * .48), color: t.ink, height: 1.1))),
+        decoration: BoxDecoration(
+          color: t.banner,
+          border: Border.all(color: t.gold2, width: 1.5),
+        ),
+        child: Row(
+          children: [
+            orn(),
+            const SizedBox(width: 4),
+            Expanded(
+              child: Container(
+                height: height - 10,
+                alignment: Alignment.center,
+                decoration: BoxDecoration(
+                  border: Border.all(color: t.gold2, width: 1.5),
+                  borderRadius: BorderRadius.circular((height - 10) / 2),
+                ),
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: Text('سُورَةُ ${s.name}', style: amiri(math.min(20, height * .48), color: t.ink, height: 1.1)),
+                ),
+              ),
             ),
-          ),
-          const SizedBox(width: 4),
-          orn(flip: true),
-        ]),
+            const SizedBox(width: 4),
+            orn(flip: true),
+          ],
+        ),
       ),
     );
   }

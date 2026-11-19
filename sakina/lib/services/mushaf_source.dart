@@ -50,10 +50,10 @@ class MushafSource extends ChangeNotifier {
 
   static const _api = 'https://api.quran.com/api/v4';
   static List<String> fontUrls(int p) => [
-        'https://verses.quran.com/fonts/quran/hafs/v2/ttf/p$p.ttf',
-        'https://verses.quran.foundation/fonts/quran/hafs/v2/ttf/p$p.ttf',
-        'https://raw.githubusercontent.com/nuqayah/qpc-fonts/master/mushaf-v2/QCF2${p.toString().padLeft(3, '0')}.ttf',
-      ];
+    'https://verses.quran.com/fonts/quran/hafs/v2/ttf/p$p.ttf',
+    'https://verses.quran.foundation/fonts/quran/hafs/v2/ttf/p$p.ttf',
+    'https://raw.githubusercontent.com/nuqayah/qpc-fonts/master/mushaf-v2/QCF2${p.toString().padLeft(3, '0')}.ttf',
+  ];
 
   final Map<int, PageLayout> _cache = {};
   final Map<int, Future<PageLayout>> _pending = {};
@@ -129,8 +129,9 @@ class MushafSource extends ChangeNotifier {
     // Quran.com's by_page endpoint paginates by the older Mushaf, so neighbours are
     // fetched too and words are filtered by their v2 page (as in the prototype).
     final pages = [p, p - 1, p + 1].where((x) => x >= 1 && x <= 604);
-    final bodies = await Future.wait(pages.map((x) => getOk(
-        '$_api/verses/by_page/$x?words=true&word_fields=code_v2,line_number,v2_page&fields=verse_key&per_page=50')));
+    final bodies = await Future.wait(
+      pages.map((x) => getOk('$_api/verses/by_page/$x?words=true&word_fields=code_v2,line_number,v2_page&fields=verse_key&per_page=50')),
+    );
     for (final b in bodies) {
       final j = jsonDecode(utf8.decode(b.bodyBytes)) as Map<String, dynamic>;
       for (final v in (j['verses'] as List)) {
@@ -162,10 +163,15 @@ class MushafSource extends ChangeNotifier {
   }
 
   PageLayout _decode(int p, Map<String, dynamic> data, String fam) {
-    final raw = (data['lines'] as Map<String, dynamic>).map((k, v) => MapEntry(int.parse(k), (v as List).map((w) {
+    final raw = (data['lines'] as Map<String, dynamic>).map(
+      (k, v) => MapEntry(
+        int.parse(k),
+        (v as List).map((w) {
           final l = w as List;
           return MWord(l[0] as String, l[1] as int, l[2] as int, l[3] == 1);
-        }).toList()));
+        }).toList(),
+      ),
+    );
     return PageLayout(p, _withHeaders(p, raw), fontFamily: fam);
   }
 
@@ -205,10 +211,15 @@ class MushafSource extends ChangeNotifier {
 
   /// Word widths in the Uthmanic Hafs font, used to balance line breaks.
   final Map<String, double> _widthCache = {};
-  double _width(String s) => _widthCache[s] ??= (TextPainter(
-        text: TextSpan(text: s, style: const TextStyle(fontFamily: 'UthmanicHafs', fontSize: 20)),
-        textDirection: TextDirection.rtl,
-      )..layout())
+  double _width(String s) => _widthCache[s] ??=
+      (TextPainter(
+              text: TextSpan(
+                text: s,
+                style: const TextStyle(fontFamily: 'UthmanicHafs', fontSize: 20),
+              ),
+            )
+            ..textDirection = TextDirection.rtl
+            ..layout())
           .width;
 
   PageLayout offline(int p) => _offline[p] ??= PageLayout(p, _withHeaders(p, _balance(p)));
@@ -229,7 +240,10 @@ class MushafSource extends ChangeNotifier {
       lo.add(a.lineStart);
       hi.add(a.lineEnd);
     }
-    final textLines = <int>{for (final a in ayat) for (var l = a.lineStart; l <= a.lineEnd; l++) l}.toList()..sort();
+    final textLines = <int>{
+      for (final a in ayat)
+        for (var l = a.lineStart; l <= a.lineEnd; l++) l,
+    }.toList()..sort();
     final n = toks.length, m = textLines.length;
     final widths = [for (final t in toks) (t.isEnd ? 21.0 : _width(t.glyph)) + 4];
     final prefix = List<double>.filled(n + 1, 0);
