@@ -244,6 +244,11 @@ class SettingsScreen extends StatelessWidget {
         ]),
         section(Icons.download_outlined, 'إدارة التحميلات', [
           RowTile(
+            label: 'تحميل التسجيلات عند تشغيلها',
+            sub: 'التلاوات والأذكار تُحفظ لتعمل دون اتصال',
+            trailing: SkSwitch(value: app.autoDownloadAudio ?? false, onChanged: app.setAutoDownloadAudio),
+          ),
+          RowTile(
             label: 'التحميلات',
             value: 'المصحف · التفسير · التلاوات',
             chevron: true,

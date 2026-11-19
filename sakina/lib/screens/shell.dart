@@ -68,6 +68,7 @@ class Shell extends StatelessWidget {
     final onMushaf = shell.tab == AppTab.mushaf;
     final showTabs = !onMushaf || shell.chrome;
     WakelockPlus.toggle(enable: onMushaf && keepAwake).catchError((_) {});
+    AudioService.I.askDownload = (label) => askDownloadDialog(context, label);
     // «إظهار الساعة»: when off, the status bar (clock) is hidden while reading.
     SystemChrome.setEnabledSystemUIMode(onMushaf && !showClock ? SystemUiMode.immersiveSticky : SystemUiMode.edgeToEdge);
     const pages = {
@@ -189,11 +190,11 @@ class MiniPlayer extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final a = context.watch<AudioService>();
-    if (a.surah == null) return const SizedBox.shrink();
+    if (a.surah == null && a.clipTitle == null) return const SizedBox.shrink();
     final t = context.sk;
-    final s = Quran.I.surah(a.surah!);
+    final title = a.clipTitle ?? 'سورة ${Quran.I.surah(a.surah!).name}';
     return GestureDetector(
-      onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const ListenScreen())),
+      onTap: a.clipTitle != null ? null : () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const ListenScreen())),
       child: Container(
         height: 52,
         margin: const EdgeInsets.fromLTRB(12, 0, 12, 8),
@@ -207,8 +208,8 @@ class MiniPlayer extends StatelessWidget {
         child: Row(children: [
           Expanded(
             child: Column(mainAxisAlignment: MainAxisAlignment.center, crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text('سورة ${s.name}', style: amiri(16, color: t.ink, height: 1.2)),
-              Text(a.reciter.name, style: sans(11, color: t.muted)),
+              Text(title, style: amiri(16, color: t.ink, height: 1.2)),
+              Text(a.clipTitle != null ? 'حصن المسلم' : a.reciter.name, style: sans(11, color: t.muted)),
             ]),
           ),
           IconButton(onPressed: a.toggle, icon: Icon(a.player.playing ? Icons.pause_rounded : Icons.play_arrow_rounded, color: t.accent)),
@@ -217,4 +218,32 @@ class MiniPlayer extends StatelessWidget {
       ),
     );
   }
+}
+
+/// Asked once, the first time a streamed recording plays. The answer is kept as the
+/// «تحميل التسجيلات عند تشغيلها» setting; dismissing it asks again next time.
+Future<bool?> askDownloadDialog(BuildContext context, String label) {
+  final t = context.sk;
+  return showDialog<bool>(
+    context: context,
+    builder: (c) => AlertDialog(
+      backgroundColor: t.bg,
+      icon: Icon(Icons.download_rounded, color: t.gold, size: 30),
+      title: Text('تحميل التسجيل؟', textAlign: TextAlign.center, style: amiri(22, color: t.ink)),
+      content: Text(
+        'تشغيل «$label» يحتاج اتصالاً.\nهل تريد تحميل التسجيلات اللي تشغّلها لتسمعها دون اتصال؟\n\nيمكنك تغيير هذا لاحقاً من الإعدادات.',
+        textAlign: TextAlign.center,
+        style: sans(13, color: t.body2, height: 1.9),
+      ),
+      actionsAlignment: MainAxisAlignment.spaceBetween,
+      actions: [
+        TextButton(onPressed: () => Navigator.pop(c, false), child: Text('استماع فقط', style: sans(14, color: t.muted))),
+        FilledButton(
+          style: FilledButton.styleFrom(backgroundColor: t.accent, foregroundColor: t.onAccent),
+          onPressed: () => Navigator.pop(c, true),
+          child: Text('نعم، حمّل', style: sans(14, w: FontWeight.w600, color: t.onAccent)),
+        ),
+      ],
+    ),
+  );
 }

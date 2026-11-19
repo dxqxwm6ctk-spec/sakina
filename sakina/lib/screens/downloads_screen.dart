@@ -2,6 +2,7 @@ import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
+import '../services/azkar_audio.dart';
 import '../services/files.dart';
 import '../services/mushaf_source.dart';
 import '../services/tafsir.dart';
@@ -18,7 +19,8 @@ class DownloadsScreen extends StatefulWidget {
 }
 
 class _DownloadsScreenState extends State<DownloadsScreen> {
-  int mushafBytes = 0, audioBytes = 0, tafsirBytes = 0;
+  int mushafBytes = 0, audioBytes = 0, tafsirBytes = 0, azkarBytes = 0;
+  bool azkarBusy = false;
   final Map<int, int> tafsirDone = {};
 
   @override
@@ -29,7 +31,7 @@ class _DownloadsScreenState extends State<DownloadsScreen> {
 
   Future<void> _refresh() async {
     await MushafSource.I.countDownloaded();
-    final m = await Files.usage('mushaf'), a = await Files.usage('audio'), tf = await Files.usage('tafsir');
+    final m = await Files.usage('mushaf'), a = await Files.usage('audio'), tf = await Files.usage('tafsir'), az = await Files.usage('azkar');
     for (final b in tafsirBooks) {
       tafsirDone[b.id] = await TafsirService.I.downloadedSurahs(b.id);
     }
@@ -38,6 +40,7 @@ class _DownloadsScreenState extends State<DownloadsScreen> {
         mushafBytes = m;
         audioBytes = a;
         tafsirBytes = tf;
+        azkarBytes = az;
       });
     }
   }
@@ -47,7 +50,7 @@ class _DownloadsScreenState extends State<DownloadsScreen> {
     final t = context.sk;
     final src = context.watch<MushafSource>();
     final taf = context.watch<TafsirService>();
-    final total = mushafBytes + audioBytes + tafsirBytes;
+    final total = mushafBytes + audioBytes + tafsirBytes + azkarBytes;
 
     return SkScaffold(
       padding: const EdgeInsets.fromLTRB(22, 10, 22, 0),
@@ -138,6 +141,38 @@ class _DownloadsScreenState extends State<DownloadsScreen> {
             chevron: true,
             onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const RecitersScreen())).then((_) => _refresh()),
           ),
+        ]),
+        const SizedBox(height: 22),
+        Text('الأذكار الصوتية', style: sans(12, color: t.faint)),
+        const SizedBox(height: 8),
+        GroupCard(children: [
+          RowTile(
+            label: 'أذكار الصباح والمساء والنوم والصلاة',
+            sub: azkarBusy ? 'يُحمَّل…' : (azkarBytes > 100000 ? 'محمّلة · ${formatBytes(azkarBytes)}' : 'من حصن المسلم'),
+            trailing: azkarBusy
+                ? SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2, color: t.gold))
+                : Icon(azkarBytes > 100000 ? Icons.download_done_rounded : Icons.download_rounded, color: azkarBytes > 100000 ? t.accent : t.muted, size: 20),
+            onTap: azkarBusy || kIsWeb
+                ? null
+                : () async {
+                    setState(() => azkarBusy = true);
+                    try {
+                      await AzkarAudio.downloadMain();
+                    } catch (_) {
+                      if (context.mounted) toast(context, 'تعذّر التحميل. أعد المحاولة عند توفر الاتصال.');
+                    }
+                    if (mounted) setState(() => azkarBusy = false);
+                    _refresh();
+                  },
+          ),
+          if (azkarBytes > 100000 && !azkarBusy)
+            RowTile(
+              label: 'حذف الأذكار الصوتية',
+              onTap: () async {
+                await Files.clear('azkar');
+                _refresh();
+              },
+            ),
         ]),
       ]),
     );

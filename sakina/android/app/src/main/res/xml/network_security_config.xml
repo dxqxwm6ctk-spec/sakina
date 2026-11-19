@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- HTTPS everywhere; Hisn al-Muslim recordings fall back to plain HTTP when its HTTPS fails. -->
+<network-security-config>
+    <domain-config cleartextTrafficPermitted="true">
+        <domain includeSubdomains="true">hisnmuslim.com</domain>
+    </domain-config>
+</network-security-config>

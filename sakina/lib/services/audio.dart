@@ -5,8 +5,10 @@ import 'package:flutter/foundation.dart';
 import 'package:just_audio/just_audio.dart';
 import 'package:just_audio_background/just_audio_background.dart';
 
+import '../data/azkar.dart';
 import '../data/quran.dart';
 import '../state/app_state.dart';
+import 'azkar_audio.dart';
 import 'files.dart';
 
 class Reciter {
@@ -62,6 +64,10 @@ class AudioService extends ChangeNotifier {
   final Map<int, ReciterDownload> downloads = {};
 
   int? surah; // loaded chapter
+  String? clipTitle; // an adhkar recording is loaded instead of a surah
+  /// Shown once, the first time a streamed recording plays: «حمّل هذا التسجيل؟».
+  /// Returns null when dismissed (ask again next time). Set by the shell.
+  Future<bool?> Function(String label)? askDownload;
   List<VerseTiming> timings = [];
   final currentKey = ValueNotifier<String?>(null);
   int currentAyah = 0;
@@ -174,6 +180,7 @@ class AudioService extends ChangeNotifier {
       final item = MediaItem(id: '$rid/$ch', title: 'سورة ${s.name}', artist: reciter.name, album: 'سَكِينة');
       final src = local != null ? AudioSource.file(local, tag: item) : AudioSource.uri(Uri.parse(url), tag: item);
       surah = ch;
+      clipTitle = null;
       timings = t;
       await player.setAudioSource(src);
       await player.setSpeed(speed);
@@ -186,12 +193,68 @@ class AudioService extends ChangeNotifier {
       }
       await _seekAyah(fromAyah);
       player.play();
+      if (local == null) _offerDownload('سورة ${s.name} بصوت ${reciter.name}', () => downloadReciter(rid, chapters: [ch]));
     } catch (e) {
       error = 'تعذّر تشغيل التلاوة. تحقق من الاتصال أو حمّل السورة.';
       debugPrint('play failed: $e');
     }
     loading = false;
     notifyListeners();
+  }
+
+  /// Plays the Hisn al-Muslim recording of an adhkar category (local file when downloaded).
+  Future<bool> playAzkar(AzkarCategory c) async {
+    loading = true;
+    error = null;
+    notifyListeners();
+    var ok = false;
+    try {
+      final rec = await AzkarAudio.find(c);
+      if (rec == null) throw const NetError('no recording');
+      final local = await AzkarAudio.localPath(rec);
+      final item = MediaItem(id: 'azkar/${rec.file}', title: c.title, artist: 'حصن المسلم', album: 'سَكِينة');
+      surah = null;
+      timings = [];
+      stopAfterAyah = null;
+      currentKey.value = null;
+      clipTitle = c.title;
+      if (local != null) {
+        await player.setAudioSource(AudioSource.file(local, tag: item));
+      } else {
+        try {
+          await player.setAudioSource(AudioSource.uri(Uri.parse(rec.https), tag: item));
+        } catch (_) {
+          await player.setAudioSource(AudioSource.uri(Uri.parse(rec.http), tag: item));
+        }
+      }
+      await player.setSpeed(speed);
+      player.play();
+      ok = true;
+      if (local == null) _offerDownload(c.title, () => AzkarAudio.download(rec).then((_) => notifyListeners()));
+    } catch (e) {
+      clipTitle = null;
+      error = 'تعذّر تشغيل التسجيل. تحقق من الاتصال.';
+      debugPrint('azkar play failed: $e');
+    }
+    loading = false;
+    notifyListeners();
+    return ok;
+  }
+
+  bool _asking = false;
+
+  /// First time: asks; the answer becomes the «تحميل التسجيلات عند تشغيلها» setting.
+  Future<void> _offerDownload(String label, Future<void> Function() download) async {
+    if (kIsWeb || app == null || _asking) return;
+    var v = app!.autoDownloadAudio;
+    if (v == null) {
+      _asking = true;
+      v = await askDownload?.call(label);
+      _asking = false;
+      if (v == null) return;
+      app!.setAutoDownloadAudio(v);
+    }
+    if (v) download().ignore();
   }
 
   Future<void> playAyah(Ayah a, {int repeat = 1}) => playSurah(a.surah, onlyAyah: a.number, repeat: repeat);
@@ -235,6 +298,11 @@ class AudioService extends ChangeNotifier {
   }
 
   void _onCompleted() {
+    if (clipTitle != null) {
+      clipTitle = null;
+      notifyListeners();
+      return;
+    }
     // Continue with the next surah.
     if (surah != null && surah! < 114 && stopAfterAyah == null) {
       playSurah(surah! + 1);
@@ -279,6 +347,7 @@ class AudioService extends ChangeNotifier {
   Future<void> stop() async {
     await player.stop();
     surah = null;
+    clipTitle = null;
     currentKey.value = null;
     notifyListeners();
   }

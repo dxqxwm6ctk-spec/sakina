@@ -58,6 +58,7 @@ class AppState extends ChangeNotifier {
   late bool hanafiAsr;
   late int pageTint; // index into pageTints (light mode)
   late bool showClock; // status bar visible while reading
+  bool? autoDownloadAudio; // null until the first «حمّل التسجيل؟» answer
   late int hijriOffset; // manual Hijri adjustment in days (−2…+2)
   late bool kahfReminder, dailyAyahReminder, adhkarReminder;
   int? stopAyah; // علامة التوقف: ayah id where the reader stopped
@@ -95,6 +96,7 @@ class AppState extends ChangeNotifier {
       pageTint = 3;
     }
     showClock = prefs.getBool('showClock') ?? true;
+    autoDownloadAudio = prefs.getBool('autoDownloadAudio');
     hijriOffset = prefs.getInt('hijriOffset') ?? 0;
     kahfReminder = prefs.getBool('kahfReminder') ?? false;
     dailyAyahReminder = prefs.getBool('dailyAyahReminder') ?? false;
@@ -136,6 +138,12 @@ class AppState extends ChangeNotifier {
     prefs.setInt('pageTint', i);
     if (appearance == Appearance.night) appearance = Appearance.paper;
     prefs.setInt('appearance', appearance.index);
+    notifyListeners();
+  }
+
+  void setAutoDownloadAudio(bool v) {
+    autoDownloadAudio = v;
+    prefs.setBool('autoDownloadAudio', v);
     notifyListeners();
   }
 

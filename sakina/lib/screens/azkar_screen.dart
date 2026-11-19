@@ -3,6 +3,8 @@ import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 
 import '../data/azkar.dart';
+import '../services/audio.dart';
+import '../services/azkar_audio.dart';
 import '../services/prayer.dart';
 import '../state/worship_state.dart';
 import '../theme/tokens.dart';
@@ -188,6 +190,10 @@ class _DhikrReaderState extends State<DhikrReader> {
           borderRadius: BorderRadius.circular(2),
           child: LinearProgressIndicator(value: (idx + cnt / d.count) / n, minHeight: 3, backgroundColor: t.line, valueColor: AlwaysStoppedAnimation(t.gold)),
         ),
+        if (AzkarAudio.hasAudio(c)) ...[
+          const SizedBox(height: 12),
+          Center(child: _ListenButton(category: c)),
+        ],
         const SizedBox(height: 18),
         Expanded(
           child: GestureDetector(
@@ -236,6 +242,46 @@ class _DhikrReaderState extends State<DhikrReader> {
         const SizedBox(height: 12),
         Text('اضغط للعدّ · اهتزاز خفيف عند الإتمام', textAlign: TextAlign.center, style: sans(12, color: t.faint)),
       ]),
+    );
+  }
+}
+
+/// «استماع»: plays the Hisn al-Muslim recording of this category through the shared player.
+class _ListenButton extends StatelessWidget {
+  const _ListenButton({required this.category});
+  final AzkarCategory category;
+
+  @override
+  Widget build(BuildContext context) {
+    final t = context.sk;
+    final a = context.watch<AudioService>();
+    final mine = a.clipTitle == category.title;
+    final playing = mine && a.player.playing;
+    return Material(
+      color: Colors.transparent,
+      child: InkWell(
+        borderRadius: BorderRadius.circular(20),
+        onTap: a.loading
+            ? null
+            : () async {
+                if (mine) return a.toggle();
+                final ok = await a.playAzkar(category);
+                if (!ok && context.mounted) toast(context, a.error ?? 'تعذّر تشغيل التسجيل');
+              },
+        child: Container(
+          height: 36,
+          padding: const EdgeInsets.symmetric(horizontal: 16),
+          decoration: BoxDecoration(borderRadius: BorderRadius.circular(20), border: Border.all(color: t.line)),
+          child: Row(mainAxisSize: MainAxisSize.min, children: [
+            if (a.loading && !mine)
+              SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2, color: t.gold))
+            else
+              Icon(playing ? Icons.pause_rounded : Icons.play_arrow_rounded, size: 20, color: t.gold),
+            const SizedBox(width: 6),
+            Text(playing ? 'إيقاف مؤقت' : 'استماع', style: sans(13, color: t.ink)),
+          ]),
+        ),
+      ),
     );
   }
 }

@@ -1,6 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:sakina/data/azkar.dart';
 import 'package:sakina/data/quran.dart';
+import 'package:sakina/services/azkar_audio.dart';
 import 'package:sakina/services/mushaf_source.dart';
 import 'package:sakina/state/app_state.dart';
 import 'package:sakina/state/hifz_state.dart';
@@ -159,5 +160,21 @@ void main() {
   test('azkar', () {
     expect(Azkar.main.map((c) => c.id), ['evening', 'morning', 'prayer', 'sleep', 'wake', 'quran']);
     expect(Azkar.byId('morning').items.length, greaterThan(20));
+  });
+
+  test('Hisn al-Muslim index: parse and match categories', () {
+    const body = '\uFEFF{"العربية":[{"ID":1,"TITLE":"أذكار الاستيقاظ من النوم","AUDIO_URL":"http://www.hisnmuslim.com/audio/ar/1.mp3"},'
+        '{"ID":27,"TITLE":"أذكار الصباح والمساء","AUDIO_URL":"http://www.hisnmuslim.com/audio/ar/27.mp3"},'
+        '{"ID":28,"TITLE":"أذكار النوم","AUDIO_URL":"http://www.hisnmuslim.com/audio/ar/28.mp3"},'
+        '{"ID":7,"TITLE":"دعاء دخول الخلاء","AUDIO_URL":"http://www.hisnmuslim.com/audio/ar/7.mp3"}]}';
+    final list = AzkarAudio.parse(body);
+    expect(list.length, 4);
+    expect(AzkarAudio.match(list, const AzkarCategory('morning', 'أذكار الصباح', []))!.file, '27.mp3');
+    expect(AzkarAudio.match(list, const AzkarCategory('evening', 'أذكار المساء', []))!.file, '27.mp3');
+    expect(AzkarAudio.match(list, const AzkarCategory('sleep', 'أذكار النوم', []))!.file, '28.mp3');
+    expect(AzkarAudio.match(list, const AzkarCategory('wake', 'أذكار الاستيقاظ', []))!.file, '1.mp3');
+    expect(AzkarAudio.match(list, const AzkarCategory('c3', 'دعاء دخول الخلاء', []))!.file, '7.mp3');
+    expect(AzkarAudio.match(list, const AzkarCategory('quran', 'أدعية من القرآن', [])), isNull);
+    expect(list.first.https, startsWith('https://'));
   });
 }
