@@ -1,0 +1,158 @@
+name: TestFlight
+
+# Archives the iOS app, signs it for the App Store and uploads it to App Store Connect,
+# where it appears in TestFlight after Apple's processing (usually 10–30 minutes).
+#
+# Runs manually (Actions → TestFlight → Run workflow) or on a "v*" tag.
+#
+# Repository secrets (Settings → Secrets and variables → Actions → Secrets):
+#   APPLE_TEAM_ID                 10-character Team ID (developer.apple.com → Membership)
+#   APP_STORE_CONNECT_KEY_ID      API key ID          (App Store Connect → Users and Access → Integrations → Keys)
+#   APP_STORE_CONNECT_ISSUER_ID   Issuer ID (shown above the keys list)
+#   APP_STORE_CONNECT_KEY         Contents of the AuthKey_XXXX.p8 file (the key needs the Admin role
+#                                 so Xcode can create the certificate, app IDs, App Group and profiles)
+# Optional repository variable (… → Variables):
+#   IOS_BUNDLE_ID                 Use another bundle ID than app.sakina.sakina (if that one is taken)
+on:
+  workflow_dispatch:
+    inputs:
+      build_name:
+        description: 'Version shown in the App Store (empty = pubspec version)'
+        required: false
+  push:
+    tags: ['v*']
+
+concurrency:
+  group: testflight
+  cancel-in-progress: false
+
+env:
+  FLUTTER_VERSION: '3.50.0'
+
+defaults:
+  run:
+    working-directory: sakina
+
+jobs:
+  testflight:
+    name: Upload to TestFlight
+    runs-on: macos-latest
+    timeout-minutes: 60
+    env:
+      TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+      ASC_KEY_ID: ${{ secrets.APP_STORE_CONNECT_KEY_ID }}
+      ASC_ISSUER_ID: ${{ secrets.APP_STORE_CONNECT_ISSUER_ID }}
+      ASC_KEY: ${{ secrets.APP_STORE_CONNECT_KEY }}
+      BUNDLE_ID: ${{ vars.IOS_BUNDLE_ID }}
+    steps:
+      - name: Check secrets
+        working-directory: .
+        run: |
+          missing=""
+          for v in TEAM_ID ASC_KEY_ID ASC_ISSUER_ID ASC_KEY; do
+            [ -n "${!v}" ] || missing="$missing $v"
+          done
+          if [ -n "$missing" ]; then
+            echo "::error::Missing secrets:$missing — see the comment at the top of .github/workflows/testflight.yml"
+            exit 1
+          fi
+
+      - uses: actions/checkout@v4
+
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          cache: true
+
+      - name: Use custom bundle ID
+        if: env.BUNDLE_ID != '' && env.BUNDLE_ID != 'app.sakina.sakina'
+        run: |
+          # App ID and App Group follow the bundle ID (group.<bundle id>).
+          sed -i '' "s/app\.sakina\.sakina/${BUNDLE_ID}/g" ios/Runner.xcodeproj/project.pbxproj
+          for f in ios/Runner/Runner.entitlements ios/SakinaWidgets/SakinaWidgets.entitlements \
+                   ios/SakinaWidgets/SakinaWidgets.swift lib/services/widgets_sync.dart; do
+            sed -i '' "s/group\.app\.sakina/group.${BUNDLE_ID}/g" "$f"
+          done
+          grep -n "PRODUCT_BUNDLE_IDENTIFIER" ios/Runner.xcodeproj/project.pbxproj | sort -u
+
+      - name: App Store Connect API key
+        run: |
+          mkdir -p ~/private_keys
+          KEY_FILE=~/private_keys/AuthKey_${ASC_KEY_ID}.p8
+          # Accept the .p8 contents as-is, or base64-encoded.
+          if printf '%s' "$ASC_KEY" | grep -q 'BEGIN PRIVATE KEY'; then
+            printf '%s\n' "$ASC_KEY" > "$KEY_FILE"
+          else
+            printf '%s' "$ASC_KEY" | base64 --decode > "$KEY_FILE"
+          fi
+          echo "KEY_FILE=$KEY_FILE" >> "$GITHUB_ENV"
+
+      - name: Version
+        run: |
+          NAME="${{ github.event.inputs.build_name }}"
+          if [ -z "$NAME" ] && [[ "$GITHUB_REF" == refs/tags/v* ]]; then NAME="${GITHUB_REF#refs/tags/v}"; fi
+          if [ -z "$NAME" ]; then NAME=$(grep '^version:' pubspec.yaml | sed 's/version: *//; s/+.*//'); fi
+          # Build numbers must only go up; a UTC timestamp always does.
+          NUMBER=$(date -u +%Y%m%d.%H%M)
+          echo "BUILD_NAME=$NAME" >> "$GITHUB_ENV"
+          echo "BUILD_NUMBER=$NUMBER" >> "$GITHUB_ENV"
+          echo "Version $NAME ($NUMBER)"
+
+      - run: flutter pub get
+
+      - name: Prepare Xcode project
+        run: flutter build ios --release --config-only --build-name="$BUILD_NAME" --build-number="$BUILD_NUMBER"
+
+      - name: Archive
+        run: |
+          xcodebuild archive \
+            -workspace ios/Runner.xcworkspace \
+            -scheme Runner \
+            -configuration Release \
+            -destination 'generic/platform=iOS' \
+            -archivePath "$RUNNER_TEMP/Runner.xcarchive" \
+            -allowProvisioningUpdates \
+            -authenticationKeyPath "$KEY_FILE" \
+            -authenticationKeyID "$ASC_KEY_ID" \
+            -authenticationKeyIssuerID "$ASC_ISSUER_ID" \
+            DEVELOPMENT_TEAM="$TEAM_ID" \
+            CODE_SIGN_STYLE=Automatic \
+            | tee "$RUNNER_TEMP/archive.log" | grep -E "error:|warning: .*sign|ARCHIVE (SUCCEEDED|FAILED)" || true
+          test -d "$RUNNER_TEMP/Runner.xcarchive/Products/Applications/Runner.app" || { tail -80 "$RUNNER_TEMP/archive.log"; exit 1; }
+
+      - name: Sign and upload to App Store Connect
+        run: |
+          cat > "$RUNNER_TEMP/ExportOptions.plist" <<PLIST
+          <?xml version="1.0" encoding="UTF-8"?>
+          <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+          <plist version="1.0">
+          <dict>
+            <key>method</key><string>app-store-connect</string>
+            <key>destination</key><string>upload</string>
+            <key>teamID</key><string>${TEAM_ID}</string>
+            <key>signingStyle</key><string>automatic</string>
+            <key>uploadSymbols</key><true/>
+            <key>manageAppVersionAndBuildNumber</key><false/>
+            <key>testFlightInternalTestingOnly</key><false/>
+          </dict>
+          </plist>
+          PLIST
+          xcodebuild -exportArchive \
+            -archivePath "$RUNNER_TEMP/Runner.xcarchive" \
+            -exportOptionsPlist "$RUNNER_TEMP/ExportOptions.plist" \
+            -exportPath "$RUNNER_TEMP/export" \
+            -allowProvisioningUpdates \
+            -authenticationKeyPath "$KEY_FILE" \
+            -authenticationKeyID "$ASC_KEY_ID" \
+            -authenticationKeyIssuerID "$ASC_ISSUER_ID"
+
+      - name: Summary
+        run: |
+          echo "### Uploaded سَكِينة $BUILD_NAME ($BUILD_NUMBER) to App Store Connect" >> "$GITHUB_STEP_SUMMARY"
+          echo "It shows up in TestFlight once Apple finishes processing (usually 10–30 minutes)." >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Remove API key
+        if: always()
+        working-directory: .
+        run: rm -rf ~/private_keys

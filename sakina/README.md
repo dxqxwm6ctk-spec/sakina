@@ -76,6 +76,26 @@ base64 -w0 sakina.jks   # على macOS: base64 -i sakina.jks
 
 ثم في GitHub: Settings ← Secrets and variables ← Actions أضف `ANDROID_KEYSTORE_BASE64` (ناتج الأمر)، `ANDROID_KEYSTORE_PASSWORD`، `ANDROID_KEY_ALIAS` (`sakina`)، و`ANDROID_KEY_PASSWORD` (إن اختلفت). احتفظ بملف `sakina.jks` عندك.
 
+## رفع النسخة إلى TestFlight وApp Store Connect
+
+الملف `.github/workflows/testflight.yml` يؤرشف التطبيق ويوقّعه للمتجر ويرفعه إلى App Store Connect. يُشغَّل يدوياً من Actions ← TestFlight ← Run workflow، أو تلقائياً مع وسم `v*`. رقم البناء يُولَّد تلقائياً (تاريخ ووقت) فلا يتكرر.
+
+**مرة واحدة فقط:**
+
+1. حساب Apple Developer مدفوع.
+2. في [App Store Connect](https://appstoreconnect.apple.com): التطبيقات ← «+» ← تطبيق جديد، بمعرّف الحزمة `app.sakina.sakina` (يظهر في القائمة بعد أول تشغيل للـ workflow إن لم يكن مسجلاً؛ إن كان محجوزاً لغيرك اختر معرّفاً آخر وضعه في المتغير `IOS_BUNDLE_ID`).
+3. مفتاح API: App Store Connect ← Users and Access ← Integrations ← App Store Connect API ← «+» بصلاحية **Admin**، ونزّل ملف `AuthKey_XXXX.p8` (يُنزَّل مرة واحدة فقط).
+4. في GitHub ← Settings ← Secrets and variables ← Actions أضف:
+   - `APPLE_TEAM_ID`: معرّف الفريق (developer.apple.com ← Membership).
+   - `APP_STORE_CONNECT_KEY_ID`: معرّف المفتاح.
+   - `APP_STORE_CONNECT_ISSUER_ID`: Issuer ID (فوق قائمة المفاتيح).
+   - `APP_STORE_CONNECT_KEY`: محتوى ملف `.p8` كاملاً.
+   - (اختياري، في تبويب Variables) `IOS_BUNDLE_ID` لمعرّف حزمة مختلف؛ تتبعه مجموعة التطبيق تلقائياً `group.<المعرّف>`.
+
+الشهادة وملفات التعريف ومعرّفات التطبيق والودجت تُنشأ تلقائياً عبر المفتاح (Xcode automatic signing). بعد الرفع تظهر النسخة في TestFlight خلال ١٠–٣٠ دقيقة؛ أضف المختبرين من تبويب TestFlight، وللنشر في المتجر اختر النسخة في صفحة الإصدار وأرسلها للمراجعة.
+
+إن فشل التوقيع بسبب App Group: سجّل `group.app.sakina` يدوياً من developer.apple.com ← Identifiers ← App Groups ثم أعد التشغيل.
+
 ## ملاحظات
 
 - عناوين السور والبسملة في الصفحات بخط Amiri والحفص العثماني، وليس بخط زخارف المصحف المطبوع.
