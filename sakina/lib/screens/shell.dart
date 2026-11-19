@@ -1,0 +1,216 @@
+import 'dart:math' as math;
+
+import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
+import 'package:wakelock_plus/wakelock_plus.dart';
+
+import '../data/quran.dart';
+import '../services/audio.dart';
+import '../state/app_state.dart';
+import '../theme/tokens.dart';
+import '../widgets/common.dart';
+import 'hifz/hifz_screen.dart';
+import 'index_screen.dart';
+import 'listen_screen.dart';
+import 'more_screen.dart';
+import 'mushaf/mushaf_screen.dart';
+import 'today_screen.dart';
+
+enum AppTab { mushaf, fihris, hifz, today, more }
+
+const tabLabels = {
+  AppTab.mushaf: 'المصحف',
+  AppTab.fihris: 'الفهرس',
+  AppTab.hifz: 'الحفظ',
+  AppTab.today: 'اليوم',
+  AppTab.more: 'المزيد',
+};
+
+class ShellController extends ChangeNotifier {
+  AppTab tab = AppTab.mushaf;
+  bool chrome = false; // tab bar shown over the Mushaf
+  int splashTick = 0;
+
+  void go(AppTab t) {
+    tab = t;
+    chrome = false;
+    notifyListeners();
+  }
+
+  void replaySplash() {
+    splashTick++;
+    notifyListeners();
+  }
+
+  void toggleChrome() {
+    chrome = !chrome;
+    notifyListeners();
+  }
+
+  /// Opens the Mushaf at a page (used by index, bookmarks, search, hifz tasks…).
+  void openPage(BuildContext context, int page, {int? ayahId}) {
+    context.read<AppState>().jumpTo(page, ayahId: ayahId);
+    Navigator.of(context).popUntil((r) => r.isFirst);
+    go(AppTab.mushaf);
+  }
+}
+
+class Shell extends StatelessWidget {
+  const Shell({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final shell = context.watch<ShellController>();
+    final keepAwake = context.select<AppState, bool>((a) => a.keepAwake);
+    final t = context.sk;
+    final onMushaf = shell.tab == AppTab.mushaf;
+    final showTabs = !onMushaf || shell.chrome;
+    WakelockPlus.toggle(enable: onMushaf && keepAwake).catchError((_) {});
+    const pages = {
+      AppTab.mushaf: MushafScreen(),
+      AppTab.fihris: IndexScreen(),
+      AppTab.hifz: HifzScreen(),
+      AppTab.today: TodayScreen(),
+      AppTab.more: MoreScreen(),
+    };
+    final material = context.isMaterial;
+    return Scaffold(
+      backgroundColor: onMushaf ? t.page : t.bg,
+      body: Stack(children: [
+        Positioned.fill(child: IndexedStack(index: shell.tab.index, children: [for (final tab in AppTab.values) pages[tab]!])),
+        Positioned(
+          left: 0,
+          right: 0,
+          bottom: 0,
+          child: AnimatedSlide(
+            duration: const Duration(milliseconds: 220),
+            curve: Curves.easeOutCubic,
+            offset: showTabs ? Offset.zero : const Offset(0, 1.2),
+            child: Column(mainAxisSize: MainAxisSize.min, children: [
+              const MiniPlayer(),
+              material ? _MaterialNav(shell: shell) : _TabBar(shell: shell),
+            ]),
+          ),
+        ),
+      ]),
+    );
+  }
+}
+
+/// iOS tab bar from the design: labels with a gold diamond dot above the active one.
+class _TabBar extends StatelessWidget {
+  const _TabBar({required this.shell});
+  final ShellController shell;
+  @override
+  Widget build(BuildContext context) {
+    final t = context.sk;
+    final bottom = MediaQuery.paddingOf(context).bottom;
+    return Container(
+      height: math.max(84, 50 + bottom),
+      padding: const EdgeInsets.only(top: 12),
+      decoration: BoxDecoration(color: t.bg, border: Border(top: BorderSide(color: t.line))),
+      child: Row(mainAxisAlignment: MainAxisAlignment.spaceAround, crossAxisAlignment: CrossAxisAlignment.start, children: [
+        for (final tab in AppTab.values)
+          GestureDetector(
+            behavior: HitTestBehavior.opaque,
+            onTap: () => shell.go(tab),
+            child: SizedBox(
+              width: 64,
+              child: Column(children: [
+                Diamond(size: 6, color: shell.tab == tab ? t.gold : Colors.transparent),
+                const SizedBox(height: 7),
+                Text(tabLabels[tab]!,
+                    style: sans(11, color: shell.tab == tab ? t.accent : t.faint, w: shell.tab == tab ? FontWeight.w600 : FontWeight.w400)),
+              ]),
+            ),
+          ),
+      ]),
+    );
+  }
+}
+
+/// Material 3 navigation bar (Android design A2/A3): pill indicator behind the icon.
+class _MaterialNav extends StatelessWidget {
+  const _MaterialNav({required this.shell});
+  final ShellController shell;
+
+  Widget _icon(AppTab tab, Color c) => switch (tab) {
+        AppTab.mushaf => Diamond(size: 12, color: c, outline: true, stroke: 2),
+        AppTab.fihris => Column(mainAxisSize: MainAxisSize.min, children: [
+            for (var i = 0; i < 3; i++) Container(width: 16, height: 2, margin: const EdgeInsets.symmetric(vertical: 1.5), color: c)
+          ]),
+        AppTab.hifz => Container(
+            width: 16, height: 16, decoration: BoxDecoration(border: Border.all(color: c, width: 2), borderRadius: BorderRadius.circular(4))),
+        AppTab.today => Container(width: 16, height: 16, decoration: BoxDecoration(shape: BoxShape.circle, border: Border.all(color: c, width: 2))),
+        AppTab.more => Row(mainAxisSize: MainAxisSize.min, children: [
+            for (var i = 0; i < 3; i++)
+              Container(width: 4, height: 4, margin: const EdgeInsets.symmetric(horizontal: 1.5), decoration: BoxDecoration(color: c, shape: BoxShape.circle))
+          ]),
+      };
+
+  @override
+  Widget build(BuildContext context) {
+    final t = context.sk;
+    final bottom = MediaQuery.paddingOf(context).bottom;
+    return Container(
+      height: 80 + bottom,
+      padding: EdgeInsets.only(bottom: bottom),
+      color: t.soft,
+      child: Row(mainAxisAlignment: MainAxisAlignment.spaceAround, children: [
+        for (final tab in AppTab.values)
+          GestureDetector(
+            behavior: HitTestBehavior.opaque,
+            onTap: () => shell.go(tab),
+            child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
+              AnimatedContainer(
+                duration: const Duration(milliseconds: 200),
+                width: 64,
+                height: 32,
+                alignment: Alignment.center,
+                decoration: BoxDecoration(color: shell.tab == tab ? t.hl : Colors.transparent, borderRadius: BorderRadius.circular(16)),
+                child: _icon(tab, shell.tab == tab ? t.ink : t.muted),
+              ),
+              const SizedBox(height: 4),
+              Text(tabLabels[tab]!, style: sans(12, color: shell.tab == tab ? t.ink : t.muted, w: shell.tab == tab ? FontWeight.w600 : FontWeight.w400)),
+            ]),
+          ),
+      ]),
+    );
+  }
+}
+
+/// Now-playing strip shown above the tab bar while a recitation is loaded.
+class MiniPlayer extends StatelessWidget {
+  const MiniPlayer({super.key});
+  @override
+  Widget build(BuildContext context) {
+    final a = context.watch<AudioService>();
+    if (a.surah == null) return const SizedBox.shrink();
+    final t = context.sk;
+    final s = Quran.I.surah(a.surah!);
+    return GestureDetector(
+      onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const ListenScreen())),
+      child: Container(
+        height: 52,
+        margin: const EdgeInsets.fromLTRB(12, 0, 12, 8),
+        padding: const EdgeInsets.symmetric(horizontal: 14),
+        decoration: BoxDecoration(
+          color: t.card,
+          borderRadius: BorderRadius.circular(16),
+          border: Border.all(color: t.line),
+          boxShadow: const [BoxShadow(color: Color(0x22000000), blurRadius: 12, offset: Offset(0, 4))],
+        ),
+        child: Row(children: [
+          Expanded(
+            child: Column(mainAxisAlignment: MainAxisAlignment.center, crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Text('سورة ${s.name}', style: amiri(16, color: t.ink, height: 1.2)),
+              Text(a.reciter.name, style: sans(11, color: t.muted)),
+            ]),
+          ),
+          IconButton(onPressed: a.toggle, icon: Icon(a.player.playing ? Icons.pause_rounded : Icons.play_arrow_rounded, color: t.accent)),
+          IconButton(onPressed: a.stop, icon: Icon(Icons.close_rounded, color: t.muted, size: 20)),
+        ]),
+      ),
+    );
+  }
+}

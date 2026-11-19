@@ -1,0 +1,238 @@
+import 'dart:ui' as ui;
+
+import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
+import 'package:flutter/services.dart';
+import 'package:provider/provider.dart';
+import 'package:share_plus/share_plus.dart';
+
+import '../../data/quran.dart';
+import '../../services/audio.dart';
+import '../../services/tafsir.dart';
+import '../../state/app_state.dart';
+import '../../theme/tokens.dart';
+import '../../util/arabic.dart';
+import '../../widgets/common.dart';
+import '../tafsir_screen.dart';
+import 'mushaf_page.dart';
+
+String ayahRef(Ayah a) => '${Quran.I.surah(a.surah).name} · ${ar(a.number)}';
+String ayahShareText(Ayah a) => '﴿${a.text}﴾\n[${Quran.I.surah(a.surah).name}: ${ar(a.number)}]';
+
+Future<void> showAyahSheet(BuildContext context, Ayah a) => showModalBottomSheet(
+      context: context,
+      backgroundColor: Colors.transparent,
+      barrierColor: Colors.black.withValues(alpha: .35),
+      isScrollControlled: true,
+      builder: (_) => AyahSheet(ayah: a),
+    );
+
+/// «خيارات الآية» (screen 14): opened by a long-press on an ayah.
+class AyahSheet extends StatelessWidget {
+  const AyahSheet({super.key, required this.ayah});
+  final Ayah ayah;
+
+  @override
+  Widget build(BuildContext context) {
+    final t = context.sk;
+    final app = context.watch<AppState>();
+    final a = ayah;
+    final s = Quran.I.surah(a.surah);
+    final fav = app.isFavorite(a.id);
+    final nav = Navigator.of(context);
+    final messenger = ScaffoldMessenger.of(context);
+    void say(String m) => messenger.showSnackBar(SnackBar(content: Text(m), duration: const Duration(seconds: 2)));
+    final actions = <(String, VoidCallback)>[
+      ('تفسير', () {
+        nav.pop();
+        nav.push(MaterialPageRoute(builder: (_) => TafsirScreen(ayah: a)));
+      }),
+      ('استماع', () {
+        nav.pop();
+        AudioService.I.playFrom(a);
+      }),
+      ('علامة', () {
+        app.toggleBookmark(a.page, ayahId: a.id);
+        nav.pop();
+        say('أُضيفت علامة على ${ayahRef(a)}');
+      }),
+      ('ملاحظة', () {
+        final ctx = nav.context;
+        nav.pop();
+        editNote(ctx, a);
+      }),
+      ('نسخ', () {
+        Clipboard.setData(ClipboardData(text: ayahShareText(a)));
+        nav.pop();
+        say('نُسخت الآية');
+      }),
+      ('مشاركة', () {
+        nav.pop();
+        SharePlus.instance.share(ShareParams(text: ayahShareText(a)));
+      }),
+      ('صورة', () {
+        final ctx = nav.context;
+        nav.pop();
+        shareAyahImage(ctx, a);
+      }),
+      ('تكرار', () {
+        nav.pop();
+        AudioService.I.playAyah(a, repeat: 3);
+        say('تكرار الآية ثلاث مرات');
+      }),
+    ];
+    return Container(
+      decoration: BoxDecoration(
+        color: t.marker,
+        border: Border(top: BorderSide(color: t.dark ? const Color(0xFF2A2620) : t.border)),
+        borderRadius: const BorderRadius.vertical(top: Radius.circular(28)),
+      ),
+      padding: EdgeInsets.fromLTRB(22, 12, 22, 34 + MediaQuery.paddingOf(context).bottom * .5),
+      child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        Center(child: Container(width: 40, height: 4, decoration: BoxDecoration(color: t.line, borderRadius: BorderRadius.circular(2)))),
+        const SizedBox(height: 18),
+        Row(children: [
+          Expanded(
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Text('${s.name} · الآية ${ar(a.number)}', style: amiri(20, color: t.ink)),
+              Text('الجزء ${ar(Quran.I.juzOfAyah(a.id))} · الصفحة ${ar(a.page)}', style: sans(12, color: t.muted)),
+            ]),
+          ),
+          IconButton(
+            tooltip: fav ? 'إزالة من المفضلة' : 'إضافة إلى المفضلة',
+            onPressed: () => app.toggleFavorite(a.id),
+            icon: Icon(fav ? Icons.star_rounded : Icons.star_outline_rounded, color: t.gold),
+          ),
+          GestureDetector(onTap: () => Navigator.pop(context), child: Text('إغلاق', style: sans(13, color: t.gold))),
+        ]),
+        const SizedBox(height: 18),
+        GridView.count(
+          crossAxisCount: 4,
+          shrinkWrap: true,
+          physics: const NeverScrollableScrollPhysics(),
+          mainAxisSpacing: 10,
+          crossAxisSpacing: 10,
+          childAspectRatio: .95,
+          children: [
+            for (final (label, fn) in actions)
+              GestureDetector(
+                onTap: fn,
+                child: Column(children: [
+                  Container(
+                    width: 52,
+                    height: 52,
+                    alignment: Alignment.center,
+                    decoration: BoxDecoration(borderRadius: BorderRadius.circular(16), border: Border.all(color: t.line)),
+                    child: Diamond(size: 8, color: t.gold),
+                  ),
+                  const SizedBox(height: 8),
+                  Text(label, style: sans(12, color: t.ink)),
+                ]),
+              ),
+          ],
+        ),
+        const SizedBox(height: 18),
+        Container(
+          padding: const EdgeInsets.all(14),
+          decoration: BoxDecoration(borderRadius: BorderRadius.circular(16), border: Border.all(color: t.line)),
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Text('التفسير الميسّر', style: sans(11, color: t.gold, w: FontWeight.w600)),
+            const SizedBox(height: 6),
+            FutureBuilder<(String, String?)>(
+              future: TafsirService.I.ayah(16, a),
+              initialData: TafsirService.I.cachedMuyassar(a) != null ? (TafsirService.I.cachedMuyassar(a)!, null) : null,
+              builder: (context, snap) => Text(
+                snap.hasData ? snap.data!.$1 : (snap.hasError ? 'يحتاج التفسير اتصالاً، أو حمّله من «التحميلات» ليعمل دون اتصال.' : '…'),
+                maxLines: 4,
+                overflow: TextOverflow.ellipsis,
+                style: sans(13, color: t.body2, height: 1.9),
+              ),
+            ),
+          ]),
+        ),
+      ]),
+    );
+  }
+}
+
+Future<void> editNote(BuildContext context, Ayah a) async {
+  final t = context.sk;
+  final app = context.read<AppState>();
+  final ctrl = TextEditingController(text: app.notes[a.id]?.text ?? '');
+  final res = await showDialog<String>(
+    context: context,
+    builder: (c) => AlertDialog(
+      backgroundColor: t.bg,
+      title: Text('ملاحظة · ${ayahRef(a)}', style: amiri(20, color: t.ink)),
+      content: TextField(
+        controller: ctrl,
+        autofocus: true,
+        maxLines: 5,
+        minLines: 3,
+        style: sans(15, color: t.ink),
+        decoration: InputDecoration(hintText: 'اكتب ملاحظتك…', hintStyle: sans(14, color: t.faint)),
+      ),
+      actions: [
+        TextButton(onPressed: () => Navigator.pop(c), child: Text('إلغاء', style: sans(14, color: t.muted))),
+        TextButton(onPressed: () => Navigator.pop(c, ctrl.text), child: Text('حفظ', style: sans(14, color: t.accent))),
+      ],
+    ),
+  );
+  if (res != null) app.setNote(a.id, res);
+}
+
+/// Renders the ayah on a styled card and opens the share sheet with the PNG.
+Future<void> shareAyahImage(BuildContext context, Ayah a) async {
+  final key = GlobalKey();
+  final overlay = Overlay.of(context);
+  final t = context.sk;
+  final bg = t.dark ? const Color(0xFF0C0B09) : const Color(0xFFF6F2EA);
+  final entry = OverlayEntry(
+    builder: (_) => Positioned(
+      left: -2000,
+      top: 0,
+      child: RepaintBoundary(
+        key: key,
+        child: Directionality(
+          textDirection: TextDirection.rtl,
+          child: Container(
+            width: 360,
+            padding: const EdgeInsets.fromLTRB(28, 34, 28, 26),
+            color: bg,
+            child: Column(mainAxisSize: MainAxisSize.min, children: [
+              Crescent(size: 26, color: t.gold),
+              const SizedBox(height: 18),
+              Text.rich(
+                TextSpan(children: [
+                  TextSpan(text: '${a.text} '),
+                  WidgetSpan(alignment: PlaceholderAlignment.middle, child: AyahMarker(number: ar(a.number), size: 22)),
+                ]),
+                textAlign: TextAlign.center,
+                style: quranText(22, color: t.ink, height: 2),
+              ),
+              const SizedBox(height: 14),
+              Text('سورة ${Quran.I.surah(a.surah).name} · ${ar(a.number)}', style: sans(12, color: t.muted)),
+              const SizedBox(height: 18),
+              Text('سَكِينة', style: amiri(16, color: t.gold)),
+            ]),
+          ),
+        ),
+      ),
+    ),
+  );
+  overlay.insert(entry);
+  try {
+    await Future.delayed(const Duration(milliseconds: 120));
+    final boundary = key.currentContext!.findRenderObject() as RenderRepaintBoundary;
+    final img = await boundary.toImage(pixelRatio: 3);
+    final data = await img.toByteData(format: ui.ImageByteFormat.png);
+    await SharePlus.instance.share(ShareParams(
+      files: [XFile.fromData(data!.buffer.asUint8List(), mimeType: 'image/png', name: 'ayah-${a.surah}-${a.number}.png')],
+      text: '${Quran.I.surah(a.surah).name} ${ar(a.number)}',
+    ));
+  } catch (e) {
+    if (context.mounted) toast(context, 'تعذّرت مشاركة الصورة');
+  } finally {
+    entry.remove();
+  }
+}

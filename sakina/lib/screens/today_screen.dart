@@ -1,0 +1,213 @@
+import 'package:flutter/material.dart';
+import 'package:hijri/hijri_calendar.dart';
+import 'package:provider/provider.dart';
+
+import '../data/daily.dart';
+import '../data/quran.dart';
+import '../services/prayer.dart';
+import '../state/app_state.dart';
+import '../theme/tokens.dart';
+import '../util/arabic.dart';
+import '../widgets/common.dart';
+import 'azkar_screen.dart';
+import 'khatma_screen.dart';
+import 'listen_screen.dart';
+import 'prayer_screen.dart';
+import 'search_screen.dart';
+import 'shell.dart';
+import 'tafsir_screen.dart';
+import 'tasbeeh_screen.dart';
+
+String hijriToday([DateTime? d]) {
+  HijriCalendar.setLocal('ar');
+  final h = HijriCalendar.fromDate(d ?? DateTime.now());
+  return '${ar(h.hDay)} ${h.longMonthName} ${ar(h.hYear)}';
+}
+
+String dateLine([DateTime? d]) {
+  final now = d ?? DateTime.now();
+  return '${arWeekdays[now.weekday - 1]} · ${hijriToday(now)}';
+}
+
+/// «اليوم» (screen 02 / A2): continue reading, today's wird, next prayer, shortcuts, ayah of the day.
+class TodayScreen extends StatelessWidget {
+  const TodayScreen({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final t = context.sk;
+    final app = context.watch<AppState>();
+    final prayer = context.watch<PrayerService>();
+    final shell = context.read<ShellController>();
+    final material = context.isMaterial;
+    final q = Quran.I;
+    final now = DateTime.now();
+    final s = q.surahOfPage(app.page);
+    final a0 = q.firstAyahOnPage(app.page);
+    final next = prayer.next;
+    final left = next.time.difference(now);
+    final wirdLeft = (app.khatmaDaily - app.pagesToday).clamp(0, 999);
+    final daily = ayahOfDay(now);
+    void push(Widget w) => Navigator.of(context).push(MaterialPageRoute(builder: (_) => w));
+
+    final continueCard = GestureDetector(
+      onTap: () => shell.go(AppTab.mushaf),
+      child: Container(
+        padding: const EdgeInsets.all(22),
+        decoration: BoxDecoration(color: t.accent, borderRadius: BorderRadius.circular(material ? 28 : 22)),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          Row(children: [
+            Text('تابع القراءة', style: sans(12, color: t.accentSub)),
+            const Spacer(),
+            Text('الجزء ${ar(q.juzOfPage(app.page))} · الحزب ${ar(q.hizbOfPage(app.page))}', style: sans(12, color: t.accentSub)),
+          ]),
+          const SizedBox(height: 18),
+          Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
+            Expanded(
+              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Text('سورة ${s.name}', style: amiri(34, color: t.onAccent, height: 1.2)),
+                Text('الآية ${ar(a0.number)} · الصفحة ${ar(app.page)}', style: sans(13, color: t.accentSub)),
+              ]),
+            ),
+            Container(
+              height: material ? 40 : 44,
+              padding: EdgeInsets.symmetric(horizontal: material ? 24 : 20),
+              alignment: Alignment.center,
+              decoration: BoxDecoration(color: t.onAccent, borderRadius: BorderRadius.circular(22)),
+              child: Text('افتح', style: sans(14, w: FontWeight.w600, color: t.accent)),
+            ),
+          ]),
+          const SizedBox(height: 18),
+          ClipRRect(
+            borderRadius: BorderRadius.circular(2),
+            child: LinearProgressIndicator(
+              value: app.wirdProgress,
+              minHeight: material ? 4 : 3,
+              backgroundColor: t.accentTrack,
+              valueColor: AlwaysStoppedAnimation(t.dark ? t.onAccent : t.accentHi),
+            ),
+          ),
+          const SizedBox(height: 8),
+          Text(
+            wirdLeft == 0 ? 'أتممت ورد اليوم، تقبّل الله' : 'ورد اليوم ${ar((app.wirdProgress * 100).round())}٪ — بقي ${pagesLabel(wirdLeft)}',
+            style: sans(11, color: t.accentSub),
+          ),
+        ]),
+      ),
+    );
+
+    final prayerCard = GestureDetector(
+      onTap: () => push(const PrayerScreen()),
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 16),
+        decoration: BoxDecoration(border: Border.all(color: t.line), borderRadius: BorderRadius.circular(18)),
+        child: Row(children: [
+          Expanded(
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Text('الصلاة القادمة · ${prayer.cityLabel}', style: sans(12, color: t.muted)),
+              Text.rich(TextSpan(children: [
+                TextSpan(text: '${next.name} ', style: sans(18, w: FontWeight.w600, color: t.ink)),
+                TextSpan(text: arTime(next.time), style: sans(15, color: t.muted)),
+              ])),
+            ]),
+          ),
+          Text('−${arCountdown(left)}', textDirection: TextDirection.ltr, style: sans(22, w: FontWeight.w500, color: t.gold)),
+        ]),
+      ),
+    );
+
+    Widget tile(String label, Widget icon, VoidCallback onTap) => Expanded(
+          child: GestureDetector(
+            onTap: onTap,
+            child: AspectRatio(
+              aspectRatio: 1,
+              child: Container(
+                decoration: BoxDecoration(color: t.soft, borderRadius: BorderRadius.circular(16)),
+                child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [icon, const SizedBox(height: 8), Text(label, style: sans(12, color: t.ink))]),
+              ),
+            ),
+          ),
+        );
+    const gap = SizedBox(width: 10);
+    final ic = t.accent;
+    final grid = Column(children: [
+      Row(children: [
+        tile('الفهرس', Diamond(size: 10, color: ic, outline: true), () => shell.go(AppTab.fihris)),
+        gap,
+        tile('استماع', Container(width: 10, height: 10, decoration: BoxDecoration(shape: BoxShape.circle, border: Border.all(color: ic, width: 1.5))),
+            () => push(const ListenScreen())),
+        gap,
+        tile('التفسير', Container(width: 12, height: 9, decoration: BoxDecoration(border: Border.all(color: ic, width: 1.5))), () => push(TafsirScreen(ayah: a0))),
+        gap,
+        tile('القبلة', Container(width: 2, height: 12, color: ic), () => push(const PrayerScreen())),
+      ]),
+      const SizedBox(height: 10),
+      Row(children: [
+        tile('الأذكار', Crescent(size: 12, color: ic), () => push(const AzkarScreen())),
+        gap,
+        tile(
+            'المسبحة',
+            Row(mainAxisSize: MainAxisSize.min, children: [
+              for (var i = 0; i < 3; i++)
+                Container(width: 4, height: 4, margin: const EdgeInsets.symmetric(horizontal: 1), decoration: BoxDecoration(color: ic, shape: BoxShape.circle))
+            ]),
+            () => push(const TasbeehScreen())),
+        gap,
+        tile('الختمة', SizedBox(width: 12, height: 12, child: CircularProgressIndicator(value: .6, strokeWidth: 1.5, color: ic, backgroundColor: t.line)),
+            () => push(const KhatmaScreen())),
+        gap,
+        tile('البحث', Icon(Icons.search_rounded, size: 14, color: ic), () => push(const SearchScreen())),
+      ]),
+    ]);
+
+    final ayahBlock = Column(children: [
+      Row(children: [
+        Text('آية اليوم', style: sans(12, color: t.muted)),
+        const SizedBox(width: 10),
+        Expanded(child: Container(height: 1, color: t.line)),
+      ]),
+      const SizedBox(height: 12),
+      GestureDetector(
+        onTap: () => shell.openPage(context, daily.page, ayahId: daily.id),
+        child: Text(daily.text, textAlign: TextAlign.center, style: quranText(24, color: t.ink, height: 2)),
+      ),
+      Text('${q.surah(daily.surah).name} · ${ar(daily.number)}', style: sans(12, color: t.muted)),
+    ]);
+
+    return SafeArea(
+      bottom: false,
+      child: ListView(
+        padding: EdgeInsets.fromLTRB(material ? 16 : 22, 18, material ? 16 : 22, 110),
+        children: [
+          Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Expanded(
+              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Text(dateLine(now), style: sans(13, color: t.muted)),
+                const SizedBox(height: 4),
+                Text(greeting(now), style: amiri(30, color: t.ink, height: 1.3)),
+              ]),
+            ),
+            GestureDetector(
+              onTap: () => push(const SearchScreen()),
+              child: Container(
+                width: 44,
+                height: 44,
+                alignment: Alignment.center,
+                decoration: BoxDecoration(shape: BoxShape.circle, border: Border.all(color: t.border)),
+                child: Text('بحث', style: sans(12, color: t.muted)),
+              ),
+            ),
+          ]),
+          const SizedBox(height: 22),
+          continueCard,
+          const SizedBox(height: 22),
+          prayerCard,
+          const SizedBox(height: 22),
+          grid,
+          const SizedBox(height: 26),
+          ayahBlock,
+        ],
+      ),
+    );
+  }
+}

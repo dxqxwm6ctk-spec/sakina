@@ -1,0 +1,184 @@
+import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
+
+import '../services/audio.dart';
+import '../services/files.dart';
+import '../state/app_state.dart';
+import '../theme/tokens.dart';
+import '../util/arabic.dart';
+import '../widgets/common.dart';
+
+/// «القرّاء والتحميل» (screen 12).
+class RecitersScreen extends StatefulWidget {
+  const RecitersScreen({super.key});
+  @override
+  State<RecitersScreen> createState() => _RecitersScreenState();
+}
+
+class _RecitersScreenState extends State<RecitersScreen> {
+  String query = '';
+  String filter = 'الكل';
+  final Map<int, int> _downloaded = {};
+
+  @override
+  void initState() {
+    super.initState();
+    _refreshCounts();
+  }
+
+  Future<void> _refreshCounts() async {
+    final a = AudioService.I;
+    for (final r in List.of(a.reciters)) {
+      final c = await a.downloadedCount(r.id);
+      if (!mounted) return;
+      setState(() => _downloaded[r.id] = c);
+      a.fetchSize(r.id).ignore();
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final t = context.sk;
+    final audio = context.watch<AudioService>();
+    final app = context.watch<AppState>();
+    final nq = normalizeArabic(query);
+    final list = audio.reciters.where((r) {
+      if (filter != 'الكل' && r.style != filter) return false;
+      return nq.isEmpty || normalizeArabic(r.name).contains(nq);
+    }).toList();
+
+    Widget trailing(Reciter r) {
+      final d = audio.downloads[r.id];
+      if (d != null && d.running) {
+        return GestureDetector(
+          onTap: () => audio.cancelDownload(r.id),
+          child: Ring(
+            value: d.progress,
+            size: 40,
+            thickness: 3,
+            color: t.gold,
+            child: Text('${ar((d.progress * 100).round())}٪', style: sans(10, color: t.muted)),
+          ),
+        );
+      }
+      final count = _downloaded[r.id] ?? 0;
+      if (count >= 114) {
+        return GestureDetector(
+          onLongPress: () => _confirmDelete(r),
+          child: Row(mainAxisSize: MainAxisSize.min, children: [
+            Container(width: 7, height: 7, decoration: BoxDecoration(color: t.accent, shape: BoxShape.circle)),
+            const SizedBox(width: 6),
+            Text('محمّل', style: sans(12, w: FontWeight.w600, color: t.accent)),
+          ]),
+        );
+      }
+      final size = audio.reciterSizes[r.id];
+      return GestureDetector(
+        onTap: () async {
+          await audio.downloadReciter(r.id);
+          final c = await audio.downloadedCount(r.id);
+          if (mounted) setState(() => _downloaded[r.id] = c);
+        },
+        child: Container(
+          height: 32,
+          padding: const EdgeInsets.symmetric(horizontal: 12),
+          alignment: Alignment.center,
+          decoration: BoxDecoration(border: Border.all(color: t.border), borderRadius: BorderRadius.circular(16)),
+          child: Text(
+            count > 0 ? 'أكمل · ${ar(count)}/١١٤' : (size != null ? 'تحميل · ${formatBytes(size)}' : 'تحميل'),
+            style: sans(11, color: t.muted),
+          ),
+        ),
+      );
+    }
+
+    return SkScaffold(
+      padding: const EdgeInsets.fromLTRB(22, 18, 22, 0),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        PageTitle('القرّاء', action: 'تم', onAction: () => Navigator.maybePop(context)),
+        const SizedBox(height: 14),
+        Container(
+          height: 46,
+          padding: const EdgeInsets.symmetric(horizontal: 16),
+          decoration: BoxDecoration(color: t.soft, borderRadius: BorderRadius.circular(14)),
+          child: Row(children: [
+            Container(width: 12, height: 12, decoration: BoxDecoration(shape: BoxShape.circle, border: Border.all(color: t.faint, width: 1.5))),
+            const SizedBox(width: 10),
+            Expanded(
+              child: TextField(
+                onChanged: (v) => setState(() => query = v),
+                style: sans(14, color: t.ink),
+                decoration: InputDecoration(border: InputBorder.none, isCollapsed: true, hintText: 'ابحث عن قارئ', hintStyle: sans(14, color: t.faint)),
+              ),
+            ),
+          ]),
+        ),
+        const SizedBox(height: 14),
+        Row(children: [
+          for (final f in ['الكل', 'مرتّل', 'مجوّد', 'معلّم']) ...[
+            SkChip(f, selected: filter == f, onTap: () => setState(() => filter = f)),
+            const SizedBox(width: 8),
+          ],
+        ]),
+        const SizedBox(height: 6),
+        Expanded(
+          child: ListView.builder(
+            padding: const EdgeInsets.only(bottom: 30),
+            itemCount: list.length,
+            itemBuilder: (_, i) {
+              final r = list[i];
+              final selected = r.id == app.reciterId;
+              return InkWell(
+                onTap: () {
+                  app.setReciter(r.id, r.name);
+                  toast(context, 'القارئ الافتراضي: ${r.name}');
+                },
+                child: Container(
+                  height: 68,
+                  decoration: BoxDecoration(border: Border(bottom: BorderSide(color: t.lineSoft))),
+                  child: Row(children: [
+                    Container(
+                      width: 44,
+                      height: 44,
+                      decoration: BoxDecoration(shape: BoxShape.circle, color: t.soft, border: selected ? Border.all(color: t.accent, width: 2) : null),
+                      alignment: Alignment.center,
+                      child: Text(r.name.characters.first, style: amiri(18, color: t.muted)),
+                    ),
+                    const SizedBox(width: 14),
+                    Expanded(
+                      child: Column(mainAxisAlignment: MainAxisAlignment.center, crossAxisAlignment: CrossAxisAlignment.start, children: [
+                        Text(r.name, style: sans(15, w: FontWeight.w600, color: t.ink)),
+                        Text('${r.style} · ${r.riwaya}${selected ? ' · الافتراضي' : ''}', style: sans(12, color: t.faint)),
+                      ]),
+                    ),
+                    trailing(r),
+                  ]),
+                ),
+              );
+            },
+          ),
+        ),
+      ]),
+    );
+  }
+
+  Future<void> _confirmDelete(Reciter r) async {
+    final t = context.sk;
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (c) => AlertDialog(
+        backgroundColor: t.bg,
+        title: Text('حذف التلاوات المحمّلة؟', style: amiri(20, color: t.ink)),
+        content: Text(r.name, style: sans(14, color: t.muted)),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(c, false), child: Text('إلغاء', style: sans(14, color: t.muted))),
+          TextButton(onPressed: () => Navigator.pop(c, true), child: Text('حذف', style: sans(14, color: t.errInk))),
+        ],
+      ),
+    );
+    if (ok == true) {
+      await AudioService.I.deleteReciter(r.id);
+      if (mounted) setState(() => _downloaded[r.id] = 0);
+    }
+  }
+}
