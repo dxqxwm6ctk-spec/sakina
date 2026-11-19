@@ -56,7 +56,25 @@ lib/
 - **Android**: ست ودجت جاهزة (`android/app/src/main/kotlin/.../SakinaWidgets.kt`): مواقيت اليوم (عريضة، مع عد تنازلي وتاريخ هجري، فاتح/داكن حسب الجهاز)، الصلاة القادمة، تابع القراءة، ورد اليوم، آية اليوم، الصلاة والورد.
 - **iOS**: نفس الودجت إضافة إلى ودجت شاشة القفل (iOS 16+): الصلاة القادمة مع العد، حلقة الورد، وسطر مختصر.
 - التطبيق يكتب مواقيت ثلاثة أيام، فتنتقل الودجت للصلاة التالية وحدها دون فتح التطبيق. معاينة الودجت وطريقة الإضافة في: المزيد ← أدوات الشاشة الرئيسية.
-- **iOS**: الكود في `ios/SakinaWidgets/SakinaWidgets.swift`. يلزم مرة واحدة في Xcode: File ← New ← Target ← Widget Extension باسم `SakinaWidgets`، واستبدال ملفه بهذا الملف، وإضافة App Group باسم `group.app.sakina` للتطبيق والامتداد معاً.
+- **iOS**: امتداد الودجت `SakinaWidgetsExtension` مضاف لمشروع Xcode (`ios/SakinaWidgets/`) مع App Group `group.app.sakina`؛ لا يحتاج خطوات يدوية.
+
+## البناء عبر GitHub Actions
+
+الملف `.github/workflows/build.yml` يبني مع كل push إلى `main`:
+
+- **Android**: `sakina.apk` جاهز للتثبيت (من تبويب Actions ← آخر تشغيل ← Artifacts ← `sakina-android`).
+- **iOS**: `sakina-unsigned.ipa` غير موقّع (`sakina-ios`)، يُثبَّت عبر Sideloadly أو AltStore بحساب Apple.
+- وسم `v1.0.0` (`git tag v1.0.0 && git push --tags`) ينشر الملفين في صفحة Releases.
+
+**توقيع Android دائم (اختياري، يُنصح به):** بدونه يُستخدم مفتاح debug محفوظ في ذاكرة Actions، وقد يتغيّر إذا لم يُبنَ المشروع ٧ أيام، فيلزم حذف التطبيق قبل تثبيت الجديد.
+لإضافته: أنشئ مفتاحاً مرة واحدة
+
+```
+keytool -genkey -v -keystore sakina.jks -keyalg RSA -keysize 2048 -validity 10000 -alias sakina
+base64 -w0 sakina.jks   # على macOS: base64 -i sakina.jks
+```
+
+ثم في GitHub: Settings ← Secrets and variables ← Actions أضف `ANDROID_KEYSTORE_BASE64` (ناتج الأمر)، `ANDROID_KEYSTORE_PASSWORD`، `ANDROID_KEY_ALIAS` (`sakina`)، و`ANDROID_KEY_PASSWORD` (إن اختلفت). احتفظ بملف `sakina.jks` عندك.
 
 ## ملاحظات
 
