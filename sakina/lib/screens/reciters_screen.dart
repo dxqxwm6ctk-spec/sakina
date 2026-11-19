@@ -28,12 +28,12 @@ class _RecitersScreenState extends State<RecitersScreen> {
 
   Future<void> _refreshCounts() async {
     final a = AudioService.I;
+    final counts = <int, int>{};
     for (final r in List.of(a.reciters)) {
-      final c = await a.downloadedCount(r.id);
-      if (!mounted) return;
-      setState(() => _downloaded[r.id] = c);
+      counts[r.id] = await a.downloadedCount(r.id);
       a.fetchSize(r.id).ignore();
     }
+    if (mounted) setState(() => _downloaded.addAll(counts));
   }
 
   @override
@@ -43,7 +43,11 @@ class _RecitersScreenState extends State<RecitersScreen> {
     final app = context.watch<AppState>();
     final nq = normalizeArabic(query);
     final list = audio.reciters.where((r) {
-      if (filter != 'الكل' && r.style != filter) return false;
+      if (filter == 'روايات أخرى') {
+        if (r.riwaya == 'حفص') return false;
+      } else if (filter != 'الكل' && r.style != filter) {
+        return false;
+      }
       return nq.isEmpty || normalizeArabic(r.name).contains(nq);
     }).toList();
 
@@ -62,7 +66,7 @@ class _RecitersScreenState extends State<RecitersScreen> {
         );
       }
       final count = _downloaded[r.id] ?? 0;
-      if (count >= 114) {
+      if (count >= r.total) {
         return GestureDetector(
           onLongPress: () => _confirmDelete(r),
           child: Row(mainAxisSize: MainAxisSize.min, children: [
@@ -85,7 +89,7 @@ class _RecitersScreenState extends State<RecitersScreen> {
           alignment: Alignment.center,
           decoration: BoxDecoration(border: Border.all(color: t.border), borderRadius: BorderRadius.circular(16)),
           child: Text(
-            count > 0 ? 'أكمل · ${ar(count)}/١١٤' : (size != null ? 'تحميل · ${formatBytes(size)}' : 'تحميل'),
+            count > 0 ? 'أكمل · ${ar(count)}/${ar(r.total)}' : (size != null ? 'تحميل · ${formatBytes(size)}' : 'تحميل'),
             style: sans(11, color: t.muted),
           ),
         ),
@@ -114,12 +118,17 @@ class _RecitersScreenState extends State<RecitersScreen> {
           ]),
         ),
         const SizedBox(height: 14),
-        Row(children: [
-          for (final f in ['الكل', 'مرتّل', 'مجوّد', 'معلّم']) ...[
-            SkChip(f, selected: filter == f, onTap: () => setState(() => filter = f)),
-            const SizedBox(width: 8),
-          ],
-        ]),
+        SingleChildScrollView(
+          scrollDirection: Axis.horizontal,
+          child: Row(children: [
+            for (final f in ['الكل', 'مرتّل', 'مجوّد', 'معلّم', 'روايات أخرى']) ...[
+              SkChip(f, selected: filter == f, onTap: () => setState(() => filter = f)),
+              const SizedBox(width: 8),
+            ],
+          ]),
+        ),
+        const SizedBox(height: 8),
+        Text('${ar(list.length)} قارئاً${audio.mp3Reciters.isEmpty ? ' · تُحمَّل القائمة الكاملة عند الاتصال' : ''}', style: sans(12, color: t.faint)),
         const SizedBox(height: 6),
         Expanded(
           child: ListView.builder(
@@ -147,8 +156,13 @@ class _RecitersScreenState extends State<RecitersScreen> {
                     const SizedBox(width: 14),
                     Expanded(
                       child: Column(mainAxisAlignment: MainAxisAlignment.center, crossAxisAlignment: CrossAxisAlignment.start, children: [
-                        Text(r.name, style: sans(15, w: FontWeight.w600, color: t.ink)),
-                        Text('${r.style} · ${r.riwaya}${selected ? ' · الافتراضي' : ''}', style: sans(12, color: t.faint)),
+                        Text(r.name, maxLines: 1, overflow: TextOverflow.ellipsis, style: sans(15, w: FontWeight.w600, color: t.ink)),
+                        Text(
+                          '${r.style} · ${r.riwaya}${r.surahs != null ? ' · ${ar(r.total)} سورة' : ''}${selected ? ' · الافتراضي' : ''}',
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: sans(12, color: t.faint),
+                        ),
                       ]),
                     ),
                     trailing(r),

@@ -209,7 +209,7 @@ class MiniPlayer extends StatelessWidget {
           Expanded(
             child: Column(mainAxisAlignment: MainAxisAlignment.center, crossAxisAlignment: CrossAxisAlignment.start, children: [
               Text(title, style: amiri(16, color: t.ink, height: 1.2)),
-              Text(a.clipTitle != null ? 'حصن المسلم' : a.reciter.name, style: sans(11, color: t.muted)),
+              Text(a.clipTitle != null ? 'حصن المسلم' : (a.playingReciter ?? a.reciter).name, style: sans(11, color: t.muted)),
             ]),
           ),
           IconButton(onPressed: a.toggle, icon: Icon(a.player.playing ? Icons.pause_rounded : Icons.play_arrow_rounded, color: t.accent)),

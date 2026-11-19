@@ -8,15 +8,79 @@ import 'package:just_audio_background/just_audio_background.dart';
 import '../data/azkar.dart';
 import '../data/quran.dart';
 import '../state/app_state.dart';
+import '../util/arabic.dart';
 import 'azkar_audio.dart';
 import 'files.dart';
 
 class Reciter {
-  const Reciter(this.id, this.name, this.style, {this.riwaya = 'حفص'});
+  const Reciter(this.id, this.name, this.style, {this.riwaya = 'حفص', this.server, this.surahs});
   final int id;
   final String name, style, riwaya;
-  Map<String, dynamic> toJson() => {'id': id, 'name': name, 'style': style};
-  static Reciter fromJson(Map<String, dynamic> j) => Reciter(j['id'], j['name'], j['style']);
+
+  /// mp3quran.net folder (whole-surah files «001.mp3»); null for Quran.com reciters.
+  final String? server;
+
+  /// Surahs this recording has (some mp3quran recordings are partial); null = all 114.
+  final Set<int>? surahs;
+
+  bool get isMp3Quran => server != null;
+  int get total => surahs?.length ?? 114;
+  bool has(int ch) => surahs == null || surahs!.contains(ch);
+
+  Map<String, dynamic> toJson() => {
+        'id': id,
+        'name': name,
+        'style': style,
+        'riwaya': riwaya,
+        if (server != null) 'server': server,
+        if (surahs != null) 'surahs': surahs!.join(','),
+      };
+  static Reciter fromJson(Map<String, dynamic> j) => Reciter(
+        j['id'],
+        j['name'],
+        j['style'],
+        riwaya: j['riwaya'] ?? 'حفص',
+        server: j['server'],
+        surahs: j['surahs'] == null ? null : parseSurahList(j['surahs']),
+      );
+}
+
+Set<int>? parseSurahList(String s) {
+  final set = {for (final x in s.split(',')) ?int.tryParse(x.trim())}..removeWhere((x) => x < 1 || x > 114);
+  return set.isEmpty || set.length >= 114 ? null : set;
+}
+
+/// Parses mp3quran.net `/api/v3/reciters`: one [Reciter] per recording (moshaf), skipping
+/// names+styles already offered by Quran.com (those have ayah timings).
+List<Reciter> parseMp3QuranReciters(Map<String, dynamic> j, List<Reciter> existing) {
+  final have = {for (final r in existing) '${normalizeArabic(r.name)}|${r.style}'};
+  final out = <Reciter>[];
+  final ids = <int>{};
+  for (final r in (j['reciters'] as List? ?? [])) {
+    final name = (r['name'] ?? '').toString().trim();
+    if (name.isEmpty) continue;
+    for (final m in (r['moshaf'] as List? ?? [])) {
+      final server = (m['server'] ?? '').toString();
+      if (!server.startsWith('http')) continue;
+      final mname = (m['name'] ?? '').toString();
+      final style = mname.contains('مجود') ? 'مجوّد' : (mname.contains('معلم') ? 'معلّم' : 'مرتّل');
+      var riwaya = mname.split(' - ').first.replaceFirst('رواية ', '').trim();
+      if (riwaya.isEmpty || riwaya.contains('مرتل') || riwaya.contains('مجود')) riwaya = 'حفص عن عاصم';
+      final key = '${normalizeArabic(name)}|$style';
+      if (riwaya.startsWith('حفص') && have.contains(key)) continue;
+      var id = 1000000 + (r['id'] as num).toInt() * 1000 + (m['id'] as num? ?? 0).toInt() % 1000;
+      while (!ids.add(id)) {
+        id++;
+      }
+      out.add(Reciter(id, name, style,
+          riwaya: riwaya.startsWith('حفص') ? 'حفص' : riwaya,
+          server: server.endsWith('/') ? server : '$server/',
+          surahs: parseSurahList((m['surah_list'] ?? '').toString())));
+      if (riwaya.startsWith('حفص')) have.add(key);
+    }
+  }
+  out.sort((a, b) => a.name.compareTo(b.name));
+  return out;
 }
 
 class VerseTiming {
@@ -59,12 +123,22 @@ class AudioService extends ChangeNotifier {
   final player = AudioPlayer();
   AppState? app;
 
-  List<Reciter> reciters = List.of(defaultReciters);
+  List<Reciter> qdcReciters = List.of(defaultReciters);
+  List<Reciter> mp3Reciters = []; // mp3quran.net: many more reciters and riwayat
+  List<Reciter> get reciters => [...qdcReciters, ...mp3Reciters];
+  Reciter? byId(int id) {
+    for (final r in reciters) {
+      if (r.id == id) return r;
+    }
+    return null;
+  }
+
   Map<int, int> reciterSizes = {}; // total bytes of all 114 surahs
   final Map<int, ReciterDownload> downloads = {};
 
   int? surah; // loaded chapter
   String? clipTitle; // an adhkar recording is loaded instead of a surah
+  Reciter? playingReciter; // may differ from [reciter] for single-ayah plays
   /// Shown once, the first time a streamed recording plays: «حمّل هذا التسجيل؟».
   /// Returns null when dismissed (ask again next time). Set by the shell.
   Future<bool?> Function(String label)? askDownload;
@@ -86,7 +160,13 @@ class AudioService extends ChangeNotifier {
     final cached = prefs.getString('reciters');
     if (cached != null) {
       try {
-        reciters = (jsonDecode(cached) as List).map((e) => Reciter.fromJson(e)).toList();
+        qdcReciters = (jsonDecode(cached) as List).map((e) => Reciter.fromJson(e)).toList();
+      } catch (_) {}
+    }
+    final cached2 = prefs.getString('recitersMp3q');
+    if (cached2 != null) {
+      try {
+        mp3Reciters = (jsonDecode(cached2) as List).map((e) => Reciter.fromJson(e)).toList();
       } catch (_) {}
     }
     reciterSizes = (jsonDecode(prefs.getString('reciterSizes') ?? '{}') as Map).map((k, v) => MapEntry(int.parse(k), v as int));
@@ -119,12 +199,23 @@ class AudioService extends ChangeNotifier {
         return Reciter(e['id'] as int, name.toString(), known.isNotEmpty ? known.first.style : style);
       }).toList();
       if (list.isNotEmpty) {
-        reciters = list;
+        qdcReciters = list;
         prefs.setString('reciters', jsonEncode(list.map((e) => e.toJson()).toList()));
         notifyListeners();
       }
     } catch (e) {
       debugPrint('reciters refresh failed: $e');
+    }
+    try {
+      final r = await getOk('https://www.mp3quran.net/api/v3/reciters?language=ar', timeout: const Duration(seconds: 30));
+      final list = parseMp3QuranReciters(jsonDecode(utf8.decode(r.bodyBytes)) as Map<String, dynamic>, qdcReciters);
+      if (list.isNotEmpty) {
+        mp3Reciters = list;
+        prefs.setString('recitersMp3q', jsonEncode(list.map((e) => e.toJson()).toList()));
+        notifyListeners();
+      }
+    } catch (e) {
+      debugPrint('mp3quran reciters refresh failed: $e');
     }
   }
 
@@ -145,6 +236,12 @@ class AudioService extends ChangeNotifier {
               Duration(milliseconds: (t['timestamp_to'] as num).round()),
             )
         ];
+    final mp3 = byId(rid);
+    if (mp3 != null && mp3.isMp3Quran) {
+      if (!mp3.has(ch)) throw const NetError('هذه السورة غير متاحة بصوت هذا القارئ');
+      final local = await isDownloaded(rid, ch) ? (await Files.file(_audioRel(rid, ch)))?.path : null;
+      return ('${mp3.server}${ch.toString().padLeft(3, '0')}.mp3', <VerseTiming>[], local);
+    }
     final tf = await Files.file(_timRel(rid, ch));
     final af = await Files.file(_audioRel(rid, ch));
     if (tf != null && await tf.exists()) {
@@ -174,10 +271,14 @@ class AudioService extends ChangeNotifier {
     error = null;
     notifyListeners();
     try {
-      final rid = reciter.id;
+      // Whole-surah mp3quran files have no ayah timings: a single-ayah play (repeat, hifz)
+      // uses the first Quran.com reciter instead.
+      final rc = onlyAyah != null && reciter.isMp3Quran ? qdcReciters.first : reciter;
+      playingReciter = rc;
+      final rid = rc.id;
       final (url, t, local) = await _chapter(rid, ch);
       final s = Quran.I.surah(ch);
-      final item = MediaItem(id: '$rid/$ch', title: 'سورة ${s.name}', artist: reciter.name, album: 'سَكِينة');
+      final item = MediaItem(id: '$rid/$ch', title: 'سورة ${s.name}', artist: rc.name, album: 'سَكِينة');
       final src = local != null ? AudioSource.file(local, tag: item) : AudioSource.uri(Uri.parse(url), tag: item);
       surah = ch;
       clipTitle = null;
@@ -193,9 +294,9 @@ class AudioService extends ChangeNotifier {
       }
       await _seekAyah(fromAyah);
       player.play();
-      if (local == null) _offerDownload('سورة ${s.name} بصوت ${reciter.name}', () => downloadReciter(rid, chapters: [ch]));
+      if (local == null) _offerDownload('سورة ${s.name} بصوت ${rc.name}', () => downloadReciter(rid, chapters: [ch]));
     } catch (e) {
-      error = 'تعذّر تشغيل التلاوة. تحقق من الاتصال أو حمّل السورة.';
+      error = e is NetError && !e.message.startsWith('HTTP') ? e.message : 'تعذّر تشغيل التلاوة. تحقق من الاتصال أو حمّل السورة.';
       debugPrint('play failed: $e');
     }
     loading = false;
@@ -305,7 +406,11 @@ class AudioService extends ChangeNotifier {
     }
     // Continue with the next surah.
     if (surah != null && surah! < 114 && stopAfterAyah == null) {
-      playSurah(surah! + 1);
+      var n = surah! + 1;
+      while (n < 114 && !reciter.has(n)) {
+        n++;
+      }
+      playSurah(n);
     } else {
       currentKey.value = null;
     }
@@ -367,19 +472,13 @@ class AudioService extends ChangeNotifier {
   }
 
   Future<void> fetchSize(int rid) async {
-    if (reciterSizes.containsKey(rid)) return;
+    if (reciterSizes.containsKey(rid) || (byId(rid)?.isMp3Quran ?? false)) return;
     try {
       await _chapterFiles(rid);
     } catch (_) {}
   }
 
-  Future<int> downloadedCount(int rid) async {
-    var c = 0;
-    for (var ch = 1; ch <= 114; ch++) {
-      if (await isDownloaded(rid, ch)) c++;
-    }
-    return c;
-  }
+  Future<int> downloadedCount(int rid) => Files.count('audio/$rid', '.mp3');
 
   Future<void> downloadReciter(int rid, {List<int>? chapters}) async {
     if (kIsWeb) return;
@@ -389,7 +488,8 @@ class AudioService extends ChangeNotifier {
       ..running = true
       ..cancel = false
       ..error = null;
-    final list = chapters ?? [for (var i = 1; i <= 114; i++) i];
+    final rc = byId(rid);
+    final list = chapters ?? [for (var i = 1; i <= 114; i++) if (rc == null || rc.has(i)) i];
     d.total = list.length;
     d.done = 0;
     notifyListeners();

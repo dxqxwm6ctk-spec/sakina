@@ -1,6 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:sakina/data/azkar.dart';
 import 'package:sakina/data/quran.dart';
+import 'package:sakina/services/audio.dart';
 import 'package:sakina/services/azkar_audio.dart';
 import 'package:sakina/services/mushaf_source.dart';
 import 'package:sakina/state/app_state.dart';
@@ -176,5 +177,35 @@ void main() {
     expect(AzkarAudio.match(list, const AzkarCategory('c3', 'دعاء دخول الخلاء', []))!.file, '7.mp3');
     expect(AzkarAudio.match(list, const AzkarCategory('quran', 'أدعية من القرآن', [])), isNull);
     expect(list.first.https, startsWith('https://'));
+  });
+
+  test('mp3quran reciters: one entry per recording, riwaya and partial lists', () {
+    final j = {
+      'reciters': [
+        {
+          'id': 123, 'name': 'ماهر المعيقلي',
+          'moshaf': [
+            {'id': 1, 'name': 'حفص عن عاصم - مرتل', 'server': 'https://server12.mp3quran.net/maher/', 'surah_total': 114,
+             'surah_list': List.generate(114, (i) => i + 1).join(',')},
+            {'id': 21, 'name': 'رواية ورش عن نافع - مرتل', 'server': 'https://server12.mp3quran.net/maher/warsh', 'surah_list': '1,2,112,113,114'},
+          ]
+        },
+        {
+          'id': 7, 'name': 'مشاري راشد العفاسي',
+          'moshaf': [{'id': 1, 'name': 'حفص عن عاصم - مرتل', 'server': 'https://server8.mp3quran.net/afs/', 'surah_list': '1,2'}]
+        },
+      ]
+    };
+    final list = parseMp3QuranReciters(j, defaultReciters);
+    expect(list.length, 2); // Alafasy (Hafs, murattal) is already a Quran.com reciter
+    final hafs = list.firstWhere((r) => r.riwaya == 'حفص');
+    expect(hafs.surahs, isNull);
+    expect(hafs.total, 114);
+    final warsh = list.firstWhere((r) => r.riwaya != 'حفص');
+    expect(warsh.riwaya, 'ورش عن نافع');
+    expect(warsh.server, endsWith('/'));
+    expect(warsh.total, 5);
+    expect(warsh.has(3), isFalse);
+    expect(Reciter.fromJson(warsh.toJson()).surahs, warsh.surahs);
   });
 }

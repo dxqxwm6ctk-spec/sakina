@@ -42,6 +42,19 @@ class Files {
     return total;
   }
 
+  /// Number of non-empty files under [dir] ending with [suffix].
+  static Future<int> count(String dir, String suffix) async {
+    final r = await root();
+    if (r == null) return 0;
+    final d = Directory('${r.path}/$dir');
+    if (!await d.exists()) return 0;
+    var n = 0;
+    await for (final e in d.list()) {
+      if (e is File && e.path.endsWith(suffix) && await e.length() > 0) n++;
+    }
+    return n;
+  }
+
   static Future<void> clear(String dir) async {
     final r = await root();
     if (r == null) return;
