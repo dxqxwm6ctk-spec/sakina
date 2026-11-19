@@ -1,0 +1,353 @@
+import 'dart:async';
+import 'dart:convert';
+
+import 'package:flutter/foundation.dart';
+import 'package:just_audio/just_audio.dart';
+import 'package:just_audio_background/just_audio_background.dart';
+
+import '../data/quran.dart';
+import '../state/app_state.dart';
+import 'files.dart';
+
+class Reciter {
+  const Reciter(this.id, this.name, this.style, {this.riwaya = 'حفص'});
+  final int id;
+  final String name, style, riwaya;
+  Map<String, dynamic> toJson() => {'id': id, 'name': name, 'style': style};
+  static Reciter fromJson(Map<String, dynamic> j) => Reciter(j['id'], j['name'], j['style']);
+}
+
+class VerseTiming {
+  const VerseTiming(this.ayah, this.from, this.to);
+  final int ayah;
+  final Duration from, to;
+}
+
+/// Quran.com chapter reciters that are always offered; the full list is refreshed online.
+const defaultReciters = [
+  Reciter(7, 'مشاري راشد العفاسي', 'مرتّل'),
+  Reciter(6, 'محمود خليل الحصري', 'مرتّل'),
+  Reciter(1, 'عبد الباسط عبد الصمد', 'مجوّد'),
+  Reciter(2, 'عبد الباسط عبد الصمد', 'مرتّل'),
+  Reciter(3, 'عبد الرحمن السديس', 'مرتّل'),
+  Reciter(4, 'أبو بكر الشاطري', 'مرتّل'),
+  Reciter(5, 'هاني الرفاعي', 'مرتّل'),
+  Reciter(8, 'محمد صديق المنشاوي', 'مجوّد'),
+  Reciter(9, 'محمد صديق المنشاوي', 'مرتّل'),
+  Reciter(10, 'سعود الشريم', 'مرتّل'),
+  Reciter(12, 'محمود خليل الحصري', 'معلّم'),
+];
+
+class ReciterDownload {
+  int done = 0;
+  int total = 114;
+  bool running = false;
+  bool cancel = false;
+  String? error;
+  double get progress => total == 0 ? 0 : done / total;
+}
+
+class AudioService extends ChangeNotifier {
+  AudioService._();
+  static final I = AudioService._();
+
+  static const _api = 'https://api.quran.com/api/v4';
+  static const _qdc = 'https://api.qurancdn.com/api/qdc';
+
+  final player = AudioPlayer();
+  AppState? app;
+
+  List<Reciter> reciters = List.of(defaultReciters);
+  Map<int, int> reciterSizes = {}; // total bytes of all 114 surahs
+  final Map<int, ReciterDownload> downloads = {};
+
+  int? surah; // loaded chapter
+  List<VerseTiming> timings = [];
+  final currentKey = ValueNotifier<String?>(null);
+  int currentAyah = 0;
+  double speed = 1.0;
+  int repeatEach = 1; // times each ayah is played
+  int _repeatLeft = 0;
+  int? stopAfterAyah; // for «تكرار» on a single ayah
+  bool loading = false;
+  String? error;
+  StreamSubscription? _posSub;
+
+  Reciter get reciter => reciters.firstWhere((r) => r.id == app?.reciterId, orElse: () => reciters.first);
+
+  Future<void> init(AppState a) async {
+    app = a;
+    final cached = prefs.getString('reciters');
+    if (cached != null) {
+      try {
+        reciters = (jsonDecode(cached) as List).map((e) => Reciter.fromJson(e)).toList();
+      } catch (_) {}
+    }
+    reciterSizes = (jsonDecode(prefs.getString('reciterSizes') ?? '{}') as Map).map((k, v) => MapEntry(int.parse(k), v as int));
+    _posSub = player.positionStream.listen(_onPosition);
+    player.playerStateStream.listen((s) {
+      if (s.processingState == ProcessingState.completed) _onCompleted();
+      notifyListeners();
+    });
+    refreshReciters().ignore();
+  }
+
+  @override
+  void dispose() {
+    _posSub?.cancel();
+    player.dispose();
+    super.dispose();
+  }
+
+  /// Refreshes the reciter list from Quran.com (Arabic names when available).
+  Future<void> refreshReciters() async {
+    try {
+      final r = await getOk('$_api/resources/chapter_reciters?language=ar');
+      final list = (jsonDecode(utf8.decode(r.bodyBytes))['reciters'] as List).map((e) {
+        final en = '${e['name'] ?? ''} ${e['style'] is Map ? e['style']['name'] : e['style'] ?? ''}';
+        final tn = e['translated_name'];
+        var name = (tn is Map ? tn['name'] : null) ?? e['arabic_name'] ?? e['name'] ?? '';
+        final known = defaultReciters.where((d) => d.id == e['id']);
+        if (known.isNotEmpty) name = known.first.name;
+        final style = en.contains('Mujawwad') ? 'مجوّد' : (en.contains('Muallim') || en.contains('Teacher') ? 'معلّم' : 'مرتّل');
+        return Reciter(e['id'] as int, name.toString(), known.isNotEmpty ? known.first.style : style);
+      }).toList();
+      if (list.isNotEmpty) {
+        reciters = list;
+        prefs.setString('reciters', jsonEncode(list.map((e) => e.toJson()).toList()));
+        notifyListeners();
+      }
+    } catch (e) {
+      debugPrint('reciters refresh failed: $e');
+    }
+  }
+
+  // ------------------------------------------------------------- sources
+
+  String _audioRel(int rid, int ch) => 'audio/$rid/$ch.mp3';
+  String _timRel(int rid, int ch) => 'audio/$rid/$ch.json';
+
+  Future<bool> isDownloaded(int rid, int ch) => Files.exists(_audioRel(rid, ch));
+
+  /// Returns (url, timings, local file path if downloaded) for a chapter.
+  Future<(String, List<VerseTiming>, String?)> _chapter(int rid, int ch) async {
+    List<VerseTiming> parse(Map<String, dynamic> j) => [
+          for (final t in (j['verse_timings'] as List? ?? []))
+            VerseTiming(
+              int.parse((t['verse_key'] as String).split(':')[1]),
+              Duration(milliseconds: (t['timestamp_from'] as num).round()),
+              Duration(milliseconds: (t['timestamp_to'] as num).round()),
+            )
+        ];
+    final tf = await Files.file(_timRel(rid, ch));
+    final af = await Files.file(_audioRel(rid, ch));
+    if (tf != null && await tf.exists()) {
+      final j = jsonDecode(await tf.readAsString()) as Map<String, dynamic>;
+      final local = af != null && await af.exists() ? af.path : null;
+      return (j['audio_url'] as String, parse(j), local);
+    }
+    Map<String, dynamic> j;
+    try {
+      final r = await getOk('$_qdc/audio/reciters/$rid/audio_files?chapter=$ch&segments=true');
+      j = (jsonDecode(utf8.decode(r.bodyBytes))['audio_files'] as List).first as Map<String, dynamic>;
+    } catch (_) {
+      final r = await getOk('$_api/chapter_recitations/$rid/$ch');
+      j = jsonDecode(utf8.decode(r.bodyBytes))['audio_file'] as Map<String, dynamic>;
+    }
+    var url = j['audio_url'] as String;
+    if (!url.startsWith('http')) url = 'https://download.quranicaudio.com/$url';
+    j['audio_url'] = url;
+    await tf?.writeAsString(jsonEncode({'audio_url': url, 'verse_timings': j['verse_timings'] ?? []}));
+    return (url, parse(j), null);
+  }
+
+  // ------------------------------------------------------------- playback
+
+  Future<void> playSurah(int ch, {int fromAyah = 1, int? onlyAyah, int repeat = 1}) async {
+    loading = true;
+    error = null;
+    notifyListeners();
+    try {
+      final rid = reciter.id;
+      final (url, t, local) = await _chapter(rid, ch);
+      final s = Quran.I.surah(ch);
+      final item = MediaItem(id: '$rid/$ch', title: 'سورة ${s.name}', artist: reciter.name, album: 'سَكِينة');
+      final src = local != null ? AudioSource.file(local, tag: item) : AudioSource.uri(Uri.parse(url), tag: item);
+      surah = ch;
+      timings = t;
+      await player.setAudioSource(src);
+      await player.setSpeed(speed);
+      stopAfterAyah = onlyAyah;
+      if (onlyAyah != null) {
+        _repeatLeft = repeat - 1;
+        fromAyah = onlyAyah;
+      } else {
+        _repeatLeft = repeatEach - 1;
+      }
+      await _seekAyah(fromAyah);
+      player.play();
+    } catch (e) {
+      error = 'تعذّر تشغيل التلاوة. تحقق من الاتصال أو حمّل السورة.';
+      debugPrint('play failed: $e');
+    }
+    loading = false;
+    notifyListeners();
+  }
+
+  Future<void> playAyah(Ayah a, {int repeat = 1}) => playSurah(a.surah, onlyAyah: a.number, repeat: repeat);
+  Future<void> playFrom(Ayah a) => playSurah(a.surah, fromAyah: a.number);
+
+  Future<void> _seekAyah(int ayah) async {
+    currentAyah = ayah;
+    final t = timings.where((x) => x.ayah == ayah);
+    await player.seek(t.isNotEmpty ? t.first.from : Duration.zero);
+    currentKey.value = surah == null ? null : '$surah:$ayah';
+    notifyListeners();
+  }
+
+  void _onPosition(Duration pos) {
+    if (timings.isEmpty || surah == null) return;
+    final cur = timings.where((t) => t.ayah == currentAyah);
+    if (cur.isNotEmpty && pos >= cur.first.to - const Duration(milliseconds: 60)) {
+      if (_repeatLeft > 0) {
+        _repeatLeft--;
+        player.seek(cur.first.from);
+        return;
+      }
+      if (stopAfterAyah == currentAyah) {
+        player.pause();
+        stopAfterAyah = null;
+        _repeatLeft = 0;
+        return;
+      }
+    }
+    for (final t in timings) {
+      if (pos >= t.from && pos < t.to) {
+        if (t.ayah != currentAyah) {
+          currentAyah = t.ayah;
+          _repeatLeft = repeatEach - 1;
+          currentKey.value = '$surah:${t.ayah}';
+          notifyListeners();
+        }
+        break;
+      }
+    }
+  }
+
+  void _onCompleted() {
+    // Continue with the next surah.
+    if (surah != null && surah! < 114 && stopAfterAyah == null) {
+      playSurah(surah! + 1);
+    } else {
+      currentKey.value = null;
+    }
+  }
+
+  void toggle() => player.playing ? player.pause() : player.play();
+
+  Future<void> next() async {
+    if (surah == null) return;
+    if (currentAyah < Quran.I.surah(surah!).verses) {
+      await _seekAyah(currentAyah + 1);
+    } else if (surah! < 114) {
+      await playSurah(surah! + 1);
+    }
+  }
+
+  Future<void> prev() async {
+    if (surah == null) return;
+    if (currentAyah > 1) {
+      await _seekAyah(currentAyah - 1);
+    } else if (surah! > 1) {
+      await playSurah(surah! - 1, fromAyah: Quran.I.surah(surah! - 1).verses);
+    }
+  }
+
+  Future<void> cycleSpeed() async {
+    const s = [1.0, 1.25, 1.5, 0.75];
+    speed = s[(s.indexOf(speed) + 1) % s.length];
+    await player.setSpeed(speed);
+    notifyListeners();
+  }
+
+  void cycleRepeat() {
+    repeatEach = repeatEach >= 5 ? 1 : (repeatEach == 1 ? 3 : repeatEach + 2);
+    _repeatLeft = repeatEach - 1;
+    notifyListeners();
+  }
+
+  Future<void> stop() async {
+    await player.stop();
+    surah = null;
+    currentKey.value = null;
+    notifyListeners();
+  }
+
+  // ------------------------------------------------------------- downloads
+
+  Future<List<Map<String, dynamic>>> _chapterFiles(int rid) async {
+    final r = await getOk('$_api/chapter_recitations/$rid');
+    final files = (jsonDecode(utf8.decode(r.bodyBytes))['audio_files'] as List).cast<Map<String, dynamic>>();
+    final total = files.fold<int>(0, (a, f) => a + ((f['file_size'] as num?)?.round() ?? 0));
+    if (total > 0) {
+      reciterSizes[rid] = total;
+      prefs.setString('reciterSizes', jsonEncode(reciterSizes.map((k, v) => MapEntry('$k', v))));
+      notifyListeners();
+    }
+    return files;
+  }
+
+  Future<void> fetchSize(int rid) async {
+    if (reciterSizes.containsKey(rid)) return;
+    try {
+      await _chapterFiles(rid);
+    } catch (_) {}
+  }
+
+  Future<int> downloadedCount(int rid) async {
+    var c = 0;
+    for (var ch = 1; ch <= 114; ch++) {
+      if (await isDownloaded(rid, ch)) c++;
+    }
+    return c;
+  }
+
+  Future<void> downloadReciter(int rid, {List<int>? chapters}) async {
+    if (kIsWeb) return;
+    final d = downloads[rid] ??= ReciterDownload();
+    if (d.running) return;
+    d
+      ..running = true
+      ..cancel = false
+      ..error = null;
+    final list = chapters ?? [for (var i = 1; i <= 114; i++) i];
+    d.total = list.length;
+    d.done = 0;
+    notifyListeners();
+    try {
+      for (final ch in list) {
+        if (d.cancel) break;
+        if (!await isDownloaded(rid, ch)) {
+          final (url, _, _) = await _chapter(rid, ch);
+          final bytes = (await getOk(url, timeout: const Duration(minutes: 5))).bodyBytes;
+          final f = await Files.file(_audioRel(rid, ch));
+          await f!.writeAsBytes(bytes);
+        }
+        d.done++;
+        notifyListeners();
+      }
+    } catch (e) {
+      d.error = 'توقف التحميل';
+    }
+    d.running = false;
+    notifyListeners();
+  }
+
+  void cancelDownload(int rid) => downloads[rid]?.cancel = true;
+
+  Future<void> deleteReciter(int rid) async {
+    await Files.clear('audio/$rid');
+    downloads.remove(rid);
+    notifyListeners();
+  }
+}

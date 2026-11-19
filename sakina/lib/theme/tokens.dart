@@ -1,0 +1,169 @@
+import 'package:flutter/material.dart';
+
+/// Design tokens from the Claude Design handoff. Light values are the
+/// "paper" palette of screens 02–20; dark values follow the design's
+/// dark-mode mapping table (black + gold).
+@immutable
+class Sk extends ThemeExtension<Sk> {
+  const Sk({
+    required this.dark,
+    required this.bg,
+    required this.page,
+    required this.ink,
+    required this.muted,
+    required this.faint,
+    required this.line,
+    required this.lineSoft,
+    required this.border,
+    required this.soft,
+    required this.card,
+    required this.accent,
+    required this.onAccent,
+    required this.accentSub,
+    required this.accentHi,
+    required this.accentTrack,
+    required this.gold,
+    required this.mushafGold,
+    required this.gold2,
+    required this.banner,
+    required this.marker,
+    required this.markerInk,
+    required this.edge,
+    required this.hl,
+    required this.body,
+    required this.body2,
+    required this.errBg,
+    required this.errInk,
+  });
+
+  final bool dark;
+  final Color bg, page, ink, muted, faint, line, lineSoft, border, soft, card;
+  final Color accent, onAccent, accentSub, accentHi, accentTrack;
+  final Color gold, mushafGold, gold2, banner, marker, markerInk, edge, hl;
+  final Color body, body2, errBg, errInk;
+
+  static const light = Sk(
+    dark: false,
+    bg: Color(0xFFF6F2EA),
+    page: Color(0xFFF6F2EA),
+    ink: Color(0xFF1E2420),
+    muted: Color(0xFF6B6A62),
+    faint: Color(0xFF8A877D),
+    line: Color(0xFFE1D9C8),
+    lineSoft: Color(0xFFE6DFD0),
+    border: Color(0xFFD6CDBA),
+    soft: Color(0xFFEDE7DA),
+    card: Color(0xFFFBF9F4),
+    accent: Color(0xFF2F5A4B),
+    onAccent: Color(0xFFF6F2EA),
+    accentSub: Color(0xFFC9D6CE),
+    accentHi: Color(0xFFD9B97E),
+    accentTrack: Color(0x33F6F2EA),
+    gold: Color(0xFFB08A4E),
+    mushafGold: Color(0xFFA8842F),
+    gold2: Color(0xFFA8842F),
+    banner: Color(0xFFEFE8D6),
+    marker: Color(0xFFFBF9F4),
+    markerInk: Color(0xFF6E5420),
+    edge: Color(0xFFCDBF9C),
+    hl: Color(0xFFE4DCC4),
+    body: Color(0xFF2A2F2B),
+    body2: Color(0xFF4A4E48),
+    errBg: Color(0xFFF3DCD2),
+    errInk: Color(0xFF8A3B2A),
+  );
+
+  static const darkGold = Sk(
+    dark: true,
+    bg: Color(0xFF0C0B09),
+    page: Color(0xFF000000),
+    ink: Color(0xFFECEBE7),
+    muted: Color(0xFF9A9384),
+    faint: Color(0xFF7A7466),
+    line: Color(0xFF2A261F),
+    lineSoft: Color(0xFF24211B),
+    border: Color(0xFF3A342A),
+    soft: Color(0xFF17150F),
+    card: Color(0xFF1E1B15),
+    accent: Color(0xFFC9A038),
+    onAccent: Color(0xFF0C0B09),
+    accentSub: Color(0xFF3A2E12),
+    accentHi: Color(0xFF0C0B09),
+    accentTrack: Color(0x330C0B09),
+    gold: Color(0xFFC9A038),
+    mushafGold: Color(0xFFC9A038),
+    gold2: Color(0xFFB8912F),
+    banner: Color(0xFF0B0A07),
+    marker: Color(0xFF15110A),
+    markerInk: Color(0xFFF0D68A),
+    edge: Color(0xFF6E5A2A),
+    hl: Color(0xFF3A3016),
+    body: Color(0xFFDAD4C6),
+    body2: Color(0xFFCFC9BA),
+    errBg: Color(0xFF3A1E17),
+    errInk: Color(0xFFE59A80),
+  );
+
+  /// Page colour for the "نهاري" (day) Mushaf style: white page on paper UI.
+  Sk withPage(Color c) => copyWith(page: c);
+
+  @override
+  Sk copyWith({Color? page}) => Sk(
+        dark: dark, bg: bg, page: page ?? this.page, ink: ink, muted: muted, faint: faint,
+        line: line, lineSoft: lineSoft, border: border, soft: soft, card: card, accent: accent,
+        onAccent: onAccent, accentSub: accentSub, accentHi: accentHi, accentTrack: accentTrack,
+        gold: gold, mushafGold: mushafGold, gold2: gold2, banner: banner, marker: marker,
+        markerInk: markerInk, edge: edge, hl: hl, body: body, body2: body2, errBg: errBg, errInk: errInk,
+      );
+
+  @override
+  Sk lerp(Sk? other, double t) => t < 0.5 ? this : (other ?? this);
+}
+
+extension SkContext on BuildContext {
+  Sk get sk => Theme.of(this).extension<Sk>()!;
+  bool get isMaterial => Theme.of(this).platform == TargetPlatform.android;
+}
+
+const kSans = 'IBMPlexSansArabic';
+const kAmiri = 'Amiri';
+const kAmiriQuran = 'AmiriQuran';
+const kUthmani = 'UthmanicHafs';
+
+ThemeData buildTheme(Sk t) {
+  final base = ThemeData(
+    brightness: t.dark ? Brightness.dark : Brightness.light,
+    useMaterial3: true,
+    fontFamily: kSans,
+    scaffoldBackgroundColor: t.bg,
+    colorScheme: ColorScheme.fromSeed(
+      seedColor: t.accent,
+      brightness: t.dark ? Brightness.dark : Brightness.light,
+      primary: t.accent,
+      onPrimary: t.onAccent,
+      surface: t.bg,
+      onSurface: t.ink,
+    ),
+    extensions: [t],
+  );
+  return base.copyWith(
+    textTheme: base.textTheme.apply(bodyColor: t.ink, displayColor: t.ink, fontFamily: kSans),
+    dividerColor: t.line,
+    textSelectionTheme: TextSelectionThemeData(cursorColor: t.accent, selectionColor: t.hl, selectionHandleColor: t.accent),
+    snackBarTheme: SnackBarThemeData(
+      backgroundColor: t.ink,
+      contentTextStyle: TextStyle(color: t.bg, fontFamily: kSans, fontSize: 14),
+      behavior: SnackBarBehavior.floating,
+    ),
+  );
+}
+
+/// Text style helpers mirroring the prototype's CSS shorthands.
+TextStyle amiri(double size, {Color? color, FontWeight w = FontWeight.w700, double? height}) =>
+    TextStyle(fontFamily: kAmiri, fontSize: size, fontWeight: w, color: color, height: height);
+
+TextStyle sans(double size, {Color? color, FontWeight w = FontWeight.w400, double? height}) =>
+    TextStyle(fontFamily: kSans, fontSize: size, fontWeight: w, color: color, height: height);
+
+TextStyle quranText(double size, {Color? color, double height = 2}) =>
+    TextStyle(fontFamily: kUthmani, fontSize: size, color: color, height: height);

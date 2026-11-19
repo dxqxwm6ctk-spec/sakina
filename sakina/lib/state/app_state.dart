@@ -1,0 +1,297 @@
+import 'dart:convert';
+
+import 'package:flutter/material.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+import '../data/quran.dart';
+
+late SharedPreferences prefs;
+
+Future<void> initPrefs() async => prefs = await SharedPreferences.getInstance();
+
+String dayKey(DateTime d) => '${d.year}-${d.month.toString().padLeft(2, '0')}-${d.day.toString().padLeft(2, '0')}';
+
+/// Appearance: follow the system, or one of the three Mushaf looks from Settings.
+enum Appearance { auto, paper, day, night }
+
+enum ReadingMode { pages, flow, tafsir }
+
+class Bookmark {
+  Bookmark({required this.page, required this.surah, required this.ayah, required this.color, this.label = '', DateTime? at})
+      : at = at ?? DateTime.now();
+  final int page, surah, ayah, color;
+  final String label;
+  final DateTime at;
+  Map<String, dynamic> toJson() => {'p': page, 's': surah, 'a': ayah, 'c': color, 'l': label, 't': at.millisecondsSinceEpoch};
+  static Bookmark fromJson(Map<String, dynamic> j) =>
+      Bookmark(page: j['p'], surah: j['s'], ayah: j['a'], color: j['c'], label: j['l'] ?? '', at: DateTime.fromMillisecondsSinceEpoch(j['t']));
+}
+
+class Note {
+  Note(this.ayahId, this.text, this.at);
+  final int ayahId;
+  final String text;
+  final DateTime at;
+  Map<String, dynamic> toJson() => {'i': ayahId, 'x': text, 't': at.millisecondsSinceEpoch};
+  static Note fromJson(Map<String, dynamic> j) => Note(j['i'], j['x'], DateTime.fromMillisecondsSinceEpoch(j['t']));
+}
+
+const bookmarkColors = [0xFFB08A4E, 0xFF2F5A4B, 0xFF9A5B4A, 0xFF5B6E8A];
+
+class AppState extends ChangeNotifier {
+  AppState() {
+    _load();
+  }
+
+  // ---- settings
+  late Appearance appearance;
+  late ReadingMode readingMode;
+  late double fontSize;
+  late bool keepAwake;
+  late bool onboarded;
+  late int reciterId;
+  late String reciterName;
+  late bool wirdReminder;
+  late TimeOfDay wirdTime;
+  late bool adhanAlerts;
+  late String calcMethod;
+  late bool hanafiAsr;
+
+  // ---- reading
+  late int page;
+  int? focusAyah; // ayah to highlight briefly after jumping
+  late List<Bookmark> bookmarks;
+  late Set<int> favorites;
+  late Map<int, Note> notes;
+  late Map<String, Set<int>> readLog; // day -> pages read
+  late int khatmaNo;
+  late DateTime khatmaStart;
+  late int khatmaDaily;
+  late Set<int> khatmaPages;
+
+  void _load() {
+    appearance = Appearance.values[prefs.getInt('appearance') ?? Appearance.night.index];
+    readingMode = ReadingMode.values[prefs.getInt('readingMode') ?? 0];
+    fontSize = prefs.getDouble('fontSize') ?? 24;
+    keepAwake = prefs.getBool('keepAwake') ?? true;
+    onboarded = prefs.getBool('onboarded') ?? false;
+    reciterId = prefs.getInt('reciterId') ?? 7;
+    reciterName = prefs.getString('reciterName') ?? 'مشاري راشد العفاسي';
+    wirdReminder = prefs.getBool('wirdReminder') ?? false;
+    final wt = prefs.getInt('wirdTime') ?? (20 * 60);
+    wirdTime = TimeOfDay(hour: wt ~/ 60, minute: wt % 60);
+    adhanAlerts = prefs.getBool('adhanAlerts') ?? false;
+    calcMethod = prefs.getString('calcMethod') ?? 'muslim_world_league';
+    hanafiAsr = prefs.getBool('hanafiAsr') ?? false;
+
+    page = prefs.getInt('page') ?? 1;
+    bookmarks = (jsonDecode(prefs.getString('bookmarks') ?? '[]') as List).map((e) => Bookmark.fromJson(e)).toList();
+    favorites = Set<int>.from(jsonDecode(prefs.getString('favorites') ?? '[]'));
+    notes = {for (final n in (jsonDecode(prefs.getString('notes') ?? '[]') as List).map((e) => Note.fromJson(e))) n.ayahId: n};
+    readLog = (jsonDecode(prefs.getString('readLog') ?? '{}') as Map<String, dynamic>).map((k, v) => MapEntry(k, Set<int>.from(v as List)));
+    khatmaNo = prefs.getInt('khatmaNo') ?? 1;
+    khatmaStart = DateTime.fromMillisecondsSinceEpoch(prefs.getInt('khatmaStart') ?? DateTime.now().millisecondsSinceEpoch);
+    khatmaDaily = prefs.getInt('khatmaDaily') ?? 20;
+    khatmaPages = Set<int>.from(jsonDecode(prefs.getString('khatmaPages') ?? '[]'));
+  }
+
+  // ---------------------------------------------------------------- theme
+
+  ThemeMode get themeMode => switch (appearance) {
+        Appearance.auto => ThemeMode.system,
+        Appearance.night => ThemeMode.dark,
+        _ => ThemeMode.light,
+      };
+
+  void setAppearance(Appearance a) {
+    appearance = a;
+    prefs.setInt('appearance', a.index);
+    notifyListeners();
+  }
+
+  void setReadingMode(ReadingMode m) {
+    readingMode = m;
+    prefs.setInt('readingMode', m.index);
+    notifyListeners();
+  }
+
+  void setFontSize(double v) {
+    fontSize = v;
+    prefs.setDouble('fontSize', v);
+    notifyListeners();
+  }
+
+  void setKeepAwake(bool v) {
+    keepAwake = v;
+    prefs.setBool('keepAwake', v);
+    notifyListeners();
+  }
+
+  void finishOnboarding() {
+    onboarded = true;
+    prefs.setBool('onboarded', true);
+    notifyListeners();
+  }
+
+  void setReciter(int id, String name) {
+    reciterId = id;
+    reciterName = name;
+    prefs.setInt('reciterId', id);
+    prefs.setString('reciterName', name);
+    notifyListeners();
+  }
+
+  void setWird(bool on, [TimeOfDay? t]) {
+    wirdReminder = on;
+    if (t != null) wirdTime = t;
+    prefs.setBool('wirdReminder', on);
+    prefs.setInt('wirdTime', wirdTime.hour * 60 + wirdTime.minute);
+    notifyListeners();
+  }
+
+  void setAdhanAlerts(bool v) {
+    adhanAlerts = v;
+    prefs.setBool('adhanAlerts', v);
+    notifyListeners();
+  }
+
+  void setCalc(String method, bool hanafi) {
+    calcMethod = method;
+    hanafiAsr = hanafi;
+    prefs.setString('calcMethod', method);
+    prefs.setBool('hanafiAsr', hanafi);
+    notifyListeners();
+  }
+
+  // -------------------------------------------------------------- reading
+
+  /// Called whenever a Mushaf page is shown; records reading for the Khatma.
+  void setPage(int p, {bool record = true}) {
+    p = p.clamp(1, 604);
+    final changed = p != page;
+    page = p;
+    prefs.setInt('page', p);
+    if (record) {
+      final today = readLog[dayKey(DateTime.now())] ??= {};
+      if (today.add(p) | khatmaPages.add(p)) _saveReading();
+    }
+    if (changed) notifyListeners();
+  }
+
+  void jumpTo(int p, {int? ayahId}) {
+    focusAyah = ayahId;
+    setPage(p);
+    notifyListeners();
+  }
+
+  void _saveReading() {
+    if (readLog.length > 60) {
+      final keys = readLog.keys.toList()..sort();
+      for (final k in keys.take(readLog.length - 60)) {
+        readLog.remove(k);
+      }
+    }
+    prefs.setString('readLog', jsonEncode(readLog.map((k, v) => MapEntry(k, v.toList()))));
+    prefs.setString('khatmaPages', jsonEncode(khatmaPages.toList()));
+  }
+
+  int pagesReadOn(DateTime d) => readLog[dayKey(d)]?.length ?? 0;
+  int get pagesToday => pagesReadOn(DateTime.now());
+  double get khatmaProgress => khatmaPages.length / 604;
+  double get wirdProgress => (pagesToday / khatmaDaily).clamp(0, 1).toDouble();
+
+  /// Next unread page of the current Khatma (in order), starting from 1.
+  int get khatmaNextPage {
+    for (var p = 1; p <= 604; p++) {
+      if (!khatmaPages.contains(p)) return p;
+    }
+    return 604;
+  }
+
+  int get khatmaJuz => Quran.I.juzOfPage(khatmaNextPage);
+
+  void setKhatmaDaily(int n) {
+    khatmaDaily = n;
+    prefs.setInt('khatmaDaily', n);
+    notifyListeners();
+  }
+
+  void completeKhatma() {
+    khatmaNo++;
+    khatmaPages = {};
+    khatmaStart = DateTime.now();
+    prefs.setInt('khatmaNo', khatmaNo);
+    prefs.setInt('khatmaStart', khatmaStart.millisecondsSinceEpoch);
+    _saveReading();
+    notifyListeners();
+  }
+
+  // ------------------------------------------------------------ bookmarks
+
+  Bookmark? bookmarkOnPage(int p) {
+    for (final b in bookmarks) {
+      if (b.page == p) return b;
+    }
+    return null;
+  }
+
+  void toggleBookmark(int p, {int? ayahId}) {
+    final existing = bookmarkOnPage(p);
+    if (existing != null && ayahId == null) {
+      bookmarks.remove(existing);
+    } else {
+      final a = ayahId != null ? Quran.I.byId(ayahId) : Quran.I.firstAyahOnPage(p);
+      bookmarks.removeWhere((b) => b.surah == a.surah && b.ayah == a.number);
+      bookmarks.insert(0, Bookmark(page: a.page, surah: a.surah, ayah: a.number, color: bookmarkColors[bookmarks.length % 4]));
+    }
+    _saveBookmarks();
+  }
+
+  void removeBookmark(Bookmark b) {
+    bookmarks.remove(b);
+    _saveBookmarks();
+  }
+
+  void _saveBookmarks() {
+    prefs.setString('bookmarks', jsonEncode(bookmarks.map((b) => b.toJson()).toList()));
+    notifyListeners();
+  }
+
+  bool isFavorite(int ayahId) => favorites.contains(ayahId);
+
+  void toggleFavorite(int ayahId) {
+    if (!favorites.remove(ayahId)) favorites.add(ayahId);
+    prefs.setString('favorites', jsonEncode(favorites.toList()));
+    notifyListeners();
+  }
+
+  void setNote(int ayahId, String text) {
+    if (text.trim().isEmpty) {
+      notes.remove(ayahId);
+    } else {
+      notes[ayahId] = Note(ayahId, text.trim(), DateTime.now());
+    }
+    prefs.setString('notes', jsonEncode(notes.values.map((n) => n.toJson()).toList()));
+    notifyListeners();
+  }
+
+  // --------------------------------------------------------------- backup
+
+  /// Everything personal, as JSON, for the backup/transfer feature in «المزيد».
+  String exportBackup() => jsonEncode({'v': 1, for (final k in prefs.getKeys()) k: prefs.get(k)});
+
+  Future<void> importBackup(String json) async {
+    final m = jsonDecode(json) as Map<String, dynamic>;
+    for (final e in m.entries) {
+      final v = e.value;
+      if (e.key == 'v') continue;
+      if (v is bool) await prefs.setBool(e.key, v);
+      if (v is int) await prefs.setInt(e.key, v);
+      if (v is double) await prefs.setDouble(e.key, v);
+      if (v is String) await prefs.setString(e.key, v);
+      if (v is List) await prefs.setStringList(e.key, v.cast<String>());
+    }
+    _load();
+    notifyListeners();
+  }
+}
