@@ -1,5 +1,6 @@
 package app.sakina.sakina
 
-import io.flutter.embedding.android.FlutterActivity
+import com.ryanheise.audioservice.AudioServiceActivity
 
-class MainActivity : FlutterActivity()
+// AudioServiceActivity keeps recitation playing in the background with media controls.
+class MainActivity : AudioServiceActivity()

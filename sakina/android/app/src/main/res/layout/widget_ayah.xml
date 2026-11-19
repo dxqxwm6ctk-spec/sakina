@@ -1,0 +1,11 @@
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/widget_root" android:layout_width="match_parent" android:layout_height="match_parent"
+    android:orientation="vertical" android:paddingStart="20dp" android:paddingEnd="20dp" android:paddingTop="18dp" android:paddingBottom="18dp"
+    android:background="@drawable/widget_bg_paper" android:layoutDirection="rtl">
+    <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="آية اليوم"
+        android:textColor="#6B6A62" android:textSize="11sp" />
+    <TextView android:id="@+id/ayah_text" android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1"
+        android:gravity="center" android:textColor="#1E2420" android:textSize="20sp" android:fontFamily="serif" android:lineSpacingMultiplier="1.3" />
+    <TextView android:id="@+id/ayah_ref" android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:gravity="center" android:textColor="#8A877D" android:textSize="11sp" />
+</LinearLayout>

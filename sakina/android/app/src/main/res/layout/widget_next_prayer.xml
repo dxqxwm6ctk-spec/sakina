@@ -1,0 +1,13 @@
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/widget_root" android:layout_width="match_parent" android:layout_height="match_parent"
+    android:orientation="vertical" android:padding="16dp" android:background="@drawable/widget_bg_paper" android:layoutDirection="rtl">
+    <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="الصلاة القادمة"
+        android:textColor="#6B6A62" android:textSize="11sp" />
+    <View android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1" />
+    <TextView android:id="@+id/prayer_name" android:layout_width="wrap_content" android:layout_height="wrap_content"
+        android:textColor="#1E2420" android:textSize="28sp" android:textStyle="bold" android:fontFamily="serif" />
+    <TextView android:id="@+id/prayer_time" android:layout_width="wrap_content" android:layout_height="wrap_content"
+        android:textColor="#1E2420" android:textSize="15sp" android:textStyle="bold" />
+    <TextView android:id="@+id/prayer_left" android:layout_width="wrap_content" android:layout_height="wrap_content"
+        android:textColor="#B08A4E" android:textSize="11sp" />
+</LinearLayout>
