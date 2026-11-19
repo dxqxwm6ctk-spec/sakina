@@ -56,6 +56,11 @@ class AppState extends ChangeNotifier {
   late bool adhanAlerts;
   late String calcMethod;
   late bool hanafiAsr;
+  late int pageTint; // index into pageTints (light mode)
+  late bool showClock; // status bar visible while reading
+  late int hijriOffset; // manual Hijri adjustment in days (−2…+2)
+  late bool kahfReminder, dailyAyahReminder, adhkarReminder;
+  int? stopAyah; // علامة التوقف: ayah id where the reader stopped
 
   // ---- reading
   late int page;
@@ -83,6 +88,18 @@ class AppState extends ChangeNotifier {
     adhanAlerts = prefs.getBool('adhanAlerts') ?? false;
     calcMethod = prefs.getString('calcMethod') ?? 'muslim_world_league';
     hanafiAsr = prefs.getBool('hanafiAsr') ?? false;
+    pageTint = prefs.getInt('pageTint') ?? 0;
+    if (appearance == Appearance.day) {
+      // Older «نهاري» setting = paper appearance with the white tint.
+      appearance = Appearance.paper;
+      pageTint = 3;
+    }
+    showClock = prefs.getBool('showClock') ?? true;
+    hijriOffset = prefs.getInt('hijriOffset') ?? 0;
+    kahfReminder = prefs.getBool('kahfReminder') ?? false;
+    dailyAyahReminder = prefs.getBool('dailyAyahReminder') ?? false;
+    adhkarReminder = prefs.getBool('adhkarReminder') ?? false;
+    stopAyah = prefs.getInt('stopAyah');
 
     page = prefs.getInt('page') ?? 1;
     bookmarks = (jsonDecode(prefs.getString('bookmarks') ?? '[]') as List).map((e) => Bookmark.fromJson(e)).toList();
@@ -106,6 +123,51 @@ class AppState extends ChangeNotifier {
   void setAppearance(Appearance a) {
     appearance = a;
     prefs.setInt('appearance', a.index);
+    notifyListeners();
+  }
+
+  /// Page colour swatch; the last (black) swatch selects the dark Mushaf.
+  void setPageTint(int i) {
+    if (i >= 5) {
+      setAppearance(Appearance.night);
+      return;
+    }
+    pageTint = i;
+    prefs.setInt('pageTint', i);
+    if (appearance == Appearance.night) appearance = Appearance.paper;
+    prefs.setInt('appearance', appearance.index);
+    notifyListeners();
+  }
+
+  void setShowClock(bool v) {
+    showClock = v;
+    prefs.setBool('showClock', v);
+    notifyListeners();
+  }
+
+  void setHijriOffset(int v) {
+    hijriOffset = v.clamp(-2, 2);
+    prefs.setInt('hijriOffset', hijriOffset);
+    notifyListeners();
+  }
+
+  void setReminder(String key, bool v) {
+    switch (key) {
+      case 'kahf':
+        kahfReminder = v;
+      case 'dailyAyah':
+        dailyAyahReminder = v;
+      case 'adhkar':
+        adhkarReminder = v;
+    }
+    prefs.setBool('${key}Reminder', v);
+    notifyListeners();
+  }
+
+  /// Sets (or clears, when the same ayah is chosen again) the reading-stop mark.
+  void setStop(int ayahId) {
+    stopAyah = stopAyah == ayahId ? null : ayahId;
+    stopAyah == null ? prefs.remove('stopAyah') : prefs.setInt('stopAyah', ayahId);
     notifyListeners();
   }
 

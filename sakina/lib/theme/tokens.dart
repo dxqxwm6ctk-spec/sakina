@@ -45,7 +45,7 @@ class Sk extends ThemeExtension<Sk> {
   static const light = Sk(
     dark: false,
     bg: Color(0xFFF6F2EA),
-    page: Color(0xFFF6F2EA),
+    page: Color(0xFFFCF6EA),
     ink: Color(0xFF1E2420),
     muted: Color(0xFF6B6A62),
     faint: Color(0xFF8A877D),
@@ -60,12 +60,12 @@ class Sk extends ThemeExtension<Sk> {
     accentHi: Color(0xFFD9B97E),
     accentTrack: Color(0x33F6F2EA),
     gold: Color(0xFFB08A4E),
-    mushafGold: Color(0xFFA8842F),
-    gold2: Color(0xFFA8842F),
-    banner: Color(0xFFEFE8D6),
-    marker: Color(0xFFFBF9F4),
+    mushafGold: Color(0xFF9E7440),
+    gold2: Color(0xFFA27B45),
+    banner: Color(0xFFF6EBD6),
+    marker: Color(0xFFFBF3E3),
     markerInk: Color(0xFF6E5420),
-    edge: Color(0xFFCDBF9C),
+    edge: Color(0xFFC8A26B),
     hl: Color(0xFFE4DCC4),
     body: Color(0xFF2A2F2B),
     body2: Color(0xFF4A4E48),
@@ -104,17 +104,20 @@ class Sk extends ThemeExtension<Sk> {
     errInk: Color(0xFFE59A80),
   );
 
-  /// Page colour for the "نهاري" (day) Mushaf style: white page on paper UI.
-  Sk withPage(Color c) => copyWith(page: c);
+  /// Mushaf page tint (Settings → اللون); the title frame and badge follow the tint.
+  Sk withPage(Color c) => copyWith(page: c, banner: Color.lerp(c, mushafGold, .10)!, marker: Color.lerp(c, Colors.white, .35)!);
 
   @override
-  Sk copyWith({Color? page}) => Sk(
+  Sk copyWith({Color? page, Color? banner, Color? marker}) => Sk(
         dark: dark, bg: bg, page: page ?? this.page, ink: ink, muted: muted, faint: faint,
         line: line, lineSoft: lineSoft, border: border, soft: soft, card: card, accent: accent,
         onAccent: onAccent, accentSub: accentSub, accentHi: accentHi, accentTrack: accentTrack,
-        gold: gold, mushafGold: mushafGold, gold2: gold2, banner: banner, marker: marker,
+        gold: gold, mushafGold: mushafGold, gold2: gold2, banner: banner ?? this.banner, marker: marker ?? this.marker,
         markerInk: markerInk, edge: edge, hl: hl, body: body, body2: body2, errBg: errBg, errInk: errInk,
       );
+
+  /// Colour of the reading-stop mark (علامة التوقف) on the ayah marker.
+  static const stopGreen = Color(0xFF2A8A6A);
 
   @override
   Sk lerp(Sk? other, double t) => t < 0.5 ? this : (other ?? this);
@@ -124,6 +127,15 @@ extension SkContext on BuildContext {
   Sk get sk => Theme.of(this).extension<Sk>()!;
   bool get isMaterial => Theme.of(this).platform == TargetPlatform.android;
 }
+
+/// Page background choices from Settings → اللون (the black swatch selects dark mode).
+const pageTints = [
+  Color(0xFFFCF6EA), // ورقي
+  Color(0xFFEAF4EA), // أخضر فاتح
+  Color(0xFFDDEBF6), // أزرق فاتح
+  Color(0xFFF5F2EF), // أبيض
+  Color(0xFFFBEEEC), // وردي
+];
 
 const kSans = 'IBMPlexSansArabic';
 const kAmiri = 'Amiri';

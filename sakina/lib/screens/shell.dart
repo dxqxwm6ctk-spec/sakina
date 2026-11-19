@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 
 import 'package:material_ui/material_ui.dart';
+import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 import 'package:wakelock_plus/wakelock_plus.dart';
 
@@ -62,10 +63,13 @@ class Shell extends StatelessWidget {
   Widget build(BuildContext context) {
     final shell = context.watch<ShellController>();
     final keepAwake = context.select<AppState, bool>((a) => a.keepAwake);
+    final showClock = context.select<AppState, bool>((a) => a.showClock);
     final t = context.sk;
     final onMushaf = shell.tab == AppTab.mushaf;
     final showTabs = !onMushaf || shell.chrome;
     WakelockPlus.toggle(enable: onMushaf && keepAwake).catchError((_) {});
+    // «إظهار الساعة»: when off, the status bar (clock) is hidden while reading.
+    SystemChrome.setEnabledSystemUIMode(onMushaf && !showClock ? SystemUiMode.immersiveSticky : SystemUiMode.edgeToEdge);
     const pages = {
       AppTab.mushaf: MushafScreen(),
       AppTab.fihris: IndexScreen(),

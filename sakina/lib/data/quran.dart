@@ -117,6 +117,14 @@ class Quran {
 
   int hizbOfPage(int p) => hizbOfAyah(firstAyahOnPage(p).id);
 
+  /// Hizb (1..60) whose first ayah is on page [p], for the «الحزب» page badge.
+  int? hizbStartingOnPage(int p) {
+    for (var h = 0; h < 60; h++) {
+      if (byId(rubStart[h * 4]).page == p) return h + 1;
+    }
+    return null;
+  }
+
   int juzOfAyah(int id) {
     var j = 1;
     for (var i = 0; i < 30; i++) {

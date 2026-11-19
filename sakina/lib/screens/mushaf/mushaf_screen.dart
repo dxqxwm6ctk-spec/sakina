@@ -93,6 +93,7 @@ class _MushafScreenState extends State<MushafScreen> {
     final surah = Quran.I.headerSurahOfPage(p);
     final juz = Quran.I.juzOfPage(p);
     final bm = st.bookmarkOnPage(p) != null;
+    final stopKey = st.stopAyah == null ? null : Quran.I.byId(st.stopAyah!).key;
     final material = context.isMaterial;
 
     final top = SizedBox(
@@ -203,17 +204,23 @@ class _MushafScreenState extends State<MushafScreen> {
               builder: (context, playing, _) {
                 final hl = _selected ?? playing;
                 return switch (st.readingMode) {
-                  ReadingMode.pages => Padding(
-                    padding: const EdgeInsetsDirectional.only(start: 12, end: 6),
-                    child: Stack(
-                      clipBehavior: Clip.none,
-                      children: [
-                        PositionedDirectional(start: -7, top: 0, bottom: 0, child: Container(width: 2, color: t.edge)),
-                        Positioned.fill(
-                          child: MushafPage(page: i + 1, highlight: hl, onAyahLongPress: _longPress),
+                  // The binding edge sits on the right of odd pages and the left of even ones, like a book.
+                  ReadingMode.pages => Stack(
+                    children: [
+                      Positioned(
+                        top: 0,
+                        bottom: 0,
+                        left: (i + 1).isEven ? 3 : null,
+                        right: (i + 1).isOdd ? 3 : null,
+                        child: _BindingEdge(color: t.edge),
+                      ),
+                      Positioned.fill(
+                        child: Padding(
+                          padding: EdgeInsets.only(left: (i + 1).isEven ? 12 : 8, right: (i + 1).isOdd ? 12 : 8),
+                          child: MushafPage(page: i + 1, highlight: hl, stop: stopKey, onAyahLongPress: _longPress),
                         ),
-                      ],
-                    ),
+                      ),
+                    ],
                   ),
                   ReadingMode.flow => FlowPage(page: i + 1, highlight: hl, onAyahLongPress: _longPress),
                   ReadingMode.tafsir => TafsirPage(page: i + 1, highlight: hl, onAyahLongPress: _longPress),
@@ -225,36 +232,14 @@ class _MushafScreenState extends State<MushafScreen> {
       },
     );
 
+    // Page badge: right on odd pages, left on even pages (as in the printed Mushaf).
     final bottom = SizedBox(
       height: material ? 48 : 52,
       child: Padding(
         padding: const EdgeInsets.fromLTRB(18, 0, 18, 10),
-        child: Row(
-          children: [
-            if (!material) _arrow('›', () => _go(-1), t),
-            const Spacer(),
-            GestureDetector(
-              onTap: () => _jumpDialog(context),
-              child: Container(
-                height: 28,
-                padding: const EdgeInsets.symmetric(horizontal: 3),
-                decoration: BoxDecoration(color: t.mushafGold, borderRadius: BorderRadius.circular(14)),
-                alignment: Alignment.center,
-                child: Container(
-                  height: 22,
-                  padding: const EdgeInsets.symmetric(horizontal: 14),
-                  alignment: Alignment.center,
-                  decoration: BoxDecoration(color: t.marker, borderRadius: BorderRadius.circular(11)),
-                  child: Text(
-                    ar(p),
-                    style: sans(13, w: FontWeight.w600, color: t.markerInk, height: 1),
-                  ),
-                ),
-              ),
-            ),
-            const Spacer(),
-            if (!material) _arrow('‹', () => _go(1), t),
-          ],
+        child: Align(
+          alignment: p.isOdd ? Alignment.centerRight : Alignment.centerLeft,
+          child: GestureDetector(onTap: () => _jumpDialog(context), child: PageBadge(page: p)),
         ),
       ),
     );
@@ -283,17 +268,6 @@ class _MushafScreenState extends State<MushafScreen> {
       ),
     );
   }
-
-  Widget _arrow(String s, VoidCallback onTap, Sk t) => GestureDetector(
-    onTap: onTap,
-    child: SizedBox(
-      width: 32,
-      height: 32,
-      child: Center(
-        child: Text(s, style: sans(18, color: t.mushafGold)),
-      ),
-    ),
-  );
 
   Future<void> _jumpDialog(BuildContext context) async {
     final t = context.sk;
@@ -485,3 +459,18 @@ class TafsirPage extends StatelessWidget {
 
 // Keeps the toast helper imported for screens that compose this file.
 void mushafToast(BuildContext c, String m) => toast(c, m);
+
+/// Double gold rule along the binding side of the page.
+class _BindingEdge extends StatelessWidget {
+  const _BindingEdge({required this.color});
+  final Color color;
+  @override
+  Widget build(BuildContext context) => Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Container(width: 1.4, color: color),
+          const SizedBox(width: 2),
+          Container(width: .8, color: color.withValues(alpha: .7)),
+        ],
+      );
+}

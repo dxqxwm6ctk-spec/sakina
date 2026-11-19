@@ -81,7 +81,7 @@ class _SakinaAppState extends State<SakinaApp> {
           locale: const Locale('ar'),
           supportedLocales: const [Locale('ar')],
           localizationsDelegates: GlobalMaterialLocalizations.delegates,
-          theme: buildTheme(a.appearance == Appearance.day ? Sk.light.withPage(const Color(0xFFFFFFFF)) : Sk.light),
+          theme: buildTheme(Sk.light.withPage(pageTints[a.pageTint.clamp(0, pageTints.length - 1)])),
           darkTheme: buildTheme(Sk.darkGold),
           themeMode: a.themeMode,
           home: const RootGate(),

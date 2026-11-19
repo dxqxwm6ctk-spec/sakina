@@ -1,8 +1,8 @@
 import 'dart:async';
 import 'dart:math' as math;
 
-import 'package:material_ui/material_ui.dart';
 import 'package:flutter/rendering.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../../data/quran.dart';
 import '../../services/mushaf_source.dart';
@@ -13,11 +13,14 @@ typedef AyahCallback = void Function(Ayah ayah);
 
 /// One printed Mushaf page (15 lines), as on screen 01 / prototype.
 class MushafPage extends StatefulWidget {
-  const MushafPage({super.key, required this.page, this.highlight, this.onAyahLongPress});
+  const MushafPage({super.key, required this.page, this.highlight, this.stop, this.onAyahLongPress});
   final int page;
 
   /// Ayah key ("s:a") to highlight (selected or being recited).
   final String? highlight;
+
+  /// Ayah key of the reading-stop mark (علامة التوقف); its end marker turns green.
+  final String? stop;
   final AyahCallback? onAyahLongPress;
 
   @override
@@ -66,32 +69,52 @@ class _MushafPageState extends State<MushafPage> {
     final t = context.sk;
     final l = layout;
     if (l == null) {
-      return Center(
-        child: Text('جارٍ تحميل الصفحة ${ar(widget.page)}…', style: sans(13, color: t.muted)),
-      );
+      return Center(child: Text('جارٍ تحميل الصفحة ${ar(widget.page)}…', style: sans(13, color: t.muted)));
     }
     return LayoutBuilder(
       builder: (context, c) {
-        final rows = l.isShort ? l.lines.length : 15;
-        final rowH = l.isShort ? math.min(c.maxHeight / 15, 52.0) : c.maxHeight / rows;
-        final sizes = _fit(l, c.maxWidth - 4, rowH);
+        if (l.isShort) return _shortPage(context, l, c);
+        final rowH = c.maxHeight / 15;
+        final sizes = _fit(l, c.maxWidth - 4, rowH, rowH * (l.isQcf ? .6 : .52));
         return Column(
-          mainAxisAlignment: l.isShort ? MainAxisAlignment.center : MainAxisAlignment.start,
           children: [for (final (i, line) in l.lines.indexed) SizedBox(height: rowH, child: _line(context, l, line, sizes[i], rowH))],
         );
       },
     );
   }
 
+  /// Al-Fatiha and the opening of al-Baqara (pages 1–2), laid out as in the printed
+  /// Mushaf: space above, the title frame about a third of the way down, then
+  /// larger centred lines.
+  Widget _shortPage(BuildContext context, PageLayout l, BoxConstraints c) {
+    final h = c.maxHeight;
+    final rowH = math.min(h * .068, 62.0);
+    final headerH = math.min(h * .058, 50.0);
+    final width = math.min(c.maxWidth * .9, 560.0);
+    final sizes = _fit(l, width, rowH, rowH * .52);
+    final children = <Widget>[SizedBox(height: h * .2)];
+    for (final (i, line) in l.lines.indexed) {
+      if (line.kind == LineKind.header) {
+        children
+          ..add(SizedBox(height: headerH, child: SurahHeader(surah: line.surah, height: headerH)))
+          ..add(SizedBox(height: rowH * .9));
+      } else if (line.kind != LineKind.empty) {
+        children.add(
+          SizedBox(height: rowH, child: Center(child: SizedBox(width: width, child: _line(context, l, line, sizes[i], rowH)))),
+        );
+      }
+    }
+    return Column(children: children);
+  }
+
   // Font sizes: each line gets the largest size that fits, then capped by the
   // page median so lines look even (mirrors the prototype's fit()).
   final Map<String, List<double>> _fitCache = {};
-  List<double> _fit(PageLayout l, double width, double rowH) {
+  List<double> _fit(PageLayout l, double width, double rowH, double cap) {
     final key = '${l.page}|${l.fontFamily}|${width.round()}|${rowH.round()}';
     final hit = _fitCache[key];
     if (hit != null) return hit;
     const base = 20.0;
-    final cap = rowH * (l.isQcf ? .6 : .52);
     final sizes = <double>[];
     for (final line in l.lines) {
       if (line.kind != LineKind.text) {
@@ -110,17 +133,14 @@ class _MushafPageState extends State<MushafPage> {
         if (s > 0) s,
     ]..sort();
     final med = text.isEmpty ? cap : text[text.length ~/ 2];
-    return _fitCache[key] = [for (final s in sizes) s == 0 ? 0.0 : math.min(s, l.isShort ? cap : med)];
+    // Short pages use one size for every line, like the printed opening pages.
+    final shortSize = text.isEmpty ? cap : text.first;
+    return _fitCache[key] = [for (final s in sizes) s == 0 ? 0.0 : (l.isShort ? shortSize : math.min(s, med))];
   }
 
   static final Map<String, double> _mCache = {};
   static double _measure(String s, String fam, double size) => _mCache['$fam|$s'] ??=
-      (TextPainter(
-              text: TextSpan(
-                text: s,
-                style: TextStyle(fontFamily: fam, fontSize: size),
-              ),
-            )
+      (TextPainter(text: TextSpan(text: s, style: TextStyle(fontFamily: fam, fontSize: size)))
             ..textDirection = TextDirection.rtl
             ..layout())
           .width;
@@ -131,7 +151,7 @@ class _MushafPageState extends State<MushafPage> {
       case LineKind.empty:
         return const SizedBox.shrink();
       case LineKind.header:
-        return SurahHeader(surah: line.surah, height: math.min(rowH - 4, 44));
+        return SurahHeader(surah: line.surah, height: math.min(rowH - 4, 46));
       case LineKind.basmala:
         return Center(
           child: FittedBox(
@@ -146,19 +166,32 @@ class _MushafPageState extends State<MushafPage> {
         final fam = l.fontFamily ?? kUthmani;
         final words = <Widget>[];
         for (final w in line.words) {
-          final on = widget.highlight == '${w.surah}:${w.ayah}';
+          final key = '${w.surah}:${w.ayah}';
+          final on = widget.highlight == key;
+          final stop = w.isEnd && widget.stop == key;
+          Widget glyph;
+          if (w.isEnd && !l.isQcf) {
+            glyph = AyahMarker(number: w.glyph, size: size, stop: stop);
+          } else if (stop) {
+            // QCF end-of-ayah glyph drawn light on a green disc, like a reading-stop mark.
+            glyph = Container(
+              padding: EdgeInsets.symmetric(horizontal: size * .06),
+              decoration: const BoxDecoration(color: Sk.stopGreen, shape: BoxShape.circle),
+              child: Text(w.glyph, textDirection: TextDirection.rtl, style: TextStyle(fontFamily: fam, fontSize: size, height: 1.15, color: Colors.white)),
+            );
+          } else {
+            glyph = Text(
+              w.glyph,
+              textDirection: TextDirection.rtl,
+              style: TextStyle(fontFamily: fam, fontSize: size, height: 1, color: w.isEnd ? t.mushafGold : t.ink),
+            );
+          }
           words.add(
             Container(
               height: rowH,
               alignment: Alignment.center,
               color: on ? t.mushafGold.withValues(alpha: .22) : Colors.transparent,
-              child: w.isEnd && !l.isQcf
-                  ? AyahMarker(number: w.glyph, size: size)
-                  : Text(
-                      w.glyph,
-                      textDirection: TextDirection.rtl,
-                      style: TextStyle(fontFamily: fam, fontSize: size, height: 1, color: w.isEnd ? t.mushafGold : t.ink),
-                    ),
+              child: glyph,
             ),
           );
         }
@@ -207,11 +240,12 @@ class _MushafPageState extends State<MushafPage> {
 }
 
 /// Ayah-end ornament (U+06DD in the Uthmanic Hafs font) with the number inside,
-/// used by the offline layout and flowing-text mode.
+/// used by the offline layout and flowing-text mode. [stop] fills it green.
 class AyahMarker extends StatelessWidget {
-  const AyahMarker({super.key, required this.number, required this.size});
+  const AyahMarker({super.key, required this.number, required this.size, this.stop = false});
   final String number;
   final double size;
+  final bool stop;
   @override
   Widget build(BuildContext context) {
     final t = context.sk;
@@ -222,10 +256,14 @@ class AyahMarker extends StatelessWidget {
         alignment: Alignment.center,
         clipBehavior: Clip.none,
         children: [
-          Text(
-            '۝',
-            style: TextStyle(fontFamily: kUthmani, fontSize: size * .9, color: t.mushafGold, height: 1),
-          ),
+          if (stop)
+            Container(
+              width: size * .8,
+              height: size * .8,
+              margin: EdgeInsets.only(top: size * .08),
+              decoration: const BoxDecoration(color: Sk.stopGreen, shape: BoxShape.circle),
+            ),
+          Text('۝', style: TextStyle(fontFamily: kUthmani, fontSize: size * .9, color: stop ? Sk.stopGreen : t.mushafGold, height: 1)),
           Padding(
             padding: EdgeInsets.only(top: size * .08),
             child: Text(
@@ -233,7 +271,7 @@ class AyahMarker extends StatelessWidget {
               style: TextStyle(
                 fontFamily: kSans,
                 fontSize: size * (number.length > 2 ? .3 : .38),
-                color: t.ink,
+                color: stop ? Colors.white : t.ink,
                 height: 1,
                 fontWeight: FontWeight.w600,
               ),
@@ -245,7 +283,8 @@ class AyahMarker extends StatelessWidget {
   }
 }
 
-/// Gold surah title frame: ornaments at both ends and a rounded band in the middle.
+/// Surah title cartouche: a double-ruled frame with ornamental medallions at both
+/// ends and a rounded band holding the name (as in the printed Madinah Mushaf).
 class SurahHeader extends StatelessWidget {
   const SurahHeader({super.key, required this.surah, this.height = 42});
   final int surah;
@@ -255,60 +294,136 @@ class SurahHeader extends StatelessWidget {
   Widget build(BuildContext context) {
     final t = context.sk;
     final s = Quran.I.surah(surah);
-    Widget orn({bool flip = false}) => Row(
-      mainAxisSize: MainAxisSize.min,
-      textDirection: flip ? TextDirection.ltr : TextDirection.rtl,
-      children: [
-        Transform.rotate(
-          angle: math.pi / 4,
-          child: Container(
-            width: 9,
-            height: 9,
-            decoration: BoxDecoration(border: Border.all(color: t.mushafGold, width: 1.5)),
-          ),
-        ),
-        const SizedBox(width: 3),
-        Container(
-          width: 12,
-          height: 12,
-          decoration: BoxDecoration(
-            shape: BoxShape.circle,
-            border: Border.all(color: t.mushafGold, width: 1.5),
-          ),
-        ),
-      ],
-    );
-    return Center(
-      child: Container(
+    return CustomPaint(
+      painter: _CartouchePainter(line: t.mushafGold, fill: t.banner, band: Color.lerp(t.banner, t.page, .55)!),
+      child: SizedBox(
         height: height,
-        padding: const EdgeInsets.symmetric(horizontal: 5),
-        decoration: BoxDecoration(
-          color: t.banner,
-          border: Border.all(color: t.gold2, width: 1.5),
-        ),
-        child: Row(
-          children: [
-            orn(),
-            const SizedBox(width: 4),
-            Expanded(
-              child: Container(
-                height: height - 10,
-                alignment: Alignment.center,
-                decoration: BoxDecoration(
-                  border: Border.all(color: t.gold2, width: 1.5),
-                  borderRadius: BorderRadius.circular((height - 10) / 2),
-                ),
-                child: FittedBox(
-                  fit: BoxFit.scaleDown,
-                  child: Text('سُورَةُ ${s.name}', style: amiri(math.min(20, height * .48), color: t.ink, height: 1.1)),
-                ),
-              ),
+        width: double.infinity,
+        child: Center(
+          child: Padding(
+            padding: EdgeInsets.symmetric(horizontal: height * 2.2),
+            child: FittedBox(
+              fit: BoxFit.scaleDown,
+              child: Text('سُورَةُ ${s.name}', style: amiri(math.min(21, height * .46), color: t.ink, height: 1.1)),
             ),
-            const SizedBox(width: 4),
-            orn(flip: true),
-          ],
+          ),
         ),
       ),
     );
   }
+}
+
+class _CartouchePainter extends CustomPainter {
+  _CartouchePainter({required this.line, required this.fill, required this.band});
+  final Color line, fill, band;
+
+  @override
+  void paint(Canvas canvas, Size s) {
+    final h = s.height, w = s.width;
+    final stroke = Paint()
+      ..color = line
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 1.4;
+    final thin = Paint()
+      ..color = line
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = .8;
+    final outer = RRect.fromRectAndRadius(Rect.fromLTWH(.7, .7, w - 1.4, h - 1.4), const Radius.circular(2));
+    canvas.drawRRect(outer, Paint()..color = fill);
+    canvas.drawRRect(outer, stroke);
+    canvas.drawRRect(outer.deflate(3), thin);
+
+    // Central band with pointed ends that reach towards the medallions.
+    final bx = h * 1.9, by = h * .17, bh = h - 2 * by;
+    final band = Path()
+      ..moveTo(bx, by)
+      ..lineTo(w - bx, by)
+      ..quadraticBezierTo(w - bx + bh * .55, h / 2, w - bx, h - by)
+      ..lineTo(bx, h - by)
+      ..quadraticBezierTo(bx - bh * .55, h / 2, bx, by)
+      ..close();
+    canvas.drawPath(band, Paint()..color = this.band);
+    canvas.drawPath(band, stroke);
+
+    for (final left in [true, false]) {
+      final dir = left ? 1.0 : -1.0;
+      final edge = left ? 0.0 : w;
+      final cx = edge + dir * h * .95;
+      final cy = h / 2;
+      // Concentric medallion.
+      canvas.drawCircle(Offset(cx, cy), h * .2, stroke);
+      canvas.drawCircle(Offset(cx, cy), h * .1, Paint()..color = line);
+      // Scrolls above and below the medallion.
+      for (final sy in [-1.0, 1.0]) {
+        final scroll = Path()
+          ..moveTo(cx - dir * h * .2, cy + sy * h * .06)
+          ..quadraticBezierTo(cx - dir * h * .05, cy + sy * h * .42, cx + dir * h * .4, cy + sy * h * .22)
+          ..quadraticBezierTo(cx + dir * h * .62, cy + sy * h * .12, cx + dir * h * .78, cy + sy * h * .26);
+        canvas.drawPath(scroll, thin);
+        canvas.drawCircle(Offset(cx + dir * h * .38, cy + sy * h * .3), h * .045, thin);
+      }
+      // Pointed tip at the outer edge.
+      final tip = Path()
+        ..moveTo(edge + dir * h * .2, cy)
+        ..lineTo(edge + dir * h * .48, cy - h * .13)
+        ..lineTo(edge + dir * h * .6, cy)
+        ..lineTo(edge + dir * h * .48, cy + h * .13)
+        ..close();
+      canvas.drawPath(tip, thin);
+    }
+  }
+
+  @override
+  bool shouldRepaint(_CartouchePainter o) => o.line != line || o.fill != fill || o.band != band;
+}
+
+/// Ornamental page-number badge (with «الحزب n» on the page where a hizb begins).
+class PageBadge extends StatelessWidget {
+  const PageBadge({super.key, required this.page});
+  final int page;
+
+  @override
+  Widget build(BuildContext context) {
+    final t = context.sk;
+    final hizb = Quran.I.hizbStartingOnPage(page);
+    return CustomPaint(
+      painter: _BadgePainter(line: t.mushafGold, fill: t.marker),
+      child: Container(
+        height: 30,
+        constraints: const BoxConstraints(minWidth: 60),
+        padding: const EdgeInsets.symmetric(horizontal: 20),
+        alignment: Alignment.center,
+        child: Text(
+          hizb == null ? ar(page) : 'الحزب ${ar(hizb)}   ${ar(page)}',
+          style: sans(13, w: FontWeight.w600, color: t.markerInk, height: 1),
+        ),
+      ),
+    );
+  }
+}
+
+class _BadgePainter extends CustomPainter {
+  _BadgePainter({required this.line, required this.fill});
+  final Color line, fill;
+  @override
+  void paint(Canvas canvas, Size s) {
+    final r = s.height / 2;
+    final outer = RRect.fromRectAndRadius(Offset.zero & s, Radius.circular(r));
+    final stroke = Paint()
+      ..color = line
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 1.3;
+    canvas.drawRRect(outer, Paint()..color = fill);
+    canvas.drawRRect(outer.deflate(.7), stroke);
+    canvas.drawRRect(outer.deflate(3.5), stroke..strokeWidth = .7);
+    // Small scalloped ornaments at both ends.
+    for (final x in [r * .55, s.width - r * .55]) {
+      for (final dy in [-.32, 0.0, .32]) {
+        canvas.drawCircle(Offset(x, s.height / 2 + dy * s.height), 1.6, Paint()..color = line);
+      }
+    }
+  }
+
+  @override
+  bool shouldRepaint(_BadgePainter o) => o.line != line || o.fill != fill;
 }
