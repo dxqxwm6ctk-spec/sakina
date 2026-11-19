@@ -62,3 +62,22 @@ lib/
 - «مزامنة» في «المزيد» تعمل نسخاً احتياطياً بملف (تصدير واستيراد)، لأن المزامنة السحابية تحتاج خادماً.
 - البحث بالجذر تقريبي (حروف الجذر بالترتيب مع حروف العلة والزوائد).
 - قبل النشر: أضف أيقونة التطبيق ومفتاح توقيع الإصدار في `android/app/build.gradle.kts`.
+
+## حل مشكلة البناء على Windows
+
+إذا فشل `flutter run` على Android برسالة `Could not close incremental caches` لعدة إضافات Kotlin
+(مثل home_widget وshare_plus وshared_preferences_android)، فالسبب غالباً أن المشروع وذاكرة Pub
+(`%LOCALAPPDATA%\Pub\Cache`) على قرصين مختلفين. الإعداد `kotlin.incremental=false` في
+`android/gradle.properties` يحل ذلك. بعد سحب التعديل نظّف البناء القديم:
+
+```bat
+flutter clean
+cd android
+gradlew.bat --stop
+cd ..
+flutter pub get
+flutter run
+```
+
+بديل يحافظ على البناء التدريجي: انقل المشروع إلى نفس قرص ذاكرة Pub، أو اضبط متغير البيئة
+`PUB_CACHE` على مجلد في قرص المشروع ثم شغّل `flutter pub get`.
