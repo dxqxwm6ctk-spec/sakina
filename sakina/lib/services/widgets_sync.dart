@@ -49,11 +49,15 @@ class WidgetsSync {
       for (final e in data.entries) {
         await HomeWidget.saveWidgetData(e.key, e.value);
       }
-      for (final k in iosKinds) {
-        await HomeWidget.updateWidget(iOSName: k);
-      }
-      for (final p in androidProviders) {
-        await HomeWidget.updateWidget(qualifiedAndroidName: 'app.sakina.sakina.$p');
+      // Each platform rejects a call without its own widget name, so only refresh the current one's.
+      if (defaultTargetPlatform == TargetPlatform.iOS) {
+        for (final k in iosKinds) {
+          await HomeWidget.updateWidget(iOSName: k);
+        }
+      } else {
+        for (final p in androidProviders) {
+          await HomeWidget.updateWidget(qualifiedAndroidName: 'app.sakina.sakina.$p');
+        }
       }
     } catch (e) {
       debugPrint('widget sync skipped: $e');

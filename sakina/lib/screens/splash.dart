@@ -131,7 +131,10 @@ class _SplashScreenState extends State<SplashScreen> with SingleTickerProviderSt
     final glowOp = pg < .45 ? pg / .45 : 1 - (pg - .45) / .55 * .55;
     final pp = seg(1.35, 1.3, Curves.easeOut);
     final pd = lin(.45, .9);
-    final discScale = pd < .7 ? .3 + (1.06 - .3) * _ease.transform(pd / .7) : 1.06 - .06 * _ease.transform((pd - .7) / .3);
+    // Clamp: float division can land at 1.0000000000000002, which Curve.transform asserts against.
+    final discScale = pd < .7
+        ? .3 + (1.06 - .3) * _ease.transform((pd / .7).clamp(0.0, 1.0))
+        : 1.06 - .06 * _ease.transform(((pd - .7) / .3).clamp(0.0, 1.0));
     final pc = seg(1.15, .9, const Cubic(.7, 0, .2, 1));
     final moon = SizedBox(
       width: 140,

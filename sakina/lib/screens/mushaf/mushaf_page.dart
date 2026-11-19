@@ -224,14 +224,24 @@ class _MushafPageState extends State<MushafPage> {
                 },
           child: Padding(
             padding: const EdgeInsets.symmetric(horizontal: 2),
-            child: Row(
-              key: rowKey,
-              mainAxisAlignment: l.isShort ? MainAxisAlignment.center : MainAxisAlignment.spaceBetween,
-              children: l.isShort
-                  ? [
-                      for (final (i, w) in words.indexed) ...[if (i > 0) const SizedBox(width: 6), w],
-                    ]
-                  : words,
+            // A line a few pixels wider than the screen is scaled down instead of overflowing;
+            // lines that fit keep the full width so spaceBetween still justifies them.
+            child: LayoutBuilder(
+              builder: (context, bc) => FittedBox(
+                fit: BoxFit.scaleDown,
+                child: ConstrainedBox(
+                  constraints: BoxConstraints(minWidth: bc.maxWidth),
+                  child: Row(
+                    key: rowKey,
+                    mainAxisAlignment: l.isShort ? MainAxisAlignment.center : MainAxisAlignment.spaceBetween,
+                    children: l.isShort
+                        ? [
+                            for (final (i, w) in words.indexed) ...[if (i > 0) const SizedBox(width: 6), w],
+                          ]
+                        : words,
+                  ),
+                ),
+              ),
             ),
           ),
         );
@@ -283,101 +293,156 @@ class AyahMarker extends StatelessWidget {
   }
 }
 
-/// Surah title cartouche: a double-ruled frame with ornamental medallions at both
-/// ends and a rounded band holding the name (as in the printed Madinah Mushaf).
+/// Surah name banner (design «إطار اسم السورة»): a fixed 940×100 frame with mirrored
+/// end ornaments and a capsule; the name is laid out as text inside the safe area
+/// (19.2% in from each side, 12% top and bottom) and scaled down, never wrapped.
 class SurahHeader extends StatelessWidget {
-  const SurahHeader({super.key, required this.surah, this.height = 42});
+  const SurahHeader({super.key, required this.surah, this.height});
   final int surah;
-  final double height;
+
+  /// Upper bound on the banner height; null lets it follow the available width.
+  final double? height;
+
+  static const _ratio = 940 / 100;
 
   @override
   Widget build(BuildContext context) {
     final t = context.sk;
+    final dark = Theme.of(context).brightness == Brightness.dark;
     final s = Quran.I.surah(surah);
-    return CustomPaint(
-      painter: _CartouchePainter(line: t.mushafGold, fill: t.banner, band: Color.lerp(t.banner, t.page, .55)!),
-      child: SizedBox(
-        height: height,
-        width: double.infinity,
-        child: Center(
-          child: Padding(
-            padding: EdgeInsets.symmetric(horizontal: height * 2.2),
-            child: FittedBox(
-              fit: BoxFit.scaleDown,
-              child: Text('سُورَةُ ${s.name}', style: amiri(math.min(21, height * .46), color: t.ink, height: 1.1)),
+    final colors = dark ? _BannerColors.dark : _BannerColors.light;
+    return LayoutBuilder(builder: (context, c) {
+      var w = c.maxWidth.isFinite ? c.maxWidth : 366.0;
+      if (height != null) w = math.min(w, height! * _ratio);
+      final h = w / _ratio;
+      return Center(
+        child: SizedBox(
+          width: w,
+          height: h,
+          child: CustomPaint(
+            painter: _SurahBannerPainter(colors),
+            child: Padding(
+              padding: EdgeInsets.fromLTRB(w * .192, h * .12, w * .192, h * .12),
+              child: Center(
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: Text(
+                    'سُورَةُ ${s.name}',
+                    maxLines: 1,
+                    softWrap: false,
+                    textDirection: TextDirection.rtl,
+                    // Same Uthmanic Hafs face as the Quran text.
+                    style: quranText(w * .044, color: dark ? const Color(0xFFECEBE7) : t.ink, height: 1.75),
+                  ),
+                ),
+              ),
             ),
           ),
         ),
-      ),
-    );
+      );
+    });
   }
 }
 
-class _CartouchePainter extends CustomPainter {
-  _CartouchePainter({required this.line, required this.fill, required this.band});
-  final Color line, fill, band;
+class _BannerColors {
+  const _BannerColors({required this.gold, required this.bg, required this.capsule});
+  final Color gold, bg, capsule;
+  static const dark = _BannerColors(gold: Color(0xFFC9A038), bg: Color(0xFF0D0B07), capsule: Color(0xFF090805));
+  static const light = _BannerColors(gold: Color(0xFFA8842F), bg: Color(0xFFEFE8D6), capsule: Color(0xFFFBF9F4));
+}
+
+/// A direct port of assets/surah-banner-{dark,light}.svg (viewBox 0 0 940 100).
+class _SurahBannerPainter extends CustomPainter {
+  _SurahBannerPainter(this.c);
+  final _BannerColors c;
+
+  Paint _stroke(double w, [Color? color]) => Paint()
+    ..color = color ?? c.gold
+    ..style = PaintingStyle.stroke
+    ..strokeWidth = w
+    ..strokeCap = StrokeCap.round
+    ..strokeJoin = StrokeJoin.round;
+
+  /// The upper half of one end ornament (`#half`).
+  void _half(Canvas canvas) {
+    canvas.drawPath(Path()..moveTo(10, 50)..cubicTo(30, 33, 54, 25, 82, 23), _stroke(2));
+    canvas.drawPath(
+        Path()
+          ..moveTo(66, 35)
+          ..cubicTo(70, 21, 86, 13, 101, 16)
+          ..cubicTo(112, 18, 115, 30, 106, 33)
+          ..cubicTo(99, 35, 96, 28, 101, 26),
+        _stroke(1.8));
+    canvas.drawPath(Path()..moveTo(52, 34)..cubicTo(48, 24, 38, 21, 33, 26)..cubicTo(29, 30, 34, 35, 38, 32), _stroke(1.5));
+    canvas.drawPath(Path()..moveTo(84, 41)..cubicTo(94, 33, 108, 31, 120, 36), _stroke(1.5));
+    canvas.drawPath(Path()..moveTo(112, 22)..cubicTo(118, 20, 124, 21, 128, 25), _stroke(1.4));
+  }
+
+  /// One end ornament (`#cap`): the half, its mirror, and the central medallions.
+  void _cap(Canvas canvas) {
+    _half(canvas);
+    canvas
+      ..save()
+      ..translate(0, 100)
+      ..scale(1, -1);
+    _half(canvas);
+    canvas.restore();
+    final line = Paint()
+      ..color = c.gold
+      ..style = PaintingStyle.stroke;
+    canvas
+      ..drawCircle(const Offset(30, 50), 8, line..strokeWidth = 1.6)
+      ..drawCircle(const Offset(66, 50), 15, line..strokeWidth = 2)
+      ..drawCircle(const Offset(66, 50), 9, line..strokeWidth = 1.3);
+    line.strokeWidth = 1.4;
+    canvas
+      ..drawPath(Path()..moveTo(43, 50)..lineTo(47.5, 45.5)..lineTo(52, 50)..lineTo(47.5, 54.5)..close(), line)
+      ..drawPath(Path()..moveTo(82, 50)..cubicTo(92, 50, 110, 50, 127, 50), line)
+      ..drawPath(Path()..moveTo(96, 50)..cubicTo(102, 43.5, 110, 43.5, 116, 50)..cubicTo(110, 56.5, 102, 56.5, 96, 50)..close(), line);
+    final dot = Paint()..color = c.gold;
+    canvas
+      ..drawCircle(const Offset(30, 50), 3, dot)
+      ..drawCircle(const Offset(66, 50), 3.6, dot);
+  }
 
   @override
   void paint(Canvas canvas, Size s) {
-    final h = s.height, w = s.width;
-    final stroke = Paint()
-      ..color = line
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 1.4;
-    final thin = Paint()
-      ..color = line
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = .8;
-    final outer = RRect.fromRectAndRadius(Rect.fromLTWH(.7, .7, w - 1.4, h - 1.4), const Radius.circular(2));
-    canvas.drawRRect(outer, Paint()..color = fill);
-    canvas.drawRRect(outer, stroke);
-    canvas.drawRRect(outer.deflate(3), thin);
-
-    // Central band with pointed ends that reach towards the medallions.
-    final bx = h * 1.9, by = h * .17, bh = h - 2 * by;
-    final band = Path()
-      ..moveTo(bx, by)
-      ..lineTo(w - bx, by)
-      ..quadraticBezierTo(w - bx + bh * .55, h / 2, w - bx, h - by)
-      ..lineTo(bx, h - by)
-      ..quadraticBezierTo(bx - bh * .55, h / 2, bx, by)
+    canvas
+      ..save()
+      ..scale(s.width / 940, s.height / 100);
+    final outer = RRect.fromRectAndRadius(const Rect.fromLTWH(1.5, 1.5, 937, 97), const Radius.circular(5));
+    canvas
+      ..drawRRect(outer, Paint()..color = c.bg)
+      ..drawRRect(outer, _stroke(2.5)..strokeCap = StrokeCap.butt)
+      ..drawRRect(RRect.fromRectAndRadius(const Rect.fromLTWH(6, 6, 928, 88), const Radius.circular(3)),
+          _stroke(.8, c.gold.withValues(alpha: .45)));
+    _cap(canvas);
+    canvas
+      ..save()
+      ..translate(940, 0)
+      ..scale(-1, 1);
+    _cap(canvas);
+    canvas.restore();
+    final capsule = Path()
+      ..moveTo(175, 9)
+      ..lineTo(765, 9)
+      ..cubicTo(800, 9, 812, 30, 812, 50)
+      ..cubicTo(812, 70, 800, 91, 765, 91)
+      ..lineTo(175, 91)
+      ..cubicTo(140, 91, 128, 70, 128, 50)
+      ..cubicTo(128, 30, 140, 9, 175, 9)
       ..close();
-    canvas.drawPath(band, Paint()..color = this.band);
-    canvas.drawPath(band, stroke);
-
-    for (final left in [true, false]) {
-      final dir = left ? 1.0 : -1.0;
-      final edge = left ? 0.0 : w;
-      final cx = edge + dir * h * .95;
-      final cy = h / 2;
-      // Concentric medallion.
-      canvas.drawCircle(Offset(cx, cy), h * .2, stroke);
-      canvas.drawCircle(Offset(cx, cy), h * .1, Paint()..color = line);
-      // Scrolls above and below the medallion.
-      for (final sy in [-1.0, 1.0]) {
-        final scroll = Path()
-          ..moveTo(cx - dir * h * .2, cy + sy * h * .06)
-          ..quadraticBezierTo(cx - dir * h * .05, cy + sy * h * .42, cx + dir * h * .4, cy + sy * h * .22)
-          ..quadraticBezierTo(cx + dir * h * .62, cy + sy * h * .12, cx + dir * h * .78, cy + sy * h * .26);
-        canvas.drawPath(scroll, thin);
-        canvas.drawCircle(Offset(cx + dir * h * .38, cy + sy * h * .3), h * .045, thin);
-      }
-      // Pointed tip at the outer edge.
-      final tip = Path()
-        ..moveTo(edge + dir * h * .2, cy)
-        ..lineTo(edge + dir * h * .48, cy - h * .13)
-        ..lineTo(edge + dir * h * .6, cy)
-        ..lineTo(edge + dir * h * .48, cy + h * .13)
-        ..close();
-      canvas.drawPath(tip, thin);
-    }
+    canvas
+      ..drawPath(capsule, Paint()..color = c.capsule)
+      ..drawPath(capsule, _stroke(2.2)..strokeCap = StrokeCap.butt..strokeJoin = StrokeJoin.miter)
+      ..restore();
   }
 
   @override
-  bool shouldRepaint(_CartouchePainter o) => o.line != line || o.fill != fill || o.band != band;
+  bool shouldRepaint(_SurahBannerPainter o) => o.c != c;
 }
 
-/// Ornamental page-number badge (with «الحزب n» on the page where a hizb begins).
+/// Page number under the page: plain numerals, no frame.
 class PageBadge extends StatelessWidget {
   const PageBadge({super.key, required this.page});
   final int page;
@@ -385,45 +450,11 @@ class PageBadge extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final t = context.sk;
-    final hizb = Quran.I.hizbStartingOnPage(page);
-    return CustomPaint(
-      painter: _BadgePainter(line: t.mushafGold, fill: t.marker),
-      child: Container(
-        height: 30,
-        constraints: const BoxConstraints(minWidth: 60),
-        padding: const EdgeInsets.symmetric(horizontal: 20),
-        alignment: Alignment.center,
-        child: Text(
-          hizb == null ? ar(page) : 'الحزب ${ar(hizb)}   ${ar(page)}',
-          style: sans(13, w: FontWeight.w600, color: t.markerInk, height: 1),
-        ),
-      ),
+    return Container(
+      height: 30,
+      constraints: const BoxConstraints(minWidth: 44), // keeps a comfortable tap target
+      alignment: Alignment.center,
+      child: Text(ar(page), style: sans(14, w: FontWeight.w600, color: t.muted, height: 1)),
     );
   }
-}
-
-class _BadgePainter extends CustomPainter {
-  _BadgePainter({required this.line, required this.fill});
-  final Color line, fill;
-  @override
-  void paint(Canvas canvas, Size s) {
-    final r = s.height / 2;
-    final outer = RRect.fromRectAndRadius(Offset.zero & s, Radius.circular(r));
-    final stroke = Paint()
-      ..color = line
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 1.3;
-    canvas.drawRRect(outer, Paint()..color = fill);
-    canvas.drawRRect(outer.deflate(.7), stroke);
-    canvas.drawRRect(outer.deflate(3.5), stroke..strokeWidth = .7);
-    // Small scalloped ornaments at both ends.
-    for (final x in [r * .55, s.width - r * .55]) {
-      for (final dy in [-.32, 0.0, .32]) {
-        canvas.drawCircle(Offset(x, s.height / 2 + dy * s.height), 1.6, Paint()..color = line);
-      }
-    }
-  }
-
-  @override
-  bool shouldRepaint(_BadgePainter o) => o.line != line || o.fill != fill;
 }

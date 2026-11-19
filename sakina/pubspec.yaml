@@ -66,6 +66,13 @@ dev_dependencies:
   # rules and activating additional ones.
   flutter_lints: ^6.0.0
 
+# jni 1.2.0 looks classes up by JNI signature ("Landroid/content/Context;") when a
+# binding has no className, which breaks path_provider_android 2.3.x on Android
+# (ClassNotFoundException). Stay on jni 1.1.x until the bindings are regenerated.
+dependency_overrides:
+  jni: 1.1.2
+  jni_flutter: 1.0.4+1
+
 # For information on the generic Dart part of this file, see the
 # following page: https://dart.dev/tools/pub/pubspec
 
