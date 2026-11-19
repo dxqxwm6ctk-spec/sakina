@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Design tokens from the Claude Design handoff. Light values are the
 /// "paper" palette of screens 02–20; dark values follow the design's

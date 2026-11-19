@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:hijri/hijri_calendar.dart';
 import 'package:provider/provider.dart';
 
@@ -111,7 +111,10 @@ class TodayScreen extends StatelessWidget {
               ])),
             ]),
           ),
-          Text('−${arCountdown(left)}', textDirection: TextDirection.ltr, style: sans(22, w: FontWeight.w500, color: t.gold)),
+          // «−١:٢٤» as in the design; under an hour the unit is Arabic text, so it reads «بعد ١٤ د».
+          left.inHours > 0
+              ? Text('−${arCountdown(left)}', textDirection: TextDirection.ltr, style: sans(22, w: FontWeight.w500, color: t.gold))
+              : Text('بعد ${arCountdown(left)}', style: sans(20, w: FontWeight.w500, color: t.gold)),
         ]),
       ),
     );
