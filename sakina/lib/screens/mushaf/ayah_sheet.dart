@@ -131,7 +131,34 @@ class AyahSheet extends StatelessWidget {
               ),
           ],
         ),
-        const SizedBox(height: 18),
+        const SizedBox(height: 14),
+        // علامة التوقف: one mark for where you stopped; tapping again removes it.
+        Material(
+          color: app.stopAyah == a.id ? Sk.stopGreen : Colors.transparent,
+          borderRadius: BorderRadius.circular(14),
+          child: InkWell(
+            borderRadius: BorderRadius.circular(14),
+            onTap: () {
+              final set = app.stopAyah != a.id;
+              app.setStop(a.id);
+              nav.pop();
+              say(set ? 'وُضعت علامة التوقف عند ${ayahRef(a)}' : 'أُزيلت علامة التوقف');
+            },
+            child: Container(
+              height: 46,
+              alignment: Alignment.center,
+              decoration: BoxDecoration(borderRadius: BorderRadius.circular(14), border: Border.all(color: Sk.stopGreen)),
+              child: Row(mainAxisSize: MainAxisSize.min, children: [
+                Icon(app.stopAyah == a.id ? Icons.bookmark_remove_rounded : Icons.bookmark_add_rounded,
+                    size: 18, color: app.stopAyah == a.id ? Colors.white : Sk.stopGreen),
+                const SizedBox(width: 8),
+                Text(app.stopAyah == a.id ? 'إزالة علامة التوقف' : 'علامة التوقف هنا',
+                    style: sans(14, w: FontWeight.w600, color: app.stopAyah == a.id ? Colors.white : Sk.stopGreen)),
+              ]),
+            ),
+          ),
+        ),
+        const SizedBox(height: 14),
         Container(
           padding: const EdgeInsets.all(14),
           decoration: BoxDecoration(borderRadius: BorderRadius.circular(16), border: Border.all(color: t.line)),

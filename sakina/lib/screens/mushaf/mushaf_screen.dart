@@ -387,7 +387,7 @@ class _FlowPageState extends State<FlowPage> {
       spans.add(
         WidgetSpan(
           alignment: PlaceholderAlignment.middle,
-          child: AyahMarker(number: ar(a.number), size: size),
+          child: AyahMarker(number: ar(a.number), size: size, stop: context.read<AppState>().stopAyah == a.id),
         ),
       );
       spans.add(const TextSpan(text: ' '));

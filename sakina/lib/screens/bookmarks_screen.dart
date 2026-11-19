@@ -51,34 +51,72 @@ class _BookmarksScreenState extends State<BookmarksScreen> {
           child: child,
         );
 
-    final List<Widget> items = switch (tab) {
-      0 => app.bookmarks.isEmpty
-          ? [empty('لا توجد علامات بعد.\nاضغط الشريط أعلى صفحة المصحف، أو اضغط مطوّلاً على آية.')]
-          : [
-              for (final b in app.bookmarks)
-                dismiss(
-                  ValueKey('b${b.surah}:${b.ayah}'),
-                  () => app.removeBookmark(b),
-                  InkWell(
-                    onTap: () => shell.openPage(context, b.page, ayahId: q.at(b.surah, b.ayah).id),
-                    child: Container(
-                      padding: const EdgeInsets.symmetric(vertical: 14),
-                      decoration: BoxDecoration(border: Border(bottom: BorderSide(color: t.lineSoft))),
-                      child: Row(children: [
-                        Ribbon(color: Color(b.color), width: 12, height: 30, notch: .78),
-                        const SizedBox(width: 14),
-                        Expanded(
-                          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                            Text(q.surah(b.surah).name, style: amiri(19, color: t.ink, height: 1.3)),
-                            Text('الآية ${ar(b.ayah)} · ص ${ar(b.page)}${b.label.isNotEmpty ? ' · ${b.label}' : ''}', style: sans(12, color: t.faint)),
-                          ]),
-                        ),
-                        Text(whenLabel(b.at), style: sans(12, color: t.muted)),
-                      ]),
-                    ),
-                  ),
+    final bookmarkRows = [
+      for (final b in app.bookmarks)
+        dismiss(
+          ValueKey('b${b.surah}:${b.ayah}'),
+          () => app.removeBookmark(b),
+          InkWell(
+            onTap: () => shell.openPage(context, b.page, ayahId: q.at(b.surah, b.ayah).id),
+            child: Container(
+              padding: const EdgeInsets.symmetric(vertical: 14),
+              decoration: BoxDecoration(border: Border(bottom: BorderSide(color: t.lineSoft))),
+              child: Row(children: [
+                Ribbon(color: Color(b.color), width: 12, height: 30, notch: .78),
+                const SizedBox(width: 14),
+                Expanded(
+                  child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                    Text(q.surah(b.surah).name, style: amiri(19, color: t.ink, height: 1.3)),
+                    Text('الآية ${ar(b.ayah)} · ص ${ar(b.page)}${b.label.isNotEmpty ? ' · ${b.label}' : ''}', style: sans(12, color: t.faint)),
+                  ]),
                 ),
-            ],
+                Text(whenLabel(b.at), style: sans(12, color: t.muted)),
+              ]),
+            ),
+          ),
+        ),
+    ];
+
+    // علامة التوقف is shown first, in green, above the page bookmarks.
+    final stop = app.stopAyah == null ? null : q.byId(app.stopAyah!);
+    final stopRow = stop == null
+        ? null
+        : dismiss(
+            const ValueKey('stop'),
+            () => app.setStop(stop.id),
+            InkWell(
+              onTap: () => shell.openPage(context, stop.page, ayahId: stop.id),
+              child: Container(
+                padding: const EdgeInsets.symmetric(vertical: 14),
+                decoration: BoxDecoration(border: Border(bottom: BorderSide(color: t.lineSoft))),
+                child: Row(children: [
+                  Container(
+                    width: 26,
+                    height: 26,
+                    alignment: Alignment.center,
+                    decoration: const BoxDecoration(color: Sk.stopGreen, shape: BoxShape.circle),
+                    child: Text(ar(stop.number), style: sans(11, w: FontWeight.w600, color: Colors.white)),
+                  ),
+                  const SizedBox(width: 14),
+                  Expanded(
+                    child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                      Text('علامة التوقف · ${q.surah(stop.surah).name}', style: amiri(19, color: t.ink, height: 1.3)),
+                      Text('الآية ${ar(stop.number)} · ص ${ar(stop.page)}', style: sans(12, color: t.faint)),
+                    ]),
+                  ),
+                ]),
+              ),
+            ),
+          );
+
+    final List<Widget> items = switch (tab) {
+      0 => [
+          ?stopRow,
+          if (app.bookmarks.isEmpty)
+            empty(stopRow == null ? 'لا توجد علامات بعد.\nاضغط الشريط أعلى صفحة المصحف، أو اضغط مطوّلاً على آية.' : 'لا توجد علامات أخرى.')
+          else
+            ...bookmarkRows,
+        ],
       1 => app.favorites.isEmpty
           ? [empty('لا توجد آيات مفضلة.\nأضفها من نجمة لوحة خيارات الآية.')]
           : [

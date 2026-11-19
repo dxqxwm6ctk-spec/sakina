@@ -20,7 +20,8 @@ import 'tasbeeh_screen.dart';
 
 String hijriToday([DateTime? d]) {
   HijriCalendar.setLocal('ar');
-  final h = HijriCalendar.fromDate(d ?? DateTime.now());
+  // Settings → التعديل اليدوي للتاريخ الهجري shifts the calculated date by whole days.
+  final h = HijriCalendar.fromDate((d ?? DateTime.now()).add(Duration(days: prefs.getInt('hijriOffset') ?? 0)));
   return '${ar(h.hDay)} ${h.longMonthName} ${ar(h.hYear)}';
 }
 
@@ -42,8 +43,11 @@ class TodayScreen extends StatelessWidget {
     final material = context.isMaterial;
     final q = Quran.I;
     final now = DateTime.now();
-    final s = q.surahOfPage(app.page);
-    final a0 = q.firstAyahOnPage(app.page);
+    // «تابع القراءة» resumes at the reading-stop mark when one is set, else at the last page.
+    final stop = app.stopAyah == null ? null : q.byId(app.stopAyah!);
+    final readPage = stop?.page ?? app.page;
+    final s = stop != null ? q.surah(stop.surah) : q.surahOfPage(app.page);
+    final a0 = stop ?? q.firstAyahOnPage(app.page);
     final next = prayer.next;
     final left = next.time.difference(now);
     final wirdLeft = (app.khatmaDaily - app.pagesToday).clamp(0, 999);
@@ -51,22 +55,22 @@ class TodayScreen extends StatelessWidget {
     void push(Widget w) => Navigator.of(context).push(MaterialPageRoute(builder: (_) => w));
 
     final continueCard = GestureDetector(
-      onTap: () => shell.go(AppTab.mushaf),
+      onTap: () => stop != null ? shell.openPage(context, stop.page, ayahId: stop.id) : shell.go(AppTab.mushaf),
       child: Container(
         padding: const EdgeInsets.all(22),
         decoration: BoxDecoration(color: t.accent, borderRadius: BorderRadius.circular(material ? 28 : 22)),
         child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
           Row(children: [
-            Text('تابع القراءة', style: sans(12, color: t.accentSub)),
+            Text(stop != null ? 'تابع من علامة التوقف' : 'تابع القراءة', style: sans(12, color: t.accentSub)),
             const Spacer(),
-            Text('الجزء ${ar(q.juzOfPage(app.page))} · الحزب ${ar(q.hizbOfPage(app.page))}', style: sans(12, color: t.accentSub)),
+            Text('الجزء ${ar(q.juzOfPage(readPage))} · الحزب ${ar(q.hizbOfPage(readPage))}', style: sans(12, color: t.accentSub)),
           ]),
           const SizedBox(height: 18),
           Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
             Expanded(
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                 Text('سورة ${s.name}', style: amiri(34, color: t.onAccent, height: 1.2)),
-                Text('الآية ${ar(a0.number)} · الصفحة ${ar(app.page)}', style: sans(13, color: t.accentSub)),
+                Text('الآية ${ar(a0.number)} · الصفحة ${ar(readPage)}', style: sans(13, color: t.accentSub)),
               ]),
             ),
             Container(
