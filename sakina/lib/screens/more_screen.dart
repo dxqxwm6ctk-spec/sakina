@@ -20,6 +20,7 @@ import 'search_screen.dart';
 import 'settings_screen.dart';
 import 'shell.dart';
 import 'tasbeeh_screen.dart';
+import 'widgets_screen.dart';
 
 /// «المزيد» (screen 11).
 class MoreScreen extends StatelessWidget {
@@ -87,6 +88,7 @@ class MoreScreen extends StatelessWidget {
           RowTile(height: 44, label: 'الأذكار', chevron: true, onTap: () => push(const AzkarScreen())),
           RowTile(height: 44, label: 'المسبحة', chevron: true, onTap: () => push(const TasbeehScreen())),
           RowTile(height: 44, label: 'التحميلات', chevron: true, onTap: () => push(const DownloadsScreen())),
+          RowTile(height: 44, label: 'أدوات الشاشة الرئيسية', chevron: true, onTap: () => push(const WidgetsScreen())),
         ]),
         const SizedBox(height: 12),
         group('التطبيق', [

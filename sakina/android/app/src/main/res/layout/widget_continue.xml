@@ -1,0 +1,16 @@
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/widget_root" android:layout_width="match_parent" android:layout_height="match_parent"
+    android:orientation="vertical" android:padding="16dp" android:background="@drawable/wt_bg" android:layoutDirection="rtl">
+    <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="تابع القراءة"
+        android:textColor="@color/wt_muted" android:textSize="11sp" />
+    <View android:layout_width="1dp" android:layout_height="0dp" android:layout_weight="1" />
+    <TextView android:id="@+id/surah" android:layout_width="wrap_content" android:layout_height="wrap_content"
+        android:textColor="@color/wt_ink" android:textSize="22sp" android:textStyle="bold" android:fontFamily="serif" android:maxLines="1" />
+    <TextView android:id="@+id/sub" android:layout_width="wrap_content" android:layout_height="wrap_content"
+        android:textColor="@color/wt_muted" android:textSize="12sp" android:maxLines="1" />
+    <ProgressBar android:id="@+id/progress" style="@android:style/Widget.ProgressBar.Horizontal"
+        android:layout_width="match_parent" android:layout_height="3dp" android:layout_marginTop="10dp"
+        android:max="100" android:progressDrawable="@drawable/widget_progress_paper" />
+    <TextView android:id="@+id/wird" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="4dp"
+        android:textColor="@color/wt_gold" android:textSize="11sp" android:maxLines="1" />
+</LinearLayout>

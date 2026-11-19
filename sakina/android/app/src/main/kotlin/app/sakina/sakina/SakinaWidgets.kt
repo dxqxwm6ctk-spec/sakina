@@ -101,3 +101,110 @@ class PrayerDayWidget : HomeWidgetProvider() {
         }
     }
 }
+
+// ------------------------------------------------------------------ timeline
+
+/** One prayer slot from the `tl_n` blocks written by widgets_sync.dart. */
+private data class Slot(val key: String, val name: String, val time: String, val epoch: Long)
+private data class Day(val date: String, val hijriDay: String, val hijriMonth: String, val label: String, val slots: List<Slot>)
+
+private fun SharedPreferences.days(): List<Day> = (0..2).mapNotNull { i ->
+    val lines = str("tl_$i").split("\n").filter { it.isNotBlank() }
+    val head = lines.firstOrNull()?.split("|") ?: return@mapNotNull null
+    if (head.size < 4) return@mapNotNull null
+    val slots = lines.drop(1).mapNotNull { l ->
+        val p = l.split("|")
+        if (p.size == 4) Slot(p[0], p[1], p[2], p[3].toLongOrNull() ?: 0L) else null
+    }
+    Day(head[0], head[1], head[2], head[3], slots)
+}
+
+private fun today(): String = java.text.SimpleDateFormat("yyyy-MM-dd", java.util.Locale.US).format(java.util.Date())
+
+class PrayerTimelineWidget : HomeWidgetProvider() {
+    private val cells = listOf(
+        Triple(R.id.cell1, R.id.cname1, R.id.ctime1), Triple(R.id.cell2, R.id.cname2, R.id.ctime2),
+        Triple(R.id.cell3, R.id.cname3, R.id.ctime3), Triple(R.id.cell4, R.id.cname4, R.id.ctime4),
+        Triple(R.id.cell5, R.id.cname5, R.id.ctime5), Triple(R.id.cell6, R.id.cname6, R.id.ctime6),
+    )
+
+    override fun onUpdate(context: Context, appWidgetManager: AppWidgetManager, appWidgetIds: IntArray, widgetData: SharedPreferences) {
+        val days = widgetData.days()
+        val now = System.currentTimeMillis()
+        val idx = days.indexOfFirst { it.date == today() }.let { if (it < 0) 0 else it }
+        val day = days.getOrNull(idx)
+        val all = days.drop(idx).flatMap { it.slots }
+        val next = all.firstOrNull { it.epoch > now }
+        val current = day?.slots?.lastOrNull { it.epoch <= now }
+        val gold = context.getColor(R.color.wt_gold)
+        val ink = context.getColor(R.color.wt_ink)
+
+        for (id in appWidgetIds) {
+            val v = RemoteViews(context.packageName, R.layout.widget_prayer_timeline)
+            v.setTextViewText(R.id.next_name, next?.name ?: "—")
+            v.setTextViewText(R.id.next_time, next?.time ?: "")
+            v.setTextViewText(R.id.hijri_day, day?.hijriDay ?: "")
+            v.setTextViewText(R.id.hijri_month, day?.hijriMonth ?: "")
+            v.setTextViewText(R.id.footer, listOfNotNull(day?.label, widgetData.str("city").ifBlank { null }).joinToString(" · "))
+            if (next != null && android.os.Build.VERSION.SDK_INT >= 24) {
+                v.setChronometer(R.id.countdown, android.os.SystemClock.elapsedRealtime() + (next.epoch - now), null, true)
+                v.setChronometerCountDown(R.id.countdown, true)
+                v.setViewVisibility(R.id.countdown, View.VISIBLE)
+                v.setViewVisibility(R.id.countdown_text, View.GONE)
+            } else {
+                v.setViewVisibility(R.id.countdown, View.GONE)
+                v.setViewVisibility(R.id.countdown_text, View.VISIBLE)
+                v.setTextViewText(R.id.countdown_text, if (next != null) countdown(next.epoch).removePrefix("بعد ") else "")
+            }
+            cells.forEachIndexed { i, (cell, name, time) ->
+                val s = day?.slots?.getOrNull(i)
+                if (s == null) {
+                    v.setViewVisibility(cell, View.INVISIBLE)
+                    return@forEachIndexed
+                }
+                v.setViewVisibility(cell, View.VISIBLE)
+                v.setTextViewText(name, s.name)
+                v.setTextViewText(time, s.time)
+                val isNext = next != null && s.epoch == next.epoch
+                val isCurrent = current != null && s.epoch == current.epoch
+                v.setInt(cell, "setBackgroundResource", when {
+                    isNext -> R.drawable.wt_next
+                    isCurrent -> R.drawable.wt_cell
+                    else -> android.R.color.transparent
+                })
+                v.setTextColor(name, if (isNext) gold else ink)
+                v.setTextColor(time, if (isNext) gold else ink)
+            }
+            launch(context, v)
+            appWidgetManager.updateAppWidget(id, v)
+        }
+        // Redraw right after the next prayer starts so the highlight moves on without opening the app.
+        if (next != null) scheduleRefresh(context, appWidgetIds, next.epoch + 1000)
+    }
+
+    private fun scheduleRefresh(context: Context, ids: IntArray, at: Long) {
+        val intent = android.content.Intent(context, PrayerTimelineWidget::class.java)
+            .setAction(AppWidgetManager.ACTION_APPWIDGET_UPDATE)
+            .putExtra(AppWidgetManager.EXTRA_APPWIDGET_IDS, ids)
+        val pi = android.app.PendingIntent.getBroadcast(
+            context, 7101, intent,
+            android.app.PendingIntent.FLAG_UPDATE_CURRENT or android.app.PendingIntent.FLAG_IMMUTABLE,
+        )
+        val am = context.getSystemService(Context.ALARM_SERVICE) as android.app.AlarmManager
+        am.setAndAllowWhileIdle(android.app.AlarmManager.RTC, at, pi)
+    }
+}
+
+class ContinueWidget : HomeWidgetProvider() {
+    override fun onUpdate(context: Context, appWidgetManager: AppWidgetManager, appWidgetIds: IntArray, widgetData: SharedPreferences) {
+        for (id in appWidgetIds) {
+            val v = RemoteViews(context.packageName, R.layout.widget_continue)
+            v.setTextViewText(R.id.surah, widgetData.str("continue_surah", "سورة الفاتحة"))
+            v.setTextViewText(R.id.sub, widgetData.str("continue_sub"))
+            v.setProgressBar(R.id.progress, 100, widgetData.num("wird_pct").toInt().coerceIn(0, 100), false)
+            v.setTextViewText(R.id.wird, widgetData.str("wird_label", "ورد اليوم"))
+            launch(context, v)
+            appWidgetManager.updateAppWidget(id, v)
+        }
+    }
+}

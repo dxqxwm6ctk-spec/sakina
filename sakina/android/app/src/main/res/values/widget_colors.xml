@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Timeline widget palette; values-night holds the dark gold variant. -->
+<resources>
+    <color name="wt_bg">#FCF6EA</color>
+    <color name="wt_ink">#1E2420</color>
+    <color name="wt_muted">#6B6A62</color>
+    <color name="wt_gold">#9E7440</color>
+    <color name="wt_cell">#EFE6D4</color>
+    <color name="wt_next">#F3E3C2</color>
+    <color name="wt_rule">#DCCFB6</color>
+</resources>

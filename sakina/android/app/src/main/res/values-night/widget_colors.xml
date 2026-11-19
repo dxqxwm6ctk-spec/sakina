@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="wt_bg">#1C1B19</color>
+    <color name="wt_ink">#F2EEE6</color>
+    <color name="wt_muted">#9A958B</color>
+    <color name="wt_gold">#D9B26F</color>
+    <color name="wt_cell">#2C2A27</color>
+    <color name="wt_next">#3A3122</color>
+    <color name="wt_rule">#3A3833</color>
+</resources>
