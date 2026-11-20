@@ -1,0 +1,79 @@
+#!/usr/bin/env bash
+# Builds the Flutter iOS app, archives it with Xcode cloud signing (App Store Connect API key,
+# no certificates or profiles to manage) and uploads it to App Store Connect.
+# Shared by .github/workflows/testflight.yml and .github/workflows/appstore.yml.
+#
+# Run from the Flutter project folder (sakina/).
+# Env: TEAM_ID, ASC_KEY_ID, ASC_ISSUER_ID, ASC_KEY_P8 (contents of the .p8)
+#      BUNDLE_ID   optional, replaces app.sakina.sakina (App Group follows: group.<bundle id>)
+#      BUILD_NAME  optional, version shown in the store (default: pubspec version)
+# Writes BUILD_NAME and BUILD_NUMBER to $GITHUB_ENV for later steps.
+set -euo pipefail
+
+for v in TEAM_ID ASC_KEY_ID ASC_ISSUER_ID ASC_KEY_P8; do
+  [ -n "${!v:-}" ] || { echo "::error::Missing secret for $v (see the header of the workflow file)"; exit 1; }
+done
+
+# --- bundle ID -------------------------------------------------------------------------
+if [ -n "${BUNDLE_ID:-}" ] && [ "$BUNDLE_ID" != "app.sakina.sakina" ]; then
+  echo "Using bundle ID $BUNDLE_ID"
+  sed -i '' "s/app\.sakina\.sakina/${BUNDLE_ID}/g" ios/Runner.xcodeproj/project.pbxproj
+  for f in ios/Runner/Runner.entitlements ios/SakinaWidgets/SakinaWidgets.entitlements \
+           ios/SakinaWidgets/SakinaWidgets.swift lib/services/widgets_sync.dart; do
+    sed -i '' "s/group\.app\.sakina/group.${BUNDLE_ID}/g" "$f"
+  done
+fi
+
+# --- version -----------------------------------------------------------------------------
+NAME="${BUILD_NAME:-}"
+if [ -z "$NAME" ] && [[ "${GITHUB_REF:-}" == refs/tags/v* ]]; then NAME="${GITHUB_REF#refs/tags/v}"; fi
+if [ -z "$NAME" ]; then NAME=$(grep '^version:' pubspec.yaml | sed 's/version: *//; s/+.*//'); fi
+# Build numbers must only go up, across both workflows: a UTC timestamp always does.
+NUMBER=$(date -u +%Y%m%d.%H%M)
+echo "BUILD_NAME=$NAME" >> "$GITHUB_ENV"
+echo "BUILD_NUMBER=$NUMBER" >> "$GITHUB_ENV"
+echo "Version $NAME ($NUMBER)"
+
+# --- Flutter: compile Dart, write version, pod install (signing happens in xcodebuild) ----
+flutter pub get
+flutter build ios --release --config-only --build-name="$NAME" --build-number="$NUMBER"
+
+# --- archive, sign, upload -----------------------------------------------------------------
+KEY_DIR="$RUNNER_TEMP/asc-keys"
+mkdir -p "$KEY_DIR"
+trap 'rm -rf "$KEY_DIR"' EXIT
+printf '%s\n' "$ASC_KEY_P8" > "$KEY_DIR/AuthKey.p8"
+AUTH=(-allowProvisioningUpdates
+      -authenticationKeyPath "$KEY_DIR/AuthKey.p8"
+      -authenticationKeyID "$ASC_KEY_ID"
+      -authenticationKeyIssuerID "$ASC_ISSUER_ID")
+ARCHIVE="$RUNNER_TEMP/Runner.xcarchive"
+
+echo "::group::Archive"
+xcodebuild archive \
+  -workspace ios/Runner.xcworkspace -scheme Runner -configuration Release \
+  -destination 'generic/platform=iOS' -archivePath "$ARCHIVE" \
+  "${AUTH[@]}" DEVELOPMENT_TEAM="$TEAM_ID" CODE_SIGN_STYLE=Automatic \
+  | tee "$RUNNER_TEMP/archive.log" | grep -E "error:|ARCHIVE (SUCCEEDED|FAILED)" || true
+echo "::endgroup::"
+test -d "$ARCHIVE/Products/Applications/Runner.app" || { tail -80 "$RUNNER_TEMP/archive.log"; exit 1; }
+
+cat > "$RUNNER_TEMP/ExportOptions.plist" <<EOF
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0"><dict>
+  <key>method</key><string>app-store-connect</string>
+  <key>destination</key><string>upload</string>
+  <key>teamID</key><string>${TEAM_ID}</string>
+  <key>signingStyle</key><string>automatic</string>
+  <key>uploadSymbols</key><true/>
+  <key>manageAppVersionAndBuildNumber</key><false/>
+</dict></plist>
+EOF
+
+echo "::group::Export & upload"
+xcodebuild -exportArchive -archivePath "$ARCHIVE" \
+  -exportOptionsPlist "$RUNNER_TEMP/ExportOptions.plist" \
+  -exportPath "$RUNNER_TEMP/export" "${AUTH[@]}"
+echo "::endgroup::"
+echo "Uploaded سَكِينة $NAME ($NUMBER) to App Store Connect."
