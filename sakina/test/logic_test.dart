@@ -58,7 +58,7 @@ void main() {
 
   group('offline Mushaf layout', () {
     test('page 595 has the printed structure', () {
-      final l = MushafSource.I.offline(595);
+      final l = MushafSource.I.page(595);
       expect(l.lines.length, 15);
       final kinds = l.lines.map((x) => x.kind).toList();
       expect(kinds[0], LineKind.text);
@@ -76,7 +76,7 @@ void main() {
 
     test('pages respect KFGQPC line ranges', () {
       for (final p in [1, 2, 3, 50, 77, 187, 293, 440, 582, 604]) {
-        final l = MushafSource.I.offline(p);
+        final l = MushafSource.I.page(p);
         for (final (i, line) in l.lines.indexed) {
           for (final w in line.words) {
             final a = Quran.I.at(w.surah, w.ayah);
@@ -88,8 +88,8 @@ void main() {
     });
 
     test('Fatiha and at-Tawbah headers have no basmala line', () {
-      expect(MushafSource.I.offline(1).lines.first.kind, LineKind.header);
-      final kinds = MushafSource.I.offline(Quran.I.surah(9).page).lines.map((l) => l.kind).toList();
+      expect(MushafSource.I.page(1).lines.first.kind, LineKind.header);
+      final kinds = MushafSource.I.page(Quran.I.surah(9).page).lines.map((l) => l.kind).toList();
       expect(kinds.contains(LineKind.basmala), isFalse);
     });
   });

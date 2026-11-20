@@ -1,4 +1,3 @@
-import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:flutter/rendering.dart';
@@ -28,54 +27,15 @@ class MushafPage extends StatefulWidget {
 }
 
 class _MushafPageState extends State<MushafPage> {
-  PageLayout? layout;
-  Timer? _slowTimer;
-
-  @override
-  void initState() {
-    super.initState();
-    _start();
-  }
-
-  @override
-  void didUpdateWidget(MushafPage old) {
-    super.didUpdateWidget(old);
-    if (old.page != widget.page) _start();
-  }
-
-  void _start() {
-    final src = MushafSource.I;
-    layout = src.cached(widget.page);
-    _slowTimer?.cancel();
-    if (layout?.isQcf ?? false) return;
-    // Show the offline layout if the exact page takes more than a moment.
-    _slowTimer = Timer(const Duration(milliseconds: 900), () {
-      if (mounted && !(layout?.isQcf ?? false)) setState(() => layout ??= src.offline(widget.page));
-    });
-    final p = widget.page;
-    src.load(p).then((l) {
-      if (mounted && widget.page == p) setState(() => layout = l);
-    });
-  }
-
-  @override
-  void dispose() {
-    _slowTimer?.cancel();
-    super.dispose();
-  }
-
   @override
   Widget build(BuildContext context) {
-    final t = context.sk;
-    final l = layout;
-    if (l == null) {
-      return Center(child: Text('جارٍ تحميل الصفحة ${ar(widget.page)}…', style: sans(13, color: t.muted)));
-    }
+    // Built locally and synchronously: no loading state, no network, no font swap.
+    final l = MushafSource.I.page(widget.page);
     return LayoutBuilder(
       builder: (context, c) {
         if (l.isShort) return _shortPage(context, l, c);
         final rowH = c.maxHeight / 15;
-        final sizes = _fit(l, c.maxWidth - 4, rowH, rowH * (l.isQcf ? .6 : .52));
+        final sizes = _fit(l, c.maxWidth - 4, rowH, rowH * .52);
         return Column(
           children: [for (final (i, line) in l.lines.indexed) SizedBox(height: rowH, child: _line(context, l, line, sizes[i], rowH))],
         );
@@ -111,7 +71,7 @@ class _MushafPageState extends State<MushafPage> {
   // page median so lines look even (mirrors the prototype's fit()).
   final Map<String, List<double>> _fitCache = {};
   List<double> _fit(PageLayout l, double width, double rowH, double cap) {
-    final key = '${l.page}|${l.fontFamily}|${width.round()}|${rowH.round()}';
+    final key = '${l.page}|${width.round()}|${rowH.round()}';
     final hit = _fitCache[key];
     if (hit != null) return hit;
     const base = 20.0;
@@ -123,9 +83,9 @@ class _MushafPageState extends State<MushafPage> {
       }
       var natural = 0.0;
       for (final w in line.words) {
-        natural += w.isEnd && !l.isQcf ? base * 1.05 : _measure(w.glyph, l.fontFamily ?? kUthmani, base);
+        natural += w.isEnd ? base * 1.05 : _measure(w.glyph, kUthmani, base);
       }
-      final gaps = l.isShort ? (line.words.length - 1) * 6.0 : (l.isQcf ? 0 : (line.words.length - 1) * 3.0);
+      final gaps = (line.words.length - 1) * (l.isShort ? 6.0 : 3.0);
       sizes.add(math.min(cap, base * (width - gaps) / math.max(natural, 1)));
     }
     final text = [
@@ -163,29 +123,18 @@ class _MushafPageState extends State<MushafPage> {
           ),
         );
       case LineKind.text:
-        final fam = l.fontFamily ?? kUthmani;
         final words = <Widget>[];
         for (final w in line.words) {
           final key = '${w.surah}:${w.ayah}';
           final on = widget.highlight == key;
           final stop = w.isEnd && widget.stop == key;
-          Widget glyph;
-          if (w.isEnd && !l.isQcf) {
-            glyph = AyahMarker(number: w.glyph, size: size, stop: stop);
-          } else if (stop) {
-            // QCF end-of-ayah glyph drawn light on a green disc, like a reading-stop mark.
-            glyph = Container(
-              padding: EdgeInsets.symmetric(horizontal: size * .06),
-              decoration: const BoxDecoration(color: Sk.stopGreen, shape: BoxShape.circle),
-              child: Text(w.glyph, textDirection: TextDirection.rtl, style: TextStyle(fontFamily: fam, fontSize: size, height: 1.15, color: Colors.white)),
-            );
-          } else {
-            glyph = Text(
-              w.glyph,
-              textDirection: TextDirection.rtl,
-              style: TextStyle(fontFamily: fam, fontSize: size, height: 1, color: w.isEnd ? t.mushafGold : t.ink),
-            );
-          }
+          final Widget glyph = w.isEnd
+              ? AyahMarker(number: w.glyph, size: size, stop: stop)
+              : Text(
+                  w.glyph,
+                  textDirection: TextDirection.rtl,
+                  style: TextStyle(fontFamily: kUthmani, fontSize: size, height: 1, color: t.ink),
+                );
           words.add(
             Container(
               height: rowH,

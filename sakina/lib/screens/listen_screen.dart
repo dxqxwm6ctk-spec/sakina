@@ -1,8 +1,11 @@
+import 'dart:io';
+
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
 import '../data/quran.dart';
 import '../services/audio.dart';
+import '../services/reciter_photos.dart';
 import '../state/app_state.dart';
 import '../theme/tokens.dart';
 import '../util/arabic.dart';
@@ -182,22 +185,52 @@ class ListenScreen extends StatelessWidget {
   }
 }
 
-/// Reciter "photo" placeholder from the design: diagonal stripes with the crescent.
+/// Reciter banner: the sheikh's photo when one is known (cached on the device);
+/// otherwise, or while offline, the design's placeholder (diagonal stripes + crescent).
 class _Cover extends StatelessWidget {
   const _Cover({required this.reciter});
   final Reciter reciter;
   @override
   Widget build(BuildContext context) {
     final t = context.sk;
+    final url = ReciterPhotos.urlFor(reciter);
+    final placeholder = Stack(children: [
+      Positioned.fill(child: CustomPaint(painter: _Stripes(t.lineSoft))),
+      Center(child: Crescent(size: 64, color: t.gold)),
+      Positioned(right: 14, bottom: 14, child: Text(reciter.name, style: sans(11, color: t.faint))),
+    ]);
     return Container(
       height: 220,
       clipBehavior: Clip.antiAlias,
       decoration: BoxDecoration(borderRadius: BorderRadius.circular(24), color: t.soft),
-      child: Stack(children: [
-        Positioned.fill(child: CustomPaint(painter: _Stripes(t.lineSoft))),
-        Center(child: Crescent(size: 64, color: t.gold)),
-        Positioned(right: 14, bottom: 14, child: Text(reciter.name, style: sans(11, color: t.faint))),
-      ]),
+      child: url == null
+          ? placeholder
+          : FutureBuilder<File>(
+              key: ValueKey(url),
+              future: ReciterPhotos.file(url),
+              builder: (context, snap) {
+                if (!snap.hasData) return placeholder;
+                return Stack(fit: StackFit.expand, children: [
+                  // Portraits are square: keep the face in frame inside the wide banner.
+                  Image.file(snap.data!, fit: BoxFit.cover, alignment: const Alignment(0, -.45), errorBuilder: (_, _, _) => placeholder),
+                  const DecoratedBox(
+                    decoration: BoxDecoration(
+                      gradient: LinearGradient(
+                        begin: Alignment.topCenter,
+                        end: Alignment.bottomCenter,
+                        colors: [Color(0x00000000), Color(0x00000000), Color(0xB3000000)],
+                        stops: [0, .55, 1],
+                      ),
+                    ),
+                  ),
+                  Positioned(
+                    right: 16,
+                    bottom: 14,
+                    child: Text(reciter.name, style: sans(13, w: FontWeight.w600, color: Colors.white)),
+                  ),
+                ]);
+              },
+            ),
     );
   }
 }

@@ -1,9 +1,5 @@
-import 'dart:async';
-import 'dart:convert';
 import 'dart:math' as math;
 
-import 'package:flutter/foundation.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 
 import '../data/quran.dart';
@@ -14,7 +10,7 @@ enum LineKind { header, basmala, text, empty }
 
 class MWord {
   const MWord(this.glyph, this.surah, this.ayah, this.isEnd);
-  final String glyph; // QCF v2 code (qcf layout) or Uthmani word/number (offline layout)
+  final String glyph; // Uthmani word, or the ayah number for an end marker
   final int surah, ayah;
   final bool isEnd;
 }
@@ -27,153 +23,25 @@ class MLine {
 }
 
 class PageLayout {
-  const PageLayout(this.page, this.lines, {this.fontFamily});
+  const PageLayout(this.page, this.lines);
   final int page;
   final List<MLine> lines;
-
-  /// QCF v2 page font family, or null for the offline Uthmani layout.
-  final String? fontFamily;
-  bool get isQcf => fontFamily != null;
   bool get isShort => page <= 2;
 }
 
-/// Loads Mushaf pages.
-///
-/// * Exact layout: word-level line data from the Quran.com API rendered with the
-///   King Fahd Complex QCF v2 page fonts. Both are cached on the device after the
-///   first view, and [downloadAll] fetches all 604 pages for full offline use.
-/// * Offline fallback: the bundled KFGQPC Hafs text (page + line of every ayah),
-///   laid out with the Uthmanic Hafs font; line breaks inside long ayat are balanced.
-class MushafSource extends ChangeNotifier {
+/// Mushaf pages, fully local: the bundled KFGQPC Hafs text (page + line of every
+/// ayah) laid out with the Uthmanic Hafs font, with line breaks inside long ayat
+/// balanced. Nothing is fetched from the network and the font never changes.
+class MushafSource {
   MushafSource._();
   static final I = MushafSource._();
 
-  static const _api = 'https://api.quran.com/api/v4';
-  static List<String> fontUrls(int p) => [
-    'https://verses.quran.com/fonts/quran/hafs/v2/ttf/p$p.ttf',
-    'https://verses.quran.foundation/fonts/quran/hafs/v2/ttf/p$p.ttf',
-    'https://raw.githubusercontent.com/nuqayah/qpc-fonts/master/mushaf-v2/QCF2${p.toString().padLeft(3, '0')}.ttf',
-  ];
+  final Map<int, PageLayout> _pages = {};
 
-  final Map<int, PageLayout> _cache = {};
-  final Map<int, Future<PageLayout>> _pending = {};
-  final Set<String> _loadedFonts = {};
-  final Map<int, PageLayout> _offline = {};
+  PageLayout page(int p) => _pages[p] ??= PageLayout(p, _withHeaders(p, _balance(p)));
 
-  /// Set to false when a network attempt fails, so we stop retrying constantly while offline.
-  bool _online = true;
-  DateTime _lastFail = DateTime(2000);
-
-  PageLayout? cached(int p) => _cache[p];
-
-  Future<PageLayout> load(int p) {
-    final c = _cache[p];
-    if (c != null && c.isQcf) return Future.value(c);
-    return _pending[p] ??= _load(p).whenComplete(() => _pending.remove(p));
-  }
-
-  Future<PageLayout> _load(int p) async {
-    try {
-      final stored = await _fromDisk(p);
-      if (stored != null) return _cache[p] = stored;
-    } catch (_) {}
-    if (_online || DateTime.now().difference(_lastFail).inSeconds > 30) {
-      try {
-        final l = await _fromNetwork(p);
-        _online = true;
-        return _cache[p] = l;
-      } catch (e) {
-        _online = false;
-        _lastFail = DateTime.now();
-        debugPrint('QCF page $p unavailable, using offline layout: $e');
-      }
-    }
-    return _cache[p] = offline(p);
-  }
-
-  void prefetch(int p) {
-    for (final q in [p + 1, p - 1, p + 2]) {
-      if (q >= 1 && q <= 604 && !(_cache[q]?.isQcf ?? false)) load(q).ignore();
-    }
-  }
-
-  // ---------------------------------------------------------------- disk
-
-  Future<bool> isDownloaded(int p) async => await Files.exists('mushaf/p$p.json') && await Files.exists('mushaf/p$p.ttf');
-
-  Future<PageLayout?> _fromDisk(int p) async {
-    final jf = await Files.file('mushaf/p$p.json');
-    final ff = await Files.file('mushaf/p$p.ttf');
-    if (jf == null || ff == null || !await jf.exists() || !await ff.exists()) return null;
-    final fam = await _registerFont(p, await ff.readAsBytes());
-    return _decode(p, jsonDecode(await jf.readAsString()), fam);
-  }
-
-  Future<String> _registerFont(int p, Uint8List bytes) async {
-    final fam = 'QCF2_$p';
-    if (_loadedFonts.add(fam)) {
-      final loader = FontLoader(fam)..addFont(Future.value(ByteData.sublistView(bytes)));
-      await loader.load();
-    }
-    return fam;
-  }
-
-  // ------------------------------------------------------------- network
-
-  /// Fetches word data for page p (1421H / QCF v2 pagination) and returns a
-  /// compact map {line: [[glyph, surah, ayah, isEnd], ...]}.
-  Future<Map<String, dynamic>> _fetchWords(int p) async {
-    final want = Quran.I.ayatOnPage(p).map((a) => a.key).toSet();
-    final lines = <String, List<List<Object>>>{};
-    final seen = <String>{};
-    // Quran.com's by_page endpoint paginates by the older Mushaf, so neighbours are
-    // fetched too and words are filtered by their v2 page (as in the prototype).
-    final pages = [p, p - 1, p + 1].where((x) => x >= 1 && x <= 604);
-    final bodies = await Future.wait(
-      pages.map((x) => getOk('$_api/verses/by_page/$x?words=true&word_fields=code_v2,line_number,v2_page&fields=verse_key&per_page=50')),
-    );
-    for (final b in bodies) {
-      final j = jsonDecode(utf8.decode(b.bodyBytes)) as Map<String, dynamic>;
-      for (final v in (j['verses'] as List)) {
-        final key = v['verse_key'] as String;
-        if (!want.contains(key) || !seen.add(key)) continue;
-        final parts = key.split(':');
-        final s = int.parse(parts[0]), a = int.parse(parts[1]);
-        for (final w in (v['words'] as List)) {
-          if (w['v2_page'] != p) continue;
-          (lines['${w['line_number']}'] ??= []).add([w['code_v2'] as String, s, a, w['char_type_name'] == 'end' ? 1 : 0]);
-        }
-      }
-    }
-    if (!seen.containsAll(want)) throw StateError('page $p incomplete (${seen.length}/${want.length})');
-    return {'v': 1, 'lines': lines};
-  }
-
-  Future<PageLayout> _fromNetwork(int p) async {
-    final results = await Future.wait([_fetchWords(p), getFirst(fontUrls(p))]);
-    final data = results[0] as Map<String, dynamic>;
-    final font = results[1] as Uint8List;
-    final jf = await Files.file('mushaf/p$p.json');
-    final ff = await Files.file('mushaf/p$p.ttf');
-    await jf?.writeAsString(jsonEncode(data));
-    await ff?.writeAsBytes(font);
-    final fam = await _registerFont(p, font);
-    notifyListeners();
-    return _decode(p, data, fam);
-  }
-
-  PageLayout _decode(int p, Map<String, dynamic> data, String fam) {
-    final raw = (data['lines'] as Map<String, dynamic>).map(
-      (k, v) => MapEntry(
-        int.parse(k),
-        (v as List).map((w) {
-          final l = w as List;
-          return MWord(l[0] as String, l[1] as int, l[2] as int, l[3] == 1);
-        }).toList(),
-      ),
-    );
-    return PageLayout(p, _withHeaders(p, raw), fontFamily: fam);
-  }
+  /// Removes Mushaf pages/fonts downloaded by older versions (they are no longer used).
+  static Future<void> clearLegacyDownloads() => Files.clear('mushaf');
 
   /// Fills the empty physical lines with surah headers and the basmala.
   List<MLine> _withHeaders(int p, Map<int, List<MWord>> text) {
@@ -207,7 +75,6 @@ class MushafSource extends ChangeNotifier {
     return out;
   }
 
-  // ------------------------------------------------------------- offline
 
   /// Word widths in the Uthmanic Hafs font, used to balance line breaks.
   final Map<String, double> _widthCache = {};
@@ -221,8 +88,6 @@ class MushafSource extends ChangeNotifier {
             ..textDirection = TextDirection.rtl
             ..layout())
           .width;
-
-  PageLayout offline(int p) => _offline[p] ??= PageLayout(p, _withHeaders(p, _balance(p)));
 
   /// Distributes the words of each ayah over its known lines so that every line of
   /// the page ends up about the same width (the printed Mushaf is fully justified).
@@ -289,60 +154,4 @@ class MushafSource extends ChangeNotifier {
     return out;
   }
 
-  // ------------------------------------------------------------ bulk download
-
-  bool downloading = false;
-  int downloaded = 0;
-  String? downloadError;
-  bool _cancel = false;
-
-  Future<int> countDownloaded() async {
-    var c = 0;
-    for (var p = 1; p <= 604; p++) {
-      if (await isDownloaded(p)) c++;
-    }
-    downloaded = c;
-    notifyListeners();
-    return c;
-  }
-
-  Future<void> downloadAll() async {
-    if (downloading || kIsWeb) return;
-    downloading = true;
-    downloadError = null;
-    _cancel = false;
-    notifyListeners();
-    await countDownloaded();
-    final queue = [for (var p = 1; p <= 604; p++) p];
-    Future<void> worker() async {
-      while (queue.isNotEmpty && !_cancel) {
-        final p = queue.removeAt(0);
-        if (await isDownloaded(p)) continue;
-        for (var attempt = 0; attempt < 3; attempt++) {
-          try {
-            _cache[p] = await _fromNetwork(p);
-            downloaded++;
-            notifyListeners();
-            break;
-          } catch (e) {
-            if (attempt == 2) downloadError = 'تعذّر تحميل بعض الصفحات. تحقق من الاتصال وأعد المحاولة.';
-            await Future.delayed(Duration(seconds: 1 << attempt));
-          }
-        }
-      }
-    }
-
-    await Future.wait(List.generate(4, (_) => worker()));
-    downloading = false;
-    notifyListeners();
-  }
-
-  void cancelDownload() => _cancel = true;
-
-  Future<void> deleteAll() async {
-    await Files.clear('mushaf');
-    _cache.clear();
-    downloaded = 0;
-    notifyListeners();
-  }
 }

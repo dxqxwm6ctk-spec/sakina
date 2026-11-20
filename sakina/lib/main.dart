@@ -35,6 +35,7 @@ Future<void> main() async {
     }
   }
   Notify.init().ignore();
+  MushafSource.clearLegacyDownloads().ignore();
   runApp(const SakinaApp());
 }
 
@@ -71,7 +72,6 @@ class _SakinaAppState extends State<SakinaApp> {
         ChangeNotifierProvider.value(value: hifz),
         ChangeNotifierProvider.value(value: worship),
         ChangeNotifierProvider.value(value: AudioService.I),
-        ChangeNotifierProvider.value(value: MushafSource.I),
         ChangeNotifierProvider.value(value: TafsirService.I),
       ],
       child: Consumer<AppState>(
