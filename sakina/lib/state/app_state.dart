@@ -61,6 +61,7 @@ class AppState extends ChangeNotifier {
   bool? autoDownloadAudio; // null until the first «حمّل التسجيل؟» answer
   late int hijriOffset; // manual Hijri adjustment in days (−2…+2)
   late bool kahfReminder, dailyAyahReminder, adhkarReminder;
+  late bool announcements; // Firebase topic «all»
   int? stopAyah; // علامة التوقف: ayah id where the reader stopped
 
   // ---- reading
@@ -101,6 +102,7 @@ class AppState extends ChangeNotifier {
     kahfReminder = prefs.getBool('kahfReminder') ?? false;
     dailyAyahReminder = prefs.getBool('dailyAyahReminder') ?? false;
     adhkarReminder = prefs.getBool('adhkarReminder') ?? false;
+    announcements = prefs.getBool('announcements') ?? true;
     stopAyah = prefs.getInt('stopAyah');
 
     page = prefs.getInt('page') ?? 1;
@@ -144,6 +146,12 @@ class AppState extends ChangeNotifier {
   void setAutoDownloadAudio(bool v) {
     autoDownloadAudio = v;
     prefs.setBool('autoDownloadAudio', v);
+    notifyListeners();
+  }
+
+  void setAnnouncements(bool v) {
+    announcements = v;
+    prefs.setBool('announcements', v);
     notifyListeners();
   }
 

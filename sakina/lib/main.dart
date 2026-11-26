@@ -17,6 +17,7 @@ import 'services/widgets_sync.dart';
 import 'state/app_state.dart';
 import 'state/hifz_state.dart';
 import 'state/worship_state.dart';
+import 'services/push.dart';
 import 'theme/tokens.dart';
 
 Future<void> main() async {
@@ -58,6 +59,7 @@ class _SakinaAppState extends State<SakinaApp> {
     AudioService.I.init(app);
     // Keep scheduled notifications and home-screen widgets in step with settings.
     Notify.reschedule(app, prayer).ignore();
+    Push.init(announcements: app.announcements).ignore();
     WidgetsSync.update(app, prayer, force: true).ignore();
     app.addListener(() => WidgetsSync.update(app, prayer).ignore());
   }

@@ -56,6 +56,8 @@ dependencies:
   hijri: ^3.0.1
   intl: ^0.20.3
   home_widget: ^0.10.0
+  firebase_core: ^5.2.0
+  firebase_messaging: ^17.1.0
 dev_dependencies:
   flutter_test:
     sdk: flutter

@@ -5,6 +5,7 @@ import 'package:share_plus/share_plus.dart';
 import '../services/audio.dart';
 import '../services/notify.dart';
 import '../services/prayer.dart';
+import '../services/push.dart';
 import '../state/app_state.dart';
 import '../theme/tokens.dart';
 import '../util/arabic.dart';
@@ -236,6 +237,17 @@ class SettingsScreen extends StatelessWidget {
             trailing: SkSwitch(value: app.wirdReminder, onChanged: (v) => toggleNotify(v, app.setWird)),
           ),
           RowTile(label: 'تنبيهات مواقيت الصلوات', trailing: SkSwitch(value: app.adhanAlerts, onChanged: (v) => toggleNotify(v, app.setAdhanAlerts))),
+          RowTile(
+            label: 'إشعارات من سَكِينة',
+            sub: 'تنبيهات المناسبات والتحديثات',
+            trailing: SkSwitch(
+              value: app.announcements,
+              onChanged: (v) {
+                app.setAnnouncements(v);
+                Push.setAnnouncements(v);
+              },
+            ),
+          ),
           RowTile(
             label: 'تذكيرات الأذكار',
             sub: 'الصباح بعد الفجر · المساء بعد العصر',
