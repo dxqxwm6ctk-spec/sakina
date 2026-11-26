@@ -5,6 +5,7 @@ import 'package:provider/provider.dart';
 
 import '../../data/quran.dart';
 import '../../services/audio.dart';
+import '../../services/mushaf_source.dart';
 import '../../services/tafsir.dart';
 import '../../state/app_state.dart';
 import '../../theme/tokens.dart';
@@ -195,6 +196,7 @@ class _MushafScreenState extends State<MushafScreen> {
             // In RTL, the next page is on the left, so a rightward swipe turns forward.
             onPageChanged: (i) {
               app.setPage(i + 1);
+              MushafSource.I.prefetch(i + 1);
             },
             itemBuilder: (context, i) => ValueListenableBuilder<String?>(
               valueListenable: AudioService.I.currentKey,

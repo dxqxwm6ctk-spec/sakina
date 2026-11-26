@@ -36,7 +36,6 @@ Future<void> main() async {
     }
   }
   Notify.init().ignore();
-  MushafSource.clearLegacyDownloads().ignore();
   runApp(const SakinaApp());
 }
 
@@ -60,6 +59,8 @@ class _SakinaAppState extends State<SakinaApp> {
     // Keep scheduled notifications and home-screen widgets in step with settings.
     Notify.reschedule(app, prayer).ignore();
     Push.init(announcements: app.announcements).ignore();
+    // First launch: fetch the King Fahd Complex page fonts once and keep them on the device.
+    WidgetsBinding.instance.addPostFrameCallback((_) => MushafSource.I.ensureDownloaded(around: app.page).ignore());
     WidgetsSync.update(app, prayer, force: true).ignore();
     app.addListener(() => WidgetsSync.update(app, prayer).ignore());
   }

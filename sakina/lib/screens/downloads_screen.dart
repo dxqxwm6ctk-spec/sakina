@@ -4,13 +4,14 @@ import 'package:provider/provider.dart';
 
 import '../services/azkar_audio.dart';
 import '../services/files.dart';
+import '../services/mushaf_source.dart';
 import '../services/tafsir.dart';
 import '../theme/tokens.dart';
 import '../util/arabic.dart';
 import '../widgets/common.dart';
 import 'reciters_screen.dart';
 
-/// Offline content: tafsir books, recitations and azkar audio (the Mushaf itself is bundled).
+/// Offline content: the Mushaf page fonts, tafsir books, recitations and azkar audio.
 class DownloadsScreen extends StatefulWidget {
   const DownloadsScreen({super.key});
   @override
@@ -18,7 +19,7 @@ class DownloadsScreen extends StatefulWidget {
 }
 
 class _DownloadsScreenState extends State<DownloadsScreen> {
-  int audioBytes = 0, tafsirBytes = 0, azkarBytes = 0;
+  int audioBytes = 0, tafsirBytes = 0, azkarBytes = 0, mushafBytes = 0;
   bool azkarBusy = false;
   final Map<int, int> tafsirDone = {};
 
@@ -29,7 +30,7 @@ class _DownloadsScreenState extends State<DownloadsScreen> {
   }
 
   Future<void> _refresh() async {
-    final a = await Files.usage('audio'), tf = await Files.usage('tafsir'), az = await Files.usage('azkar');
+    final a = await Files.usage('audio'), tf = await Files.usage('tafsir'), az = await Files.usage('azkar'), m = await Files.usage('mushaf');
     for (final b in tafsirBooks) {
       tafsirDone[b.id] = await TafsirService.I.downloadedSurahs(b.id);
     }
@@ -38,6 +39,7 @@ class _DownloadsScreenState extends State<DownloadsScreen> {
         audioBytes = a;
         tafsirBytes = tf;
         azkarBytes = az;
+        mushafBytes = m;
       });
     }
   }
@@ -46,7 +48,7 @@ class _DownloadsScreenState extends State<DownloadsScreen> {
   Widget build(BuildContext context) {
     final t = context.sk;
     final taf = context.watch<TafsirService>();
-    final total = audioBytes + tafsirBytes + azkarBytes;
+    final total = audioBytes + tafsirBytes + azkarBytes + mushafBytes;
 
     return SkScaffold(
       padding: const EdgeInsets.fromLTRB(22, 10, 22, 0),
@@ -54,6 +56,30 @@ class _DownloadsScreenState extends State<DownloadsScreen> {
         const BackHeader(title: ''),
         PageTitle('التحميلات', action: formatBytes(total), onAction: _refresh),
         const SizedBox(height: 14),
+        Text('المصحف', style: sans(12, color: t.faint)),
+        const SizedBox(height: 8),
+        ListenableBuilder(
+          listenable: MushafSource.I,
+          builder: (context, _) {
+            final src = MushafSource.I;
+            final done = src.complete;
+            return GroupCard(children: [
+              RowTile(
+                label: 'خط مصحف المدينة (مجمع الملك فهد)',
+                sub: done
+                    ? 'محمّل على جهازك · ${formatBytes(mushafBytes)}'
+                    : src.downloading
+                        ? 'يُحمَّل… ${ar(src.downloaded)} / ٦٠٤ صفحة'
+                        : (src.downloadError ?? '${ar(src.downloaded)} / ٦٠٤ صفحة · اضغط للمتابعة'),
+                trailing: src.downloading
+                    ? SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2, value: src.downloaded / 604, color: t.gold))
+                    : Icon(done ? Icons.download_done_rounded : Icons.refresh_rounded, color: done ? t.accent : t.muted, size: 20),
+                onTap: done || src.downloading || kIsWeb ? null : () => src.ensureDownloaded().then((_) => _refresh()),
+              ),
+            ]);
+          },
+        ),
+        const SizedBox(height: 22),
         Text('التفسير', style: sans(12, color: t.faint)),
         const SizedBox(height: 8),
         GroupCard(children: [

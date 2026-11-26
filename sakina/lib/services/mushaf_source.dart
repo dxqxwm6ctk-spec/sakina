@@ -1,8 +1,12 @@
+import 'dart:convert';
 import 'dart:math' as math;
 
+import 'package:flutter/foundation.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 
 import '../data/quran.dart';
+import '../state/app_state.dart';
 import '../util/arabic.dart';
 import 'files.dart';
 
@@ -10,7 +14,7 @@ enum LineKind { header, basmala, text, empty }
 
 class MWord {
   const MWord(this.glyph, this.surah, this.ayah, this.isEnd);
-  final String glyph; // Uthmani word, or the ayah number for an end marker
+  final String glyph; // QCF v2 glyph code, or (Hafs layout) the Uthmani word / ayah number
   final int surah, ayah;
   final bool isEnd;
 }
@@ -23,25 +27,189 @@ class MLine {
 }
 
 class PageLayout {
-  const PageLayout(this.page, this.lines);
+  const PageLayout(this.page, this.lines, {this.fontFamily});
   final int page;
   final List<MLine> lines;
+
+  /// QCF v2 page font family, or null for the Uthmanic Hafs layout.
+  final String? fontFamily;
+  bool get isQcf => fontFamily != null;
   bool get isShort => page <= 2;
 }
 
-/// Mushaf pages, fully local: the bundled KFGQPC Hafs text (page + line of every
-/// ayah) laid out with the Uthmanic Hafs font, with line breaks inside long ayat
-/// balanced. Nothing is fetched from the network and the font never changes.
-class MushafSource {
+/// Mushaf pages.
+///
+/// * King Fahd Complex QCF v2 pages (the printed Madinah Mushaf, one font per page):
+///   downloaded once in the background on first launch (word/line data from the
+///   Quran.com API + the page fonts), stored on the device, then read from disk.
+/// * Uthmanic Hafs layout from the bundled KFGQPC text: shown for any page that is
+///   not downloaded yet, so the Mushaf always works, online or not.
+class MushafSource extends ChangeNotifier {
   MushafSource._();
   static final I = MushafSource._();
 
-  final Map<int, PageLayout> _pages = {};
+  static const _api = 'https://api.quran.com/api/v4';
+  static List<String> fontUrls(int p) => [
+        'https://verses.quran.com/fonts/quran/hafs/v2/ttf/p$p.ttf',
+        'https://verses.quran.foundation/fonts/quran/hafs/v2/ttf/p$p.ttf',
+        'https://raw.githubusercontent.com/nuqayah/qpc-fonts/master/mushaf-v2/QCF2${p.toString().padLeft(3, '0')}.ttf',
+      ];
 
+  final Map<int, PageLayout> _pages = {};
+  final Map<int, PageLayout> _qcf = {};
+  final Map<int, Future<PageLayout?>> _pending = {};
+  final Set<String> _fonts = {};
+
+  /// Hafs-font layout, built synchronously.
   PageLayout page(int p) => _pages[p] ??= PageLayout(p, _withHeaders(p, _balance(p)));
 
-  /// Removes Mushaf pages/fonts downloaded by older versions (they are no longer used).
-  static Future<void> clearLegacyDownloads() => Files.clear('mushaf');
+  /// The QCF page if it is already loaded in memory.
+  PageLayout? cached(int p) => _qcf[p];
+
+  /// The QCF page from disk, or null if it is not downloaded yet.
+  Future<PageLayout?> load(int p) {
+    final c = _qcf[p];
+    if (c != null) return SynchronousFuture(c);
+    return _pending[p] ??= _fromDisk(p).whenComplete(() => _pending.remove(p));
+  }
+
+  /// Loads the neighbours from disk so turning the page shows the QCF glyphs at once.
+  void prefetch(int p) {
+    for (final q in [p + 1, p - 1, p + 2]) {
+      if (q >= 1 && q <= 604 && !_qcf.containsKey(q)) load(q).ignore();
+    }
+  }
+
+  Future<bool> isDownloaded(int p) async => await Files.exists('mushaf/p$p.json') && await Files.exists('mushaf/p$p.ttf');
+
+  Future<PageLayout?> _fromDisk(int p) async {
+    try {
+      final jf = await Files.file('mushaf/p$p.json');
+      final ff = await Files.file('mushaf/p$p.ttf');
+      if (jf == null || ff == null || !await jf.exists() || !await ff.exists()) return null;
+      final fam = await _register(p, await ff.readAsBytes());
+      return _qcf[p] = _decode(p, jsonDecode(await jf.readAsString()) as Map<String, dynamic>, fam);
+    } catch (e) {
+      debugPrint('QCF page $p unreadable: $e');
+      return null;
+    }
+  }
+
+  Future<String> _register(int p, Uint8List bytes) async {
+    final fam = 'QCF2_$p';
+    if (_fonts.add(fam)) {
+      await (FontLoader(fam)..addFont(Future.value(ByteData.sublistView(bytes)))).load();
+    }
+    return fam;
+  }
+
+  PageLayout _decode(int p, Map<String, dynamic> data, String fam) {
+    final raw = (data['lines'] as Map<String, dynamic>).map(
+      (k, v) => MapEntry(int.parse(k), [
+        for (final w in v as List) MWord((w as List)[0] as String, w[1] as int, w[2] as int, w[3] == 1),
+      ]),
+    );
+    return PageLayout(p, _withHeaders(p, raw), fontFamily: fam);
+  }
+
+  // ------------------------------------------------------------- download
+
+  /// Word data for page p (QCF v2 / 1421H pagination): {line: [[glyph, surah, ayah, isEnd], ...]}.
+  Future<Map<String, dynamic>> _fetchWords(int p) async {
+    final want = Quran.I.ayatOnPage(p).map((a) => a.key).toSet();
+    final lines = <String, List<List<Object>>>{};
+    final seen = <String>{};
+    // Quran.com's by_page endpoint paginates by an older Mushaf, so the neighbours are
+    // fetched too and the words are filtered by their v2 page.
+    final pages = [p, p - 1, p + 1].where((x) => x >= 1 && x <= 604);
+    final bodies = await Future.wait(
+      pages.map((x) => getOk('$_api/verses/by_page/$x?words=true&word_fields=code_v2,line_number,v2_page&fields=verse_key&per_page=50')),
+    );
+    for (final b in bodies) {
+      final j = jsonDecode(utf8.decode(b.bodyBytes)) as Map<String, dynamic>;
+      for (final v in (j['verses'] as List)) {
+        final key = v['verse_key'] as String;
+        if (!want.contains(key) || !seen.add(key)) continue;
+        final parts = key.split(':');
+        final s = int.parse(parts[0]), a = int.parse(parts[1]);
+        for (final w in (v['words'] as List)) {
+          if (w['v2_page'] != p) continue;
+          (lines['${w['line_number']}'] ??= []).add([w['code_v2'] as String, s, a, w['char_type_name'] == 'end' ? 1 : 0]);
+        }
+      }
+    }
+    if (!seen.containsAll(want)) throw StateError('page $p incomplete (${seen.length}/${want.length})');
+    return {'v': 1, 'lines': lines};
+  }
+
+  Future<void> _download(int p) async {
+    final results = await Future.wait([_fetchWords(p), getFirst(fontUrls(p))]);
+    final jf = await Files.file('mushaf/p$p.json');
+    final ff = await Files.file('mushaf/p$p.ttf');
+    // Font first, layout last: a page counts as downloaded only once both are written.
+    await ff!.writeAsBytes(results[1] as Uint8List);
+    await jf!.writeAsString(jsonEncode(results[0]));
+  }
+
+  bool downloading = false;
+  int downloaded = 0;
+  String? downloadError;
+  bool get complete => downloaded >= 604;
+  final List<int> _queue = [];
+
+  /// Starts (or resumes) downloading every page not on the device yet, nearest to
+  /// [around] first. Called at launch and when the Mushaf opens; a no-op once complete.
+  Future<void> ensureDownloaded({int around = 1}) async {
+    if (kIsWeb || downloading) return;
+    if (prefs.getBool('qcfComplete') ?? false) {
+      downloaded = 604;
+      return;
+    }
+    downloading = true;
+    downloadError = null;
+    notifyListeners();
+    final missing = <int>[];
+    for (var p = 1; p <= 604; p++) {
+      if (!await isDownloaded(p)) missing.add(p);
+    }
+    downloaded = 604 - missing.length;
+    _queue
+      ..clear()
+      ..addAll(missing..sort((a, b) => (a - around).abs().compareTo((b - around).abs())));
+    notifyListeners();
+    var failures = 0;
+    Future<void> worker() async {
+      while (_queue.isNotEmpty && failures < 12) {
+        final p = _queue.removeAt(0);
+        try {
+          await _download(p);
+          downloaded++;
+          notifyListeners(); // a page on screen swaps to its QCF glyphs
+        } catch (e) {
+          failures++;
+          debugPrint('QCF download p$p failed: $e');
+          await Future.delayed(Duration(seconds: 2 * failures));
+          if (failures < 12) _queue.add(p);
+        }
+      }
+    }
+
+    await Future.wait(List.generate(4, (_) => worker()));
+    downloading = false;
+    if (complete) {
+      prefs.setBool('qcfComplete', true);
+    } else {
+      downloadError = 'لم يكتمل تحميل خط المصحف. سيُستأنف عند الاتصال بالإنترنت.';
+    }
+    notifyListeners();
+  }
+
+  /// Moves the pages around [p] to the front of the download queue (the reader jumped there).
+  void prioritize(int p) {
+    if (_queue.isEmpty) return;
+    final near = [for (final q in [p, p + 1, p - 1, p + 2]) if (_queue.remove(q)) q];
+    _queue.insertAll(0, near);
+  }
 
   /// Fills the empty physical lines with surah headers and the basmala.
   List<MLine> _withHeaders(int p, Map<int, List<MWord>> text) {
