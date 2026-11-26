@@ -60,13 +60,6 @@ class Notify {
     iOS: DarwinNotificationDetails(),
   );
 
-  /// Shows a notification right away (Firebase announcements received in the foreground).
-  static Future<void> showNow(String title, String body) async {
-    if (!supported) return;
-    await init();
-    await _p.show(id: 900, title: title, body: body, notificationDetails: _remindDetails);
-  }
-
   /// Reschedules everything from the current settings (next 7 days of prayers).
   static Future<void> reschedule(AppState app, PrayerService prayer) async {
     if (!supported) return;

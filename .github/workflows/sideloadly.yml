@@ -4,9 +4,8 @@ name: Sideloadly IPA
 # «sakina-ipa» release page (always the latest build of main):
 #   https://github.com/<owner>/<repo>/releases/tag/sakina-ipa
 # Sideloadly signs it with your Apple ID when you install it.
+# Manual only (Actions → Sideloadly IPA → Run workflow); releases go through TestFlight.
 on:
-  push:
-    branches: [main]
   workflow_dispatch:
 
 concurrency:

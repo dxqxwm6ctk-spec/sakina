@@ -237,7 +237,8 @@ class SettingsScreen extends StatelessWidget {
             trailing: SkSwitch(value: app.wirdReminder, onChanged: (v) => toggleNotify(v, app.setWird)),
           ),
           RowTile(label: 'تنبيهات مواقيت الصلوات', trailing: SkSwitch(value: app.adhanAlerts, onChanged: (v) => toggleNotify(v, app.setAdhanAlerts))),
-          RowTile(
+          if (Push.supported) // Firebase announcements: iOS only
+            RowTile(
             label: 'إشعارات من سَكِينة',
             sub: 'تنبيهات المناسبات والتحديثات',
             trailing: SkSwitch(

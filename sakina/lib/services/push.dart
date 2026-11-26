@@ -4,15 +4,13 @@ import 'package:firebase_core/firebase_core.dart';
 import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:flutter/foundation.dart';
 
-import 'notify.dart';
-
-/// Firebase Cloud Messaging: announcements sent from the Firebase console
+/// Firebase Cloud Messaging (iOS only): announcements sent from the Firebase console
 /// (Messaging → New campaign → topic «all»). Prayer, wird and adhkar alerts stay local.
 class Push {
   static const topic = 'all';
   static bool _ready = false;
 
-  static bool get supported => Notify.supported;
+  static bool get supported => !kIsWeb && defaultTargetPlatform == TargetPlatform.iOS;
 
   /// Background messages with a notification payload are shown by the system;
   /// nothing else to do here, but the handler must exist and be top-level.
@@ -28,13 +26,6 @@ class Push {
       final fm = FirebaseMessaging.instance;
       // iOS: show announcements while the app is open too.
       await fm.setForegroundNotificationPresentationOptions(alert: true, sound: true, badge: false);
-      // Android: foreground messages are not displayed by the system, so show them locally.
-      FirebaseMessaging.onMessage.listen((m) {
-        final n = m.notification;
-        if (n != null && defaultTargetPlatform == TargetPlatform.android) {
-          Notify.showNow(n.title ?? 'سَكِينة', n.body ?? '');
-        }
-      });
       await setAnnouncements(announcements);
     } catch (e) {
       debugPrint('push unavailable: $e');
