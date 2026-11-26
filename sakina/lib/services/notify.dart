@@ -48,7 +48,8 @@ class Notify {
   static const _adhanDetails = NotificationDetails(
     android: AndroidNotificationDetails('adhan', 'تنبيه الأذان',
         channelDescription: 'تنبيه عند دخول وقت الصلاة', importance: Importance.high, priority: Priority.high),
-    iOS: DarwinNotificationDetails(presentSound: true),
+    // Time Sensitive: the adhan alert still arrives during Focus / Do Not Disturb.
+    iOS: DarwinNotificationDetails(presentSound: true, interruptionLevel: InterruptionLevel.timeSensitive),
   );
   static const _remindDetails = NotificationDetails(
     android: AndroidNotificationDetails('reminders', 'التذكيرات', channelDescription: 'الكهف وآية اليوم والأذكار'),
