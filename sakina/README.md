@@ -63,7 +63,7 @@ lib/
 الملف `.github/workflows/build.yml` يبني مع كل push إلى `main`:
 
 - **Android**: `sakina.apk` جاهز للتثبيت (من تبويب Actions ← آخر تشغيل ← Artifacts ← `sakina-android`).
-- **iOS**: `sakina-unsigned.ipa` غير موقّع (`sakina-ios`)، يُثبَّت عبر Sideloadly أو AltStore بحساب Apple.
+- **iOS (Sideloadly)**: الـ workflow `sideloadly.yml` يبني `sakina.ipa` مع كل push وينشره رابط تحميل مباشر في صفحة Releases ← «سَكِينة · IPA لـ Sideloadly» (الوسم `sakina-ipa`، دائماً آخر نسخة). يُشغَّل يدوياً أيضاً من Actions ← Sideloadly IPA ← Run workflow.
 - وسم `v1.0.0` (`git tag v1.0.0 && git push --tags`) ينشر الملفين في صفحة Releases.
 
 **توقيع Android دائم (اختياري، يُنصح به):** بدونه يُستخدم مفتاح debug محفوظ في ذاكرة Actions، وقد يتغيّر إذا لم يُبنَ المشروع ٧ أيام، فيلزم حذف التطبيق قبل تثبيت الجديد.

@@ -87,6 +87,8 @@ jobs:
   ios:
     name: iOS IPA (unsigned)
     needs: test
+    # Pushes to main build the IPA in sideloadly.yml (published on the «sakina-ipa» release).
+    if: github.event_name != 'push' || startsWith(github.ref, 'refs/tags/')
     runs-on: macos-latest
     steps:
       - uses: actions/checkout@v4
