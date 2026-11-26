@@ -10,7 +10,7 @@ import 'prayer.dart';
 
 /// Pushes the data shown by the home-screen / lock-screen widgets (design «الودجت»).
 class WidgetsSync {
-  static const appGroup = 'group.app.sakina';
+  static const appGroup = 'group.app.alhasan.sakina';
   static const iosKind = 'SakinaWidgets';
   static const androidProviders = ['NextPrayerWidget', 'WirdWidget', 'AyahWidget', 'PrayerDayWidget', 'PrayerTimelineWidget', 'ContinueWidget'];
   static const iosKinds = ['SakinaWidgets', 'SakinaWird', 'SakinaAyah', 'SakinaPrayerDay', 'SakinaTimeline', 'SakinaContinue', 'SakinaLock'];

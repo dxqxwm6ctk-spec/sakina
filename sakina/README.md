@@ -56,7 +56,7 @@ lib/
 - **Android**: ست ودجت جاهزة (`android/app/src/main/kotlin/.../SakinaWidgets.kt`): مواقيت اليوم (عريضة، مع عد تنازلي وتاريخ هجري، فاتح/داكن حسب الجهاز)، الصلاة القادمة، تابع القراءة، ورد اليوم، آية اليوم، الصلاة والورد.
 - **iOS**: نفس الودجت إضافة إلى ودجت شاشة القفل (iOS 16+): الصلاة القادمة مع العد، حلقة الورد، وسطر مختصر.
 - التطبيق يكتب مواقيت ثلاثة أيام، فتنتقل الودجت للصلاة التالية وحدها دون فتح التطبيق. معاينة الودجت وطريقة الإضافة في: المزيد ← أدوات الشاشة الرئيسية.
-- **iOS**: امتداد الودجت `SakinaWidgetsExtension` مضاف لمشروع Xcode (`ios/SakinaWidgets/`) مع App Group `group.app.sakina`؛ لا يحتاج خطوات يدوية.
+- **iOS**: امتداد الودجت `SakinaWidgetsExtension` مضاف لمشروع Xcode (`ios/SakinaWidgets/`) مع App Group `group.app.alhasan.sakina`؛ لا يحتاج خطوات يدوية.
 
 ## البناء عبر GitHub Actions
 
@@ -83,7 +83,7 @@ base64 -w0 sakina.jks   # على macOS: base64 -i sakina.jks
 **مرة واحدة فقط:**
 
 1. حساب Apple Developer مدفوع.
-2. في [App Store Connect](https://appstoreconnect.apple.com): التطبيقات ← «+» ← تطبيق جديد، بمعرّف الحزمة `app.sakina.sakina` (يظهر في القائمة بعد أول تشغيل للـ workflow إن لم يكن مسجلاً؛ إن كان محجوزاً لغيرك اختر معرّفاً آخر وضعه في المتغير `IOS_BUNDLE_ID`).
+2. في [App Store Connect](https://appstoreconnect.apple.com): التطبيقات ← «+» ← تطبيق جديد، بمعرّف الحزمة `app.alhasan.sakina` (يظهر في القائمة بعد أول تشغيل للـ workflow إن لم يكن مسجلاً؛ إن كان محجوزاً لغيرك اختر معرّفاً آخر وضعه في المتغير `IOS_BUNDLE_ID`).
 3. مفتاح API: App Store Connect ← Users and Access ← Integrations ← App Store Connect API ← «+» بصلاحية **Admin**، ونزّل ملف `AuthKey_XXXX.p8` (يُنزَّل مرة واحدة فقط).
 4. في GitHub ← Settings ← Secrets and variables ← Actions أضف:
    - `APPLE_TEAM_ID`: معرّف الفريق (developer.apple.com ← Membership).
@@ -94,7 +94,7 @@ base64 -w0 sakina.jks   # على macOS: base64 -i sakina.jks
 
 الشهادة وملفات التعريف ومعرّفات التطبيق والودجت تُنشأ تلقائياً عبر المفتاح (Xcode automatic signing). بعد الرفع تظهر النسخة في TestFlight خلال ١٠–٣٠ دقيقة؛ أضف المختبرين من تبويب TestFlight، وللنشر في المتجر اختر النسخة في صفحة الإصدار وأرسلها للمراجعة.
 
-إن فشل التوقيع بسبب App Group: سجّل `group.app.sakina` يدوياً من developer.apple.com ← Identifiers ← App Groups ثم أعد التشغيل.
+إن فشل التوقيع بسبب App Group: سجّل `group.app.alhasan.sakina` يدوياً من developer.apple.com ← Identifiers ← App Groups ثم أعد التشغيل.
 
 ## ملاحظات
 

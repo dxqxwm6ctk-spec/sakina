@@ -23,7 +23,7 @@ def token() -> str:
 
 
 def main() -> int:
-    bundle_id = os.environ.get("BUNDLE_ID") or "app.sakina.sakina"
+    bundle_id = os.environ.get("BUNDLE_ID") or "app.alhasan.sakina"
     app_name = os.environ.get("APP_NAME", bundle_id)
     h = {"Authorization": f"Bearer {token()}", "Content-Type": "application/json"}
 

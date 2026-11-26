@@ -3,7 +3,7 @@
 Steps: wait until Apple finishes processing the build -> find or create the App Store version
 (BUILD_NAME) -> attach the build -> set the release type and "What's New" -> submit for review.
 
-Env: ASC_KEY_ID, ASC_ISSUER_ID, ASC_KEY_P8, BUNDLE_ID (default app.sakina.sakina),
+Env: ASC_KEY_ID, ASC_ISSUER_ID, ASC_KEY_P8, BUNDLE_ID (default app.alhasan.sakina),
      BUILD_NAME, BUILD_NUMBER, RELEASE ("manual" | "after_approval"), WHATS_NEW (optional),
      SUBMIT ("true" | "false": false stops after attaching the build).
 """
@@ -39,7 +39,7 @@ def call(method: str, path: str, ok_missing: bool = False, **kw):
 
 
 def main() -> int:
-    bundle_id = os.environ.get("BUNDLE_ID") or "app.sakina.sakina"
+    bundle_id = os.environ.get("BUNDLE_ID") or "app.alhasan.sakina"
     version, number = os.environ["BUILD_NAME"], os.environ["BUILD_NUMBER"]
     release = "MANUAL" if os.environ.get("RELEASE", "manual") == "manual" else "AFTER_APPROVAL"
     whats_new = (os.environ.get("WHATS_NEW") or "").strip()

@@ -2,8 +2,8 @@ import SwiftUI
 import WidgetKit
 
 // Data is written by lib/services/widgets_sync.dart through the home_widget package
-// into the shared App Group "group.app.sakina".
-private let store = UserDefaults(suiteName: "group.app.sakina")
+// into the shared App Group "group.app.alhasan.sakina".
+private let store = UserDefaults(suiteName: "group.app.alhasan.sakina")
 
 private let paper = Color(red: 0.965, green: 0.949, blue: 0.918)
 private let ink = Color(red: 0.118, green: 0.141, blue: 0.125)

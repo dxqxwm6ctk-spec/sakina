@@ -10,7 +10,7 @@ name: iOS · TestFlight
 #   ASC_ISSUER_ID   Issuer ID shown above the keys list
 #   ASC_KEY_P8      Contents of the AuthKey_XXXX.p8 file
 # Optional repository variable:
-#   IOS_BUNDLE_ID   Another bundle ID than app.sakina.sakina
+#   IOS_BUNDLE_ID   Another bundle ID than app.alhasan.sakina
 
 on:
   workflow_dispatch:

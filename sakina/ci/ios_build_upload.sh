@@ -5,7 +5,7 @@
 #
 # Run from the Flutter project folder (sakina/).
 # Env: TEAM_ID, ASC_KEY_ID, ASC_ISSUER_ID, ASC_KEY_P8 (contents of the .p8)
-#      BUNDLE_ID   optional, replaces app.sakina.sakina (App Group follows: group.<bundle id>)
+#      BUNDLE_ID   optional, replaces app.alhasan.sakina (App Group follows: group.<bundle id>)
 #      BUILD_NAME  optional, version shown in the store (default: pubspec version)
 # Writes BUILD_NAME and BUILD_NUMBER to $GITHUB_ENV for later steps.
 set -euo pipefail
@@ -15,12 +15,12 @@ for v in TEAM_ID ASC_KEY_ID ASC_ISSUER_ID ASC_KEY_P8; do
 done
 
 # --- bundle ID -------------------------------------------------------------------------
-if [ -n "${BUNDLE_ID:-}" ] && [ "$BUNDLE_ID" != "app.sakina.sakina" ]; then
+if [ -n "${BUNDLE_ID:-}" ] && [ "$BUNDLE_ID" != "app.alhasan.sakina" ]; then
   echo "Using bundle ID $BUNDLE_ID"
-  sed -i '' "s/app\.sakina\.sakina/${BUNDLE_ID}/g" ios/Runner.xcodeproj/project.pbxproj
+  sed -i '' "s/app\.alhasan\.sakina/${BUNDLE_ID}/g" ios/Runner.xcodeproj/project.pbxproj
   for f in ios/Runner/Runner.entitlements ios/SakinaWidgets/SakinaWidgets.entitlements \
            ios/SakinaWidgets/SakinaWidgets.swift lib/services/widgets_sync.dart; do
-    sed -i '' "s/group\.app\.sakina/group.${BUNDLE_ID}/g" "$f"
+    sed -i '' "s/group\.app\.alhasan\.sakina/group.${BUNDLE_ID}/g" "$f"
   done
 fi
 
