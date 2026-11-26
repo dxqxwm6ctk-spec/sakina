@@ -1,0 +1,220 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="description" content="سَكِينة: مصحفٌ هادئ للقراءة والاستماع والحفظ. الدعم وسياسة الخصوصية.">
+<title>سَكِينة · الدعم والخصوصية</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Amiri:wght@400;700&family=IBM+Plex+Sans+Arabic:wght@400;500;600&display=swap">
+<style>
+/* Layout: one calm reading column; a dark ink masthead with a gold star, then paper sections (support, FAQ, privacy). */
+:root {
+  --paper: #F6F1E6;
+  --card: #FFFDF8;
+  --ink: #1C2620;
+  --muted: #5E5A4E;
+  --line: #E2D8C3;
+  --gold: #8F6834;
+  --head-bg: #0F1D18;
+  --head-ink: #F4EDE0;
+  --head-muted: #BDB4A0;
+  --head-gold: #D9B26F;
+  --display: 'Amiri', 'Times New Roman', serif;
+  --body: 'IBM Plex Sans Arabic', 'Segoe UI', Tahoma, sans-serif;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --paper: #0E1311; --card: #161C19; --ink: #EDE6D8; --muted: #A9A193; --line: #2A322E; --gold: #D9B26F;
+    --head-bg: #08100D; --head-ink: #F4EDE0; --head-muted: #A9A193; --head-gold: #D9B26F; color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --paper: #0E1311; --card: #161C19; --ink: #EDE6D8; --muted: #A9A193; --line: #2A322E; --gold: #D9B26F;
+  --head-bg: #08100D; --head-ink: #F4EDE0; --head-muted: #A9A193; --head-gold: #D9B26F; color-scheme: dark;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; }
+:root { padding-top: env(safe-area-inset-top, 0px); padding-bottom: env(safe-area-inset-bottom, 0px); }
+body { background: var(--paper); color: var(--ink); font-family: var(--body); font-size: 16px; line-height: 1.85; direction: rtl; }
+.wrap { max-width: 760px; margin: 0 auto; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
+
+.mast { background: var(--head-bg); color: var(--head-ink); position: relative; overflow: hidden;
+  margin-top: calc(-1 * env(safe-area-inset-top, 0px)); padding-top: calc(env(safe-area-inset-top, 0px) + 56px); padding-bottom: 48px; }
+.mast svg.star { position: absolute; top: -140px; left: -150px; width: 420px; height: 420px; opacity: .35; pointer-events: none; }
+.brand { display: flex; align-items: center; gap: 14px; position: relative; }
+.brand .mark { width: 54px; height: 54px; border-radius: 13px; background: #B38A4F; display: grid; place-items: center; flex: none; }
+.brand .name { font-family: var(--display); font-weight: 700; font-size: 34px; line-height: 1.1; color: var(--head-gold); }
+.brand .tag { font-size: 14px; color: var(--head-muted); }
+.mast h1 { font-family: var(--display); font-weight: 700; font-size: clamp(34px, 7vw, 52px); line-height: 1.3; margin: 28px 0 8px; text-wrap: balance; position: relative; }
+.mast p { margin: 0; color: var(--head-muted); max-width: 56ch; position: relative; }
+.jump { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 24px; position: relative; }
+.jump a { color: var(--head-ink); text-decoration: none; border: 1px solid rgba(217,178,111,.5); border-radius: 999px; padding: 6px 16px; font-size: 14px; }
+.jump a:hover, .jump a:focus-visible { background: rgba(217,178,111,.15); outline: none; }
+
+main { padding-block: 40px 64px; display: flex; flex-direction: column; gap: 48px; }
+section { scroll-margin-top: 24px; }
+.eyebrow { display: flex; align-items: center; gap: 12px; color: var(--gold); font-size: 13px; font-weight: 600; letter-spacing: .3px; }
+.eyebrow::after { content: ""; height: 1px; flex: 1; background: var(--line); }
+h2 { font-family: var(--display); font-weight: 700; font-size: 32px; line-height: 1.35; margin: 10px 0 12px; text-wrap: balance; }
+h3 { font-size: 17px; font-weight: 600; margin: 0 0 4px; }
+p { margin: 0 0 12px; }
+.muted { color: var(--muted); }
+
+.contact { background: var(--card); border: 1px solid var(--line); border-radius: 18px; padding: 22px; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 14px; }
+.contact .email { font-family: var(--body); font-weight: 600; font-size: 19px; direction: ltr; unicode-bidi: isolate; user-select: all; overflow-wrap: anywhere; }
+.contact .lbl { font-size: 13px; color: var(--muted); }
+button.copy { font: inherit; font-size: 14px; font-weight: 600; color: var(--paper); background: var(--ink); border: 0; border-radius: 999px; padding: 10px 20px; min-height: 44px; cursor: pointer; }
+button.copy:focus-visible { outline: 3px solid var(--gold); outline-offset: 2px; }
+
+.faq { display: flex; flex-direction: column; border-top: 1px solid var(--line); }
+details { border-bottom: 1px solid var(--line); padding: 14px 0; }
+summary { cursor: pointer; font-weight: 600; list-style: none; display: flex; justify-content: space-between; gap: 12px; }
+summary::-webkit-details-marker { display: none; }
+summary::after { content: "+"; color: var(--gold); font-size: 20px; line-height: 1.4; flex: none; }
+details[open] summary::after { content: "−"; }
+summary:focus-visible { outline: 2px solid var(--gold); outline-offset: 4px; border-radius: 4px; }
+details p { margin: 8px 0 0; color: var(--muted); }
+
+.policy { display: flex; flex-direction: column; gap: 22px; }
+.policy ul { margin: 6px 0 0; padding-inline-start: 22px; color: var(--muted); }
+.policy li { margin-bottom: 4px; }
+.date { font-size: 14px; color: var(--muted); }
+footer { border-top: 1px solid var(--line); padding-block: 24px 40px; font-size: 14px; color: var(--muted); }
+.ayah { font-family: var(--display); font-size: 22px; color: var(--ink); }
+@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
+html { scroll-behavior: smooth; }
+</style>
+</head>
+<body>
+<header class="mast">
+  <svg class="star" viewBox="0 0 1000 1000" aria-hidden="true">
+    <polygon points="500,980 359.4,839.4 160.6,839.4 160.6,640.6 20,500 160.6,359.4 160.6,160.6 359.4,160.6 500,20 640.6,160.6 839.4,160.6 839.4,359.4 980,500 839.4,640.6 839.4,839.4 640.6,839.4" fill="none" stroke="#D9B26F" stroke-width="2"></polygon>
+    <polygon points="500,830 403.3,733.3 266.7,733.3 266.7,596.7 170,500 266.7,403.3 266.7,266.7 403.3,266.7 500,170 596.7,266.7 733.3,266.7 733.3,403.3 830,500 733.3,596.7 733.3,733.3 596.7,733.3" fill="none" stroke="#D9B26F" stroke-width="1.4"></polygon>
+  </svg>
+  <div class="wrap">
+    <div class="brand">
+      <div class="mark" aria-hidden="true">
+        <svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="#0C0B0A" stroke-width="1.8" stroke-linejoin="round"><path d="M3.5 6.2c0-.9.8-1.6 1.7-1.5l5.8.8v13.8l-6.6-.9a1 1 0 0 1-.9-1z"/><path d="M20.5 6.2c0-.9-.8-1.6-1.7-1.5l-5.8.8v13.8l6.6-.9a1 1 0 0 0 .9-1z"/></svg>
+      </div>
+      <div>
+        <div class="name">سَكِينة</div>
+        <div class="tag">مصحفٌ هادئ للقراءة والاستماع والحفظ</div>
+      </div>
+    </div>
+    <h1>الدعم وسياسة الخصوصية</h1>
+    <p>كل ما تحتاجه لاستخدام التطبيق، وكيف نتعامل مع بياناتك. باختصار: بياناتك تبقى على جهازك.</p>
+    <nav class="jump" aria-label="أقسام الصفحة">
+      <a href="#support">التواصل</a>
+      <a href="#faq">أسئلة شائعة</a>
+      <a href="#privacy">سياسة الخصوصية</a>
+    </nav>
+  </div>
+</header>
+
+<main class="wrap">
+  <section id="support" aria-labelledby="h-support">
+    <div class="eyebrow">الدعم</div>
+    <h2 id="h-support">نسعد بسماعك</h2>
+    <p class="muted">لأي سؤال أو اقتراح أو ملاحظة على نص المصحف أو التطبيق، راسلنا على البريد التالي، ونرد عادةً خلال أيام قليلة.</p>
+    <div class="contact">
+      <div>
+        <div class="lbl">البريد الإلكتروني</div>
+        <div class="email" id="email">alhasanfarg3@gmail.com</div>
+      </div>
+      <button class="copy" id="copyBtn" type="button">نسخ البريد</button>
+    </div>
+    <p class="muted" style="margin-top:12px">عند الإبلاغ عن مشكلة، اذكر طراز جهازك وإصدار النظام، والصفحة أو السورة التي ظهرت فيها المشكلة.</p>
+  </section>
+
+  <section id="faq" aria-labelledby="h-faq">
+    <div class="eyebrow">أسئلة شائعة</div>
+    <h2 id="h-faq">إجابات سريعة</h2>
+    <div class="faq">
+      <details><summary>كيف أضع علامة التوقف؟</summary><p>اضغط مطوّلاً على الآية في المصحف، ثم اختر «علامة التوقف هنا». تظهر علامة خضراء على الآية، وتجدها في شاشة «اليوم» تحت «تابع من علامة التوقف»، وفي «محفوظاتي». اضغط عليها مرة أخرى لإزالتها.</p></details>
+      <details><summary>هل يعمل التطبيق دون اتصال؟</summary><p>نعم، نص المصحف والأذكار مضمّنة في التطبيق. أما التلاوات والتفاسير فتحتاج اتصالاً أول مرة، ويمكنك تحميلها من «المزيد» ثم «التحميلات» لتعمل دون اتصال.</p></details>
+      <details><summary>لماذا لا يصلني تنبيه الأذان؟</summary><p>فعّل «تنبيهات مواقيت الصلوات» من الإعدادات، واسمح للتطبيق بالإشعارات من إعدادات الجهاز. تُحسب المواقيت حسب موقعك، فاسمح بالوصول إلى الموقع أو اختر مدينتك من شاشة أوقات الصلاة.</p></details>
+      <details><summary>التاريخ الهجري يختلف عن بلدي</summary><p>من الإعدادات، «التعديل اليدوي للتاريخ الهجري»، قدّم التاريخ أو أخّره حتى يومين.</p></details>
+      <details><summary>كيف أضيف أدوات الشاشة الرئيسية؟</summary><p>اضغط مطوّلاً على مكان فارغ في الشاشة الرئيسية، ثم «تعديل» و«إضافة أداة»، وابحث عن «سَكِينة». تجد معاينة الأدوات وطريقة الإضافة أيضاً في التطبيق: «المزيد» ثم «أدوات الشاشة الرئيسية».</p></details>
+      <details><summary>كيف أغيّر القارئ أو أحمّل تلاوته؟</summary><p>من «المزيد» ثم «الاستماع والتلاوة»، أو من الإعدادات «القارئ الافتراضي». عند تشغيل تلاوة أول مرة يسألك التطبيق إن كنت تريد تحميل ما تسمعه، ويمكنك تغيير ذلك لاحقاً من الإعدادات.</p></details>
+    </div>
+  </section>
+
+  <section id="privacy" aria-labelledby="h-privacy">
+    <div class="eyebrow">سياسة الخصوصية</div>
+    <h2 id="h-privacy">بياناتك تبقى لك</h2>
+    <p class="date">آخر تحديث: ٢٦ نوفمبر ٢٠٢٦</p>
+    <div class="policy">
+      <div>
+        <h3>الخلاصة</h3>
+        <p class="muted">لا يطلب سَكِينة إنشاء حساب، ولا يعرض إعلانات، ولا يستخدم أدوات تتبّع أو تحليلات، ولا نبيع أي بيانات أو نشاركها لأغراض إعلانية.</p>
+      </div>
+      <div>
+        <h3>ما يُحفظ على جهازك فقط</h3>
+        <p class="muted">علامة التوقف، والعلامات، والآيات المفضّلة، والملاحظات، وتقدّم الختمة والحفظ، والإعدادات، والتلاوات والتفاسير المحمّلة. كل ذلك يُخزَّن داخل التطبيق على جهازك، ولا يصلنا منه شيء، ويُحذف بحذف التطبيق.</p>
+      </div>
+      <div>
+        <h3>الموقع</h3>
+        <p class="muted">إن سمحت بالوصول إلى موقعك، يُستخدم على الجهاز لحساب مواقيت الصلاة واتجاه القبلة، ولمعرفة اسم مدينتك عبر خدمة النظام في جهازك. لا نرسل موقعك إلى أي خادم لنا ولا نحتفظ به، ويمكنك بدلاً من ذلك اختيار مدينتك يدوياً.</p>
+      </div>
+      <div>
+        <h3>الميكروفون والتعرّف على الكلام</h3>
+        <p class="muted">يُستخدمان فقط في ميزة التسميع عندما تبدأها بنفسك، لمقارنة تلاوتك بنص الآيات. تتم المعالجة عبر خدمة التعرّف على الكلام في نظام جهازك وفق سياسة الشركة المصنّعة، ولا نسجّل صوتك ولا نحتفظ به.</p>
+      </div>
+      <div>
+        <h3>الإشعارات</h3>
+        <p class="muted">تنبيهات الأذان والورد والكهف والأذكار تُجدول محلياً على جهازك. وعلى iPhone وiPad نرسل أحياناً إشعارات عامة، كالمناسبات والتحديثات، عبر خدمة Firebase Cloud Messaging من Google، التي تُنشئ معرّفاً تقنياً لجهازك لتوصيل الإشعار فقط. لا نربط هذا المعرّف بهويتك، ويمكنك إيقاف هذه الإشعارات من إعدادات التطبيق أو الجهاز.</p>
+      </div>
+      <div>
+        <h3>المحتوى من الإنترنت</h3>
+        <p class="muted">عند تشغيل تلاوة أو فتح تفسير أو تسجيل ذكر لم يُحمَّل بعد، يطلبه التطبيق مباشرة من مزوّديه، ومنهم:</p>
+        <ul>
+          <li>Quran.com (التفاسير، وتلاوات وقوائم القرّاء)</li>
+          <li>mp3quran.net (تلاوات القرّاء والروايات)</li>
+          <li>hisnmuslim.com (تسجيلات الأذكار)</li>
+        </ul>
+        <p class="muted" style="margin-top:8px">تتلقى هذه الخدمات ما يصلها عادةً مع أي طلب على الإنترنت، كعنوان IP، وفق سياساتها الخاصة. لا نرسل إليها أي معلومات شخصية عنك.</p>
+      </div>
+      <div>
+        <h3>الأطفال</h3>
+        <p class="muted">التطبيق مناسب لجميع الأعمار، ولا نجمع عن قصد أي معلومات شخصية من أي مستخدم، بما في ذلك الأطفال.</p>
+      </div>
+      <div>
+        <h3>التغييرات على هذه السياسة</h3>
+        <p class="muted">إن غيّرنا هذه السياسة، ننشر النسخة الجديدة على هذه الصفحة ونحدّث تاريخها أعلاه.</p>
+      </div>
+      <div>
+        <h3>التواصل</h3>
+        <p class="muted">لأي سؤال عن الخصوصية: <span dir="ltr" style="user-select:all">alhasanfarg3@gmail.com</span></p>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer class="wrap">
+  <p class="ayah">«أَلَا بِذِكْرِ ٱللَّهِ تَطْمَئِنُّ ٱلْقُلُوبُ»</p>
+  <p>© ٢٠٢٦ سَكِينة</p>
+</footer>
+
+<script>
+(function () {
+  var btn = document.getElementById('copyBtn');
+  var email = document.getElementById('email');
+  btn.addEventListener('click', function () {
+    var text = email.textContent.trim();
+    function selectIt() {
+      var r = document.createRange(); r.selectNodeContents(email);
+      var s = window.getSelection(); s.removeAllRanges(); s.addRange(r);
+      btn.textContent = 'حدِّد ثم انسخ';
+    }
+    try {
+      navigator.clipboard.writeText(text).then(function () {
+        btn.textContent = 'نُسخ البريد';
+        setTimeout(function () { btn.textContent = 'نسخ البريد'; }, 2000);
+      }, selectIt);
+    } catch (e) { selectIt(); }
+  });
+})();
+</script>
+</body>
+</html>
