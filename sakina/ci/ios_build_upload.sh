@@ -14,6 +14,15 @@ for v in TEAM_ID ASC_KEY_ID ASC_ISSUER_ID ASC_KEY_P8; do
   [ -n "${!v:-}" ] || { echo "::error::Missing secret for $v (see the header of the workflow file)"; exit 1; }
 done
 
+# Pasted secrets often carry a stray space or line break.
+TEAM_ID=$(printf '%s' "$TEAM_ID" | tr -d '[:space:]')
+ASC_KEY_ID=$(printf '%s' "$ASC_KEY_ID" | tr -d '[:space:]')
+ASC_ISSUER_ID=$(printf '%s' "$ASC_ISSUER_ID" | tr -d '[:space:]')
+[[ "$TEAM_ID" =~ ^[A-Z0-9]{10}$ ]] || {
+  echo "::error::APPLE_TEAM_ID must be the 10-character Team ID (developer.apple.com → Membership), got ${#TEAM_ID} characters"; exit 1; }
+[[ "$ASC_KEY_ID" =~ ^[A-Z0-9]{10}$ ]] || {
+  echo "::error::ASC_KEY_ID must be the 10-character Key ID, got ${#ASC_KEY_ID} characters"; exit 1; }
+
 # --- bundle ID -------------------------------------------------------------------------
 if [ -n "${BUNDLE_ID:-}" ] && [ "$BUNDLE_ID" != "app.alhasan.sakina" ]; then
   echo "Using bundle ID $BUNDLE_ID"
@@ -36,7 +45,8 @@ echo "Version $NAME ($NUMBER)"
 
 # --- Flutter: compile Dart, write version, pod install (signing happens in xcodebuild) ----
 flutter pub get
-flutter build ios --release --config-only --build-name="$NAME" --build-number="$NUMBER"
+# --no-codesign: Flutter must not look for local certificates; xcodebuild signs below.
+flutter build ios --release --config-only --no-codesign --build-name="$NAME" --build-number="$NUMBER"
 
 # --- archive, sign, upload -----------------------------------------------------------------
 KEY_DIR="$RUNNER_TEMP/asc-keys"
