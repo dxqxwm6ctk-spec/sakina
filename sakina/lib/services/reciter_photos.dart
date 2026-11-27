@@ -21,6 +21,15 @@ class ReciterPhotos {
     'أبو بكر الشاطري': '3/abu-bakr-al-shatri-pofile.jpeg',
     'هاني الرفاعي': '4/hani-ar-rifai-profile.jpeg',
     'عبد الرحمن السديس': '2/abdul-rahman-al-sudais-profile.jpeg',
+    // English names (app in English)
+    'Mahmoud Khalil Al-Husary': '5/mahmoud-khalil-al-hussary-profile.png',
+    'Abdul Basit Abdul Samad': '1/abdelbasset-profile.jpeg',
+    'Saud Al-Shuraim': '8/saoud-shuraim-profile.jpeg',
+    'Mishary Rashid Alafasy': '6/mishary-rashid-alafasy-profile.jpeg',
+    'Muhammad Siddiq Al-Minshawi': '7/mohamed-siddiq-el-minshawi-profile.jpeg',
+    'Abu Bakr Al-Shatri': '3/abu-bakr-al-shatri-pofile.jpeg',
+    'Hani Ar-Rifai': '4/hani-ar-rifai-profile.jpeg',
+    'Abdul Rahman Al-Sudais': '2/abdul-rahman-al-sudais-profile.jpeg',
   };
 
   /// Letters only, with spelling variants folded («عبدالرحمن» = «عبد الرحمن», ى = ي, …).
@@ -28,7 +37,8 @@ class ReciterPhotos {
       .replaceAll(RegExp('[ً-ْٰ\\s]'), '')
       .replaceAll(RegExp('[أإآ]'), 'ا')
       .replaceAll('ى', 'ي')
-      .replaceAll('ة', 'ه');
+      .replaceAll('ة', 'ه')
+      .toLowerCase();
 
   static final Map<String, String> _index = {for (final e in _byName.entries) _norm(e.key): e.value};
 

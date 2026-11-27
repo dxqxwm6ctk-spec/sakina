@@ -712,4 +712,8 @@ const enStrings = <String, String>{
   'اللغات': 'Languages',
   'لغات أخرى قريباً': 'More languages coming soon',
   'اللغة': 'Language',
+  'الكل ›': 'All ›',
+  'مرتّل': 'Murattal',
+  'مجوّد': 'Mujawwad',
+  'معلّم': 'Muallim',
 };

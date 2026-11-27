@@ -1,6 +1,7 @@
 import 'dart:io';
 
 import 'package:material_ui/material_ui.dart';
+import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 
 import '../data/quran.dart';
@@ -160,17 +161,32 @@ class ListenScreen extends StatelessWidget {
             ),
             if (audio.error != null) Padding(padding: const EdgeInsets.only(top: 12), child: Text(audio.error!, textAlign: TextAlign.center, style: sans(12, color: t.errInk))),
             const SizedBox(height: 20),
+            // Reciters: photos in a row (the current one first, ringed in gold); «الكل» opens the full list.
+            Row(children: [
+              Expanded(child: Text(tr('القرّاء'), style: sans(16, w: FontWeight.w700, color: t.ink))),
+              GestureDetector(
+                onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const RecitersScreen())),
+                child: Text(tr('الكل ›'), style: sans(14, w: FontWeight.w600, color: t.gold)),
+              ),
+            ]),
+            const SizedBox(height: 12),
             SizedBox(
-              height: 36,
-              child: ListView(scrollDirection: Axis.horizontal, children: [
-                for (final rc in audio.reciters.take(12)) ...[
-                  SkChip(_short(rc), selected: rc.id == r.id, height: 36, onTap: () {
-                    app.setReciter(rc.id, rc.name);
-                    if (audio.surah != null) audio.playSurah(audio.surah!, fromAyah: audio.currentAyah == 0 ? 1 : audio.currentAyah);
-                  }),
-                  const SizedBox(width: 8),
+              height: 118,
+              child: ListView(
+                scrollDirection: Axis.horizontal,
+                children: [
+                  for (final rc in [r, ...audio.reciters.where((x) => x.id != r.id).take(15)])
+                    _ReciterAvatar(
+                      reciter: rc,
+                      selected: rc.id == r.id,
+                      onTap: () {
+                        HapticFeedback.selectionClick();
+                        app.setReciter(rc.id, rc.name);
+                        if (audio.surah != null) audio.playSurah(audio.surah!, fromAyah: audio.currentAyah == 0 ? 1 : audio.currentAyah);
+                      },
+                    ),
                 ],
-              ]),
+              ),
             ),
             const SizedBox(height: 30),
           ]),
@@ -178,11 +194,73 @@ class ListenScreen extends StatelessWidget {
       ]),
     );
   }
+}
 
-  static String _short(Reciter r) {
-    final parts = r.name.split(' ');
-    final base = parts.length >= 3 && parts[0] == tr('عبد') ? '${parts[0]} ${parts[1]}' : parts.length > 1 ? parts.last : r.name;
-    return r.style == tr('مرتّل') ? base : '$base · ${r.style}';
+/// A reciter in the picker row: round photo (or initials), name under it,
+/// a gold ring and check when selected.
+class _ReciterAvatar extends StatelessWidget {
+  const _ReciterAvatar({required this.reciter, required this.selected, required this.onTap});
+  final Reciter reciter;
+  final bool selected;
+  final VoidCallback onTap;
+  @override
+  Widget build(BuildContext context) {
+    final t = context.sk;
+    final url = ReciterPhotos.urlFor(reciter);
+    final words = reciter.name.split(' ').where((w) => w.isNotEmpty).toList();
+    final initials = words.isEmpty ? '' : (words.length > 2 && words.first == 'عبد' ? words[2] : words.last).characters.first;
+    final fallback = Container(
+      color: t.gold.withValues(alpha: .18),
+      alignment: Alignment.center,
+      child: Text(initials, style: sans(26, w: FontWeight.w700, color: t.gold)),
+    );
+    return GestureDetector(
+      onTap: onTap,
+      child: SizedBox(
+        width: 84,
+        child: Column(children: [
+          Stack(clipBehavior: Clip.none, children: [
+            AnimatedContainer(
+              duration: const Duration(milliseconds: 180),
+              width: 70,
+              height: 70,
+              padding: const EdgeInsets.all(3),
+              decoration: BoxDecoration(shape: BoxShape.circle, border: Border.all(color: selected ? t.gold : t.line, width: selected ? 2.5 : 1)),
+              child: ClipOval(
+                child: url == null
+                    ? fallback
+                    : FutureBuilder<File>(
+                        future: ReciterPhotos.file(url),
+                        builder: (_, snap) => snap.hasData
+                            ? Image.file(snap.data!, fit: BoxFit.cover, alignment: const Alignment(0, -.4), errorBuilder: (_, _, _) => fallback)
+                            : fallback,
+                      ),
+              ),
+            ),
+            if (selected)
+              PositionedDirectional(
+                end: -2,
+                bottom: -2,
+                child: Container(
+                  width: 24,
+                  height: 24,
+                  decoration: BoxDecoration(color: t.gold, shape: BoxShape.circle, border: Border.all(color: t.bg, width: 2)),
+                  child: Icon(Icons.check_rounded, size: 15, color: t.onAccent),
+                ),
+              ),
+          ]),
+          const SizedBox(height: 8),
+          Text(
+            reciter.name,
+            maxLines: 1,
+            textAlign: TextAlign.center,
+            overflow: TextOverflow.ellipsis,
+            style: sans(12, w: selected ? FontWeight.w700 : FontWeight.w500, color: selected ? t.gold : t.ink, height: 1.3),
+          ),
+          Text(tr(reciter.style), maxLines: 1, textAlign: TextAlign.center, style: sans(11, color: t.muted, height: 1.3)),
+        ]),
+      ),
+    );
   }
 }
 
