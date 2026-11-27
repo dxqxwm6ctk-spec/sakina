@@ -8,6 +8,8 @@
 	</array>
 	<key>NSLocationWhenInUseUsageDescription</key>
 	<string>نستخدم موقعك لحساب أوقات الصلاة واتجاه القبلة على جهازك.</string>
+	<key>NSLocationAlwaysAndWhenInUseUsageDescription</key>
+	<string>نستخدم موقعك لحساب أوقات الصلاة واتجاه القبلة على جهازك فقط، ولا نرسله إلى أي جهة.</string>
 	<key>NSMicrophoneUsageDescription</key>
 	<string>نستخدم الميكروفون في التسميع لنستمع إلى قراءتك من حفظك.</string>
 	<key>NSSpeechRecognitionUsageDescription</key>
