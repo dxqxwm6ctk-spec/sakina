@@ -1,0 +1,37 @@
+import 'dart:async';
+
+import 'package:record/record.dart';
+import 'package:whisper_ggml/whisper_ggml.dart';
+
+/// Microphone → on-device Whisper (mobile).
+class RecitationEngine {
+  final _recorder = AudioRecorder();
+  final _whisper = WhisperController();
+  WhisperLiveSession? _session;
+  StreamSubscription<String>? _sub;
+
+  Future<bool> hasPermission() => _recorder.hasPermission();
+
+  Future<void> open(String modelPath, String prompt, void Function(String) onText) async {
+    final stream = await _recorder.startStream(const RecordConfig(encoder: AudioEncoder.pcm16bits, sampleRate: 16000, numChannels: 1));
+    _session = await _whisper.transcribeLive(
+      modelPath: modelPath,
+      pcm16Stream: stream,
+      lang: 'ar',
+      keepModelLoaded: true,
+      suppressNonSpeechTokens: true,
+      initialPrompt: prompt,
+    );
+    _sub = _session!.partials.listen(onText);
+  }
+
+  Future<void> close() async {
+    await _sub?.cancel();
+    _sub = null;
+    await _recorder.stop();
+    await _session?.stop();
+    _session = null;
+  }
+
+  Future<void> release() => _whisper.releaseModel();
+}

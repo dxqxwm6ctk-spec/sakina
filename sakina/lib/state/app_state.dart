@@ -250,6 +250,15 @@ class AppState extends ChangeNotifier {
     prefs.setDouble('zoomSize', v);
   }
 
+  /// Enlarged Mushaf text (pinch or the font-size slider in page mode).
+  bool pageZoom = false;
+  void setPageZoom(bool on, [double? size]) {
+    if (size != null) setZoomSize(size);
+    if (on == pageZoom && size == null) return;
+    pageZoom = on;
+    notifyListeners();
+  }
+
   void setKeepAwake(bool v) {
     keepAwake = v;
     prefs.setBool('keepAwake', v);

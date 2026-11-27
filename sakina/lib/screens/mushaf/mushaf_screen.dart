@@ -69,6 +69,7 @@ class _MushafScreenState extends State<MushafScreen> {
           _zoomAnchor = _zoomReported = app.page;
           _zoomSize = app.zoomSize;
         });
+        app.setPageZoom(true);
         _pinchStart = _dist;
         _sizeStart = _zoomSize;
       }
@@ -86,6 +87,7 @@ class _MushafScreenState extends State<MushafScreen> {
       if (_zoom && _zoomSize < 24) {
         HapticFeedback.selectionClick();
         setState(() => _zoom = false);
+        app.setPageZoom(false);
         WidgetsBinding.instance.addPostFrameCallback((_) {
           if (_pc.hasClients) _pc.jumpToPage(app.page - 1);
         });
@@ -109,6 +111,20 @@ class _MushafScreenState extends State<MushafScreen> {
   int _edition = Quran.edition;
 
   void _syncFromState() {
+    // The font-size slider (page mode) turns the enlarged text on/off and sets its size.
+    if (app.pageZoom != _zoom || (_zoom && _pts.length < 2 && (app.zoomSize - _zoomSize).abs() > .3)) {
+      final entering = app.pageZoom && !_zoom;
+      setState(() {
+        _zoom = app.pageZoom;
+        _zoomSize = app.zoomSize;
+        if (entering) _zoomAnchor = _zoomReported = app.page;
+      });
+      if (!_zoom) {
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          if (_pc.hasClients) _pc.jumpToPage(app.page - 1);
+        });
+      }
+    }
     if (app.edition != _edition) {
       // The PageView is rebuilt for the other edition: put it on the converted page.
       _edition = app.edition;

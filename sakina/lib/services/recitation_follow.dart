@@ -4,12 +4,11 @@ import 'dart:math' as math;
 
 import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
-import 'package:record/record.dart';
-import 'package:whisper_ggml/whisper_ggml.dart';
 
 import '../data/quran.dart';
 import '../util/arabic.dart';
 import 'files.dart';
+import 'recitation_engine_stub.dart' if (dart.library.ffi) 'recitation_engine_io.dart';
 
 /// State of one expected word while following a recitation.
 enum WordState { pending, read, missed }
@@ -74,10 +73,7 @@ class RecitationFollow extends ChangeNotifier {
   int pos = 0; // next expected word
   int _base = 0; // first word of the current whisper session
 
-  final _recorder = AudioRecorder();
-  final _whisper = WhisperController();
-  WhisperLiveSession? _session;
-  StreamSubscription<String>? _sub;
+  final _engine = RecitationEngine();
 
   FollowWord? get current => pos < words.length ? words[pos] : null;
 
@@ -96,7 +92,7 @@ class RecitationFollow extends ChangeNotifier {
     active = true;
     notifyListeners();
     try {
-      if (!await _recorder.hasPermission()) throw Exception('mic');
+      if (!await _engine.hasPermission()) throw Exception('mic');
       final path = await _modelPath();
       await _open(path);
     } catch (e) {
@@ -107,17 +103,8 @@ class RecitationFollow extends ChangeNotifier {
 
   Future<void> _open(String path) async {
     _base = pos;
-    final stream = await _recorder.startStream(const RecordConfig(encoder: AudioEncoder.pcm16bits, sampleRate: 16000, numChannels: 1));
-    _session = await _whisper.transcribeLive(
-      modelPath: path,
-      pcm16Stream: stream,
-      lang: 'ar',
-      keepModelLoaded: true,
-      suppressNonSpeechTokens: true,
-      // Bias decoding toward the words that should come next.
-      initialPrompt: words.skip(pos).take(30).map((w) => w.text).join(' '),
-    );
-    _sub = _session!.partials.listen((t) => _align(t, path));
+    // Bias decoding toward the words that should come next.
+    await _engine.open(path, words.skip(pos).take(30).map((w) => w.text).join(' '), (t) => _align(t, path));
   }
 
   /// Re-aligns the whole transcript of this session from [_base].
@@ -161,17 +148,11 @@ class RecitationFollow extends ChangeNotifier {
     _restarting = false;
   }
 
-  Future<void> _close() async {
-    await _sub?.cancel();
-    _sub = null;
-    await _recorder.stop();
-    await _session?.stop();
-    _session = null;
-  }
+  Future<void> _close() => _engine.close();
 
   Future<void> stop() async {
     await _close();
-    await _whisper.releaseModel();
+    await _engine.release();
     active = false;
     notifyListeners();
   }

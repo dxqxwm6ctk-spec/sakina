@@ -304,13 +304,30 @@ class _ReadingOptions extends StatelessWidget {
         onChanged: app.setReadingMode,
       ),
       const SizedBox(height: 18),
-      Row(children: [
-        Text(tr('حجم الخط'), style: sans(13, color: t.muted)),
-        const Spacer(),
-        Text(ar(app.fontSize.round()), style: sans(13, color: t.muted)),
-      ]),
-      Slider(min: 18, max: 36, divisions: 18, value: app.fontSize, activeColor: t.gold, onChanged: app.setFontSize),
-      Text(tr('لنص متدفق ومع التفسير؛ صفحات المصحف تتسع للشاشة تلقائياً.'), style: sans(11, color: t.faint)),
+      if (app.readingMode == ReadingMode.pages) ...[
+        // Page mode: the smallest step is the printed page; larger steps reflow the text bigger.
+        Row(children: [
+          Text(tr('حجم الخط'), style: sans(13, color: t.muted)),
+          const Spacer(),
+          Text(app.pageZoom ? ar(app.zoomSize.round()) : tr('صفحة كاملة'), style: sans(13, color: t.muted)),
+        ]),
+        Slider(
+          min: 22,
+          max: 60,
+          divisions: 19,
+          value: app.pageZoom ? app.zoomSize.clamp(22.0, 60.0) : 22,
+          activeColor: t.gold,
+          onChanged: (v) => v <= 22 ? app.setPageZoom(false) : app.setPageZoom(true, v),
+        ),
+        Text(tr('أقصى اليمين صفحة المصحف كاملة؛ كبّر لتصير الآيات نصاً كبيراً بالتمرير. يمكنك أيضاً التكبير بإصبعين.'), style: sans(11, color: t.faint)),
+      ] else ...[
+        Row(children: [
+          Text(tr('حجم الخط'), style: sans(13, color: t.muted)),
+          const Spacer(),
+          Text(ar(app.fontSize.round()), style: sans(13, color: t.muted)),
+        ]),
+        Slider(min: 18, max: 36, divisions: 18, value: app.fontSize, activeColor: t.gold, onChanged: app.setFontSize),
+      ],
       const SizedBox(height: 16),
       Text(tr('لون الصفحة'), style: sans(13, color: t.muted)),
       const SizedBox(height: 10),

@@ -754,4 +754,6 @@ const enStrings = <String, String>{
   'يُحمَّل نموذج التلاوة… {0}٪': 'Downloading the recitation model… {0}%',
   'أحسنت، انتهى المقطع': 'Well done, passage finished',
   '{0} تنبيه': '{0} notes',
+  'صفحة كاملة': 'Full page',
+  'أقصى اليمين صفحة المصحف كاملة؛ كبّر لتصير الآيات نصاً كبيراً بالتمرير. يمكنك أيضاً التكبير بإصبعين.': 'At the start the whole Mushaf page shows; increase it to read larger text by scrolling. You can also pinch with two fingers.',
 };
