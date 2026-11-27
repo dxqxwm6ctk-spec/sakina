@@ -202,6 +202,32 @@ class MoreScreen extends StatelessWidget {
             ),
           ],
         ),
+        // Frosted strip under the top bar so scrolled cards don't clash with the buttons.
+        Positioned(
+          top: 0,
+          left: 0,
+          right: 0,
+          height: MediaQuery.paddingOf(context).top + 72,
+          child: IgnorePointer(
+            child: ClipRect(
+              child: BackdropFilter(
+                filter: ui.ImageFilter.blur(sigmaX: 18, sigmaY: 18),
+                child: DecoratedBox(
+                  decoration: BoxDecoration(
+                    gradient: LinearGradient(
+                      begin: Alignment.topCenter,
+                      end: Alignment.bottomCenter,
+                      colors: [
+                        (t.dark ? Colors.black : const Color(0xFFF2F2F7)).withValues(alpha: .85),
+                        (t.dark ? Colors.black : const Color(0xFFF2F2F7)).withValues(alpha: .55),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
         // Top bar: back to the Mushaf on the right; search and settings on the left.
         Positioned(
           top: MediaQuery.paddingOf(context).top + 8,
@@ -711,7 +737,7 @@ class _WeekChart extends StatelessWidget {
     final avg = values.fold<int>(0, (a, b) => a + b) / 7;
     final prevAvg = previous.fold<int>(0, (a, b) => a + b) / 7;
     final diff = avg - prevAvg;
-    final maxV = [...values, avg.ceil(), 1].reduce((a, b) => a > b ? a : b).toDouble();
+    final maxV = [...values, avg.ceil(), 5].reduce((a, b) => a > b ? a : b).toDouble();
     final now = DateTime.now();
     final from = now.subtract(const Duration(days: 6));
     const months = ['يناير', 'فبراير', 'مارس', 'أبريل', 'مايو', 'يونيو', 'يوليو', 'أغسطس', 'سبتمبر', 'أكتوبر', 'نوفمبر', 'ديسمبر'];
