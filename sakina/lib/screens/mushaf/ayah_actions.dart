@@ -1,4 +1,3 @@
-import 'dart:convert';
 
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
@@ -7,13 +6,12 @@ import 'package:share_plus/share_plus.dart';
 
 import '../../data/quran.dart';
 import '../../services/audio.dart';
-import '../../services/files.dart';
 import '../../services/tafsir.dart';
 import '../../state/app_state.dart';
 import '../../theme/tokens.dart';
 import '../../util/arabic.dart';
 import '../../widgets/common.dart';
-import '../downloads_screen.dart';
+import '../reading_library_screen.dart';
 import '../tafsir_screen.dart';
 import 'ayah_sheet.dart';
 import 'mushaf_overlay.dart';
@@ -43,21 +41,9 @@ Future<void> showAyahActions(BuildContext context, Ayah a, {ValueChanged<Ayah>? 
 );
 
 /// (label, tafsir book id); -1 = English translation (Saheeh International).
-final _sources = <(String, int)>[('English', -1), (tr('التفسير الميسّر'), 16), (tr('ابن كثير'), 14), (tr('السعدي'), 91), (tr('الطبري'), 15)];
+List<(String, int)> get _sources => [for (final id in TafsirService.I.added) (TafsirService.I.bookName(id), id)];
 
 final _bmColors = <(String, int)>[(tr('علامة حمراء'), 0xFFC4525A), (tr('علامة بنفسجية'), 0xFF6E62C9), (tr('علامة زرقاء'), 0xFF3F8FB8), (tr('علامة خضراء'), 0xFF2F8A62)];
-
-final Map<String, String> _english = {};
-
-Future<String> _englishOf(Ayah a) async {
-  final k = '${a.surah}:${a.number}';
-  final hit = _english[k];
-  if (hit != null) return hit;
-  final r = await getOk('https://api.quran.com/api/v4/quran/translations/20?verse_key=$k');
-  final j = jsonDecode(utf8.decode(r.bodyBytes)) as Map<String, dynamic>;
-  final raw = ((j['translations'] as List).first as Map)['text'] as String? ?? '';
-  return _english[k] = TafsirService.stripHtml(raw.replaceAll(RegExp(r'<sup[^>]*>.*?</sup>'), ''));
-}
 
 class _AyahActions extends StatefulWidget {
   const _AyahActions({required this.ayah, this.onAyah});
@@ -69,7 +55,10 @@ class _AyahActions extends StatefulWidget {
 
 class _AyahActionsState extends State<_AyahActions> {
   late Ayah a = widget.ayah;
-  int src = 1;
+  late int src = () {
+    final i = TafsirService.I.added.indexOf(16);
+    return i < 0 ? 0 : i;
+  }();
   late Future<(String, String?)> text = _load();
   String _current = '';
   double _drag = 0;
@@ -77,7 +66,7 @@ class _AyahActionsState extends State<_AyahActions> {
 
   Future<(String, String?)> _load() async {
     final (_, book) = _sources[src];
-    final r = book < 0 ? (await _englishOf(a), null) : await TafsirService.I.ayah(book, a);
+    final r = await TafsirService.I.ayah(book, a);
     _current = r.$1;
     return r;
   }
@@ -481,7 +470,7 @@ class _AyahActionsState extends State<_AyahActions> {
               children: [
                 Center(
                   child: GestureDetector(
-                    onTap: () => nav.push(MaterialPageRoute(builder: (_) => const DownloadsScreen())),
+                    onTap: () => nav.push(MaterialPageRoute(builder: (_) => const ReadingLibraryScreen())),
                     child: Padding(
                       padding: const EdgeInsets.symmetric(horizontal: 8),
                       child: Text(
@@ -528,7 +517,7 @@ class _AyahActionsState extends State<_AyahActions> {
                 final body = snap.hasError
                     ? tr('يحتاج هذا اتصالاً بالإنترنت، أو حمّل التفسير من «إدارة التحميلات» في الإعدادات ليعمل دون اتصال.')
                     : (snap.data!.$1.isEmpty ? tr('لا يوجد نص لهذه الآية في هذا المصدر.') : snap.data!.$1);
-                final english = _sources[src].$2 < 0 && !snap.hasError;
+                final english = !TafsirService.I.isRtl(_sources[src].$2) && !snap.hasError;
                 return ListView(
                   padding: const EdgeInsets.fromLTRB(26, 18, 26, 20),
                   children: [

@@ -6,6 +6,7 @@ import '../data/quran.dart';
 import '../util/arabic.dart';
 import 'files.dart';
 import '../l10n/tr.dart';
+import '../state/app_state.dart';
 
 class TafsirBook {
   const TafsirBook(this.id, this.name);
@@ -21,6 +22,18 @@ final tafsirBooks = [
   TafsirBook(15, tr('الطبري')),
 ];
 
+/// A tafsir or translation from the Quran.com catalogue. Translations use negative ids.
+class LibBook {
+  const LibBook(this.id, this.name, this.author, this.lang);
+  final int id;
+  final String name, author, lang;
+  bool get isTranslation => id < 0;
+  static const _rtl = {'arabic', 'urdu', 'persian', 'farsi', 'pashto', 'kurdish', 'uyghur', 'divehi', 'hebrew', 'sindhi'};
+  bool get rtl => _rtl.contains(lang.toLowerCase());
+  Map<String, dynamic> toJson() => {'i': id, 'n': name, 'a': author, 'l': lang};
+  static LibBook fromJson(Map<String, dynamic> j) => LibBook(j['i'], j['n'], j['a'] ?? '', j['l'] ?? '');
+}
+
 class TafsirService extends ChangeNotifier {
   TafsirService._();
   static final I = TafsirService._();
@@ -31,6 +44,68 @@ class TafsirService extends ChangeNotifier {
   final Map<String, Future<Map<int, String>>> _pending = {};
 
   String _rel(int book, int surah) => 'tafsir/$book/$surah.json';
+
+  // --------------------------------------------------------- library
+
+  List<LibBook> tafsirCatalog = [], translationCatalog = [];
+
+  /// Books shown in the ayah sheet, in order (tafsir ids, translations negative).
+  List<int> get added => [for (final x in prefs.getStringList('libBooks') ?? const ['-20', '16', '14', '91', '15']) ?int.tryParse(x)];
+
+  void setAdded(List<int> ids) {
+    prefs.setStringList('libBooks', [for (final x in ids) '$x']);
+    notifyListeners();
+  }
+
+  void toggleAdded(int id) {
+    final a = added;
+    if (!a.remove(id)) a.add(id);
+    setAdded(a);
+  }
+
+  LibBook? book(int id) {
+    for (final b in [...tafsirCatalog, ...translationCatalog]) {
+      if (b.id == id) return b;
+    }
+    return null;
+  }
+
+  /// Display name: the known Arabic names for the classic tafsirs, otherwise the catalogue's.
+  String bookName(int id) {
+    if (id == -20) return 'Saheeh International';
+    for (final b in tafsirBooks) {
+      if (b.id == id) return tr(b.name);
+    }
+    return book(id)?.name ?? '#$id';
+  }
+
+  bool isRtl(int id) => id > 0 ? (book(id)?.rtl ?? true) : (book(id)?.rtl ?? false);
+
+  /// Loads (cached, then online) the Quran.com tafsir and translation lists.
+  Future<void> loadCatalog() async {
+    List<LibBook> read(String k) => [for (final e in jsonDecode(prefs.getString(k) ?? '[]') as List) LibBook.fromJson(e)];
+    tafsirCatalog = read('catTafsir');
+    translationCatalog = read('catTrans');
+    notifyListeners();
+    Future<List<LibBook>> fetch(String kind, int sign) async {
+      final r = await getOk('$_api/resources/$kind?language=${L10n.en ? 'en' : 'ar'}');
+      return [
+        for (final e in (jsonDecode(utf8.decode(r.bodyBytes))[kind] as List))
+          LibBook(sign * (e['id'] as int), ((e['translated_name'] is Map ? e['translated_name']['name'] : null) ?? e['name'] ?? '').toString(),
+              (e['author_name'] ?? '').toString(), (e['language_name'] ?? '').toString()),
+      ];
+    }
+
+    try {
+      tafsirCatalog = await fetch('tafsirs', 1);
+      prefs.setString('catTafsir', jsonEncode([for (final b in tafsirCatalog) b.toJson()]));
+      translationCatalog = await fetch('translations', -1);
+      prefs.setString('catTrans', jsonEncode([for (final b in translationCatalog) b.toJson()]));
+      notifyListeners();
+    } catch (e) {
+      debugPrint('library catalogue: $e');
+    }
+  }
 
   static String stripHtml(String s) => s
       .replaceAll(RegExp(r'<br\s*/?>'), '\n')
@@ -55,6 +130,16 @@ class TafsirService extends ChangeNotifier {
       return (_mem[book] ??= {})[s] = m;
     }
     final out = <int, String>{};
+    if (book < 0) {
+      // Translation: one text per ayah, in order; footnote markers removed.
+      final r = await getOk('$_api/quran/translations/${-book}?chapter_number=$s');
+      final list = (jsonDecode(utf8.decode(r.bodyBytes)) as Map<String, dynamic>)['translations'] as List;
+      for (final (i, t) in list.indexed) {
+        out[i + 1] = stripHtml((t['text'] as String? ?? '').replaceAll(RegExp(r'<sup[^>]*>.*?</sup>'), ''));
+      }
+      await f?.writeAsString(jsonEncode(out.map((k, v) => MapEntry('$k', v))));
+      return (_mem[book] ??= {})[s] = out;
+    }
     int? page = 1;
     while (page != null) {
       final r = await getOk('$_api/tafsirs/$book/by_chapter/$s?per_page=50&page=$page');

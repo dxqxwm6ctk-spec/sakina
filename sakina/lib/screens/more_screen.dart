@@ -23,6 +23,7 @@ import 'khatma_screen.dart';
 import 'mushaf/mushaf_overlay.dart';
 import 'prayer_month_screen.dart';
 import 'prayer_screen.dart';
+import 'reading_library_screen.dart';
 import 'search_screen.dart';
 import 'settings_screen.dart';
 import 'shell.dart';
@@ -92,6 +93,7 @@ class MoreScreen extends StatelessWidget {
       ),
       _Tool(tr('جدول المواقيت'), Icons.table_rows_rounded, const Color(0xFF6B7889), tr('شهر هجري كامل'), () => push(const PrayerMonthScreen())),
       _Tool(tr('الاستماع'), Icons.headphones_rounded, const Color(0xFF7A69A8), tr('التلاوات والقرّاء'), () => push(const AudioLibraryScreen())),
+      _Tool(tr('المكتبة المقروءة'), Icons.local_library_rounded, const Color(0xFF9A6A3A), tr('التفاسير والترجمات'), () => push(const ReadingLibraryScreen())),
       _Tool(tr('البحث في القرآن'), Icons.manage_search_rounded, const Color(0xFF4C5F8C), tr('بالكلمة أو المعنى'), () => push(const SearchScreen())),
       _Tool(tr('التحميلات'), Icons.download_rounded, const Color(0xFF6F8A4A), tr('للقراءة دون اتصال'), () => push(const DownloadsScreen())),
       _Tool(tr('أدوات الشاشة'), Icons.widgets_rounded, const Color(0xFF9A7A3A), tr('الويدجت على الشاشة الرئيسية'), () => push(const WidgetsScreen())),
