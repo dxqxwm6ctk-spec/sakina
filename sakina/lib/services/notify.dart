@@ -1,12 +1,16 @@
+import 'dart:convert';
+
 import 'package:flutter/foundation.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:flutter_timezone/flutter_timezone.dart';
 import 'package:timezone/data/latest_all.dart' as tzdata;
 import 'package:timezone/timezone.dart' as tz;
 
+import '../data/azkar.dart';
 import '../data/daily.dart';
 import '../data/quran.dart';
 import '../state/app_state.dart';
+import '../util/arabic.dart';
 import 'prayer.dart';
 
 /// Adhan alerts and the daily wird reminder, scheduled locally.
@@ -127,9 +131,69 @@ class Notify {
         final slots = prayer.slotsOn(day, sunrise: false);
         final morning = slots.firstWhere((x) => x.key == 'fajr').time.add(const Duration(minutes: 30));
         final evening = slots.firstWhere((x) => x.key == 'asr').time.add(const Duration(minutes: 30));
-        if (morning.isAfter(now)) await at(300 + d, morning, 'حان الآن موعد أذكار الصباح');
-        if (evening.isAfter(now)) await at(310 + d, evening, 'حان الآن موعد أذكار المساء');
+        final mLeft = d == 0 ? _adhkarLeft('morning') : null;
+        final eLeft = d == 0 ? _adhkarLeft('evening') : null;
+        if (morning.isAfter(now) && mLeft != 0) await at(300 + d, morning, _adhkarText('الصباح', mLeft));
+        if (evening.isAfter(now) && eLeft != 0) await at(310 + d, evening, _adhkarText('المساء', eLeft));
       }
+    }
+    if (app.smartReminders) await _smart(app, prayer, at);
+  }
+
+  // ------------------------------------------------------------ smart reminders
+
+  /// How many adhkar of today's [cat] are left: null if not started, 0 if done.
+  static int? _adhkarLeft(String cat) {
+    try {
+      final all = jsonDecode(prefs.getString('azkarProgress') ?? '{}') as Map<String, dynamic>;
+      final s = (all[dayKey(DateTime.now())] as Map?)?[cat] as Map?;
+      if (s == null) return null;
+      if (s['done'] != null) return 0;
+      final i = s['i'] as int? ?? 0;
+      if (i == 0 && (s['c'] as int? ?? 0) == 0) return null;
+      return Azkar.byId(cat).items.length - i;
+    } catch (_) {
+      return null;
+    }
+  }
+
+  static String _adhkarText(String when, int? left) {
+    if (left == null) return 'حان الآن موعد أذكار $when';
+    if (left == 1) return 'بقي ذكر واحد من أذكار $when، أكملها';
+    if (left == 2) return 'بقي ذكران من أذكار $when، أكملها';
+    return 'بقي ${ar(left)} أذكار من أذكار $when، أكملها';
+  }
+
+  /// Reminders worked out from what the reader is doing; rescheduled each time the
+  /// app opens or goes to the background, so they only fire if nothing changed.
+  static Future<void> _smart(AppState app, PrayerService prayer, Future<void> Function(int, DateTime, String, {DateTimeComponents? repeat}) at) async {
+    final now = DateTime.now();
+    DateTime evening(int days) => DateTime(now.year, now.month, now.day + days, 21);
+
+    // 1) Close to the end of the juz.
+    final p = app.page;
+    final j = Quran.I.juzOfPage(p);
+    final end = j < 30 ? Quran.I.juzStartPage(j + 1) - 1 : 604;
+    final left = end - p + 1;
+    if (left >= 1 && left <= 5 && app.pagesToday > 0) {
+      final when = evening(0).isAfter(now.add(const Duration(minutes: 30))) ? evening(0) : evening(1);
+      final pages = left == 1 ? 'صفحة واحدة' : (left == 2 ? 'صفحتان' : '${ar(left)} صفحات');
+      await at(400, when, 'بقي لك $pages وتختم الجزء ${ar(j)}، أكمله الآن');
+    }
+
+    // 2) Two days without opening the Mushaf (pushed forward every time the app opens).
+    final back = DateTime(now.year, now.month, now.day + 2, now.hour < 20 ? now.hour : 19, now.minute);
+    final s = Quran.I.headerSurahOfPage(p).name;
+    await at(401, back, 'صار لك يومان لم تفتح المصحف، سورة $s بانتظارك في الصفحة ${ar(p)}');
+    await at(402, back.add(const Duration(days: 5)), 'اشتقنا لتلاوتك، ورد قليل كل يوم خير من كثير منقطع');
+
+    // 3) Adhkar started but not finished: a nudge an hour after leaving them.
+    final slots = prayer.slotsOn(now, sunrise: false);
+    final t = {for (final x in slots) x.key: x.time};
+    for (final (cat, label, from, to, id) in [('morning', 'الصباح', t['fajr']!, t['dhuhr']!, 403), ('evening', 'المساء', t['asr']!, t['isha']!, 404)]) {
+      final l = _adhkarLeft(cat);
+      final nudge = now.add(const Duration(hours: 1));
+      if (l != null && l > 0 && now.isAfter(from) && nudge.isBefore(to)) await at(id, nudge, _adhkarText(label, l));
     }
   }
 }

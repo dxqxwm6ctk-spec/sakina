@@ -45,7 +45,7 @@ class SakinaApp extends StatefulWidget {
   State<SakinaApp> createState() => _SakinaAppState();
 }
 
-class _SakinaAppState extends State<SakinaApp> {
+class _SakinaAppState extends State<SakinaApp> with WidgetsBindingObserver {
   final app = AppState();
   late final prayer = PrayerService(app);
   final shell = ShellController();
@@ -55,6 +55,7 @@ class _SakinaAppState extends State<SakinaApp> {
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
     AudioService.I.init(app);
     // Keep scheduled notifications and home-screen widgets in step with settings.
     Notify.reschedule(app, prayer).ignore();
@@ -63,6 +64,15 @@ class _SakinaAppState extends State<SakinaApp> {
     WidgetsBinding.instance.addPostFrameCallback((_) => MushafSource.I.ensureDownloaded(around: app.page).ignore());
     WidgetsSync.update(app, prayer, force: true).ignore();
     app.addListener(() => WidgetsSync.update(app, prayer).ignore());
+  }
+
+  // Smart reminders depend on the page reached and the adhkar done, so they are
+  // worked out again whenever the app is opened or sent to the background.
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.paused || state == AppLifecycleState.resumed) {
+      Notify.reschedule(app, prayer).ignore();
+    }
   }
 
   @override

@@ -207,7 +207,7 @@ class _ZoomPageState extends State<_ZoomPage> {
           children.add(Center(
             child: Padding(
               padding: const EdgeInsets.only(bottom: 6),
-              child: Text('بِسۡمِ ٱللَّهِ ٱلرَّحۡمَٰنِ ٱلرَّحِيمِ', style: TextStyle(fontFamily: kUthmani, fontSize: size * .9, color: t.ink, height: 1.9)),
+              child: Basmala(height: size * 1.25, color: t.ink),
             ),
           ));
         case LineKind.text:

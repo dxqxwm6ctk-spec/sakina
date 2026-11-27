@@ -84,6 +84,7 @@ flutter:
   uses-material-design: true
   assets:
     - assets/data/
+    - assets/images/
   fonts:
     - family: Amiri
       fonts:
@@ -93,6 +94,9 @@ flutter:
     - family: AmiriQuran
       fonts:
         - asset: assets/fonts/AmiriQuran-Regular.ttf
+    - family: SuraNames
+      fonts:
+        - asset: assets/fonts/SuraNames.ttf
     - family: UthmanicHafs
       fonts:
         - asset: assets/fonts/UthmanicHafs.ttf

@@ -174,15 +174,7 @@ class _MushafPageState extends State<MushafPage> {
       case LineKind.header:
         return SurahHeader(surah: line.surah, height: math.min(rowH - 4, 46));
       case LineKind.basmala:
-        return Center(
-          child: FittedBox(
-            fit: BoxFit.scaleDown,
-            child: Text(
-              'بِسۡمِ ٱللَّهِ ٱلرَّحۡمَٰنِ ٱلرَّحِيمِ',
-              style: TextStyle(fontFamily: kUthmani, fontSize: rowH * .5, color: t.ink, height: 1.2),
-            ),
-          ),
-        );
+        return Center(child: Basmala(height: rowH * .78, color: t.ink));
       case LineKind.text:
         final fam = l.fontFamily ?? kUthmani;
         final words = <Widget>[];
@@ -323,6 +315,22 @@ class AyahMarker extends StatelessWidget {
 /// Surah name banner (design «إطار اسم السورة»): a fixed 940×100 frame with mirrored
 /// end ornaments and a capsule; the name is laid out as text inside the safe area
 /// (19.2% in from each side, 12% top and bottom) and scaled down, never wrapped.
+/// The Mushaf basmala (calligraphy, tinted to the text colour).
+class Basmala extends StatelessWidget {
+  const Basmala({super.key, required this.height, this.color});
+  final double height;
+  final Color? color;
+  @override
+  Widget build(BuildContext context) => Image.asset(
+        'assets/images/basmala.png',
+        height: height,
+        fit: BoxFit.contain,
+        color: color ?? context.sk.ink,
+        colorBlendMode: BlendMode.srcIn,
+        semanticLabel: 'بسم الله الرحمن الرحيم',
+      );
+}
+
 class SurahHeader extends StatelessWidget {
   const SurahHeader({super.key, required this.surah, this.height});
   final int surah;
@@ -353,13 +361,14 @@ class SurahHeader extends StatelessWidget {
               child: Center(
                 child: FittedBox(
                   fit: BoxFit.scaleDown,
+                  // Calligraphic surah title from the Mushaf surah-names font: «006» is the
+                  // name, «surah» the word سورة; laid out left-to-right so سورة sits on the right.
                   child: Text(
-                    'سُورَةُ ${s.name}',
+                    '${s.n.toString().padLeft(3, '0')}surah',
                     maxLines: 1,
                     softWrap: false,
-                    textDirection: TextDirection.rtl,
-                    // Same Uthmanic Hafs face as the Quran text.
-                    style: quranText(w * .044, color: dark ? const Color(0xFFECEBE7) : t.ink, height: 1.75),
+                    textDirection: TextDirection.ltr,
+                    style: TextStyle(fontFamily: 'SuraNames', fontSize: w * .1, color: dark ? const Color(0xFFECEBE7) : t.ink, height: 1.2),
                   ),
                 ),
               ),

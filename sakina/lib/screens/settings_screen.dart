@@ -260,6 +260,11 @@ class SettingsScreen extends StatelessWidget {
             sub: 'الصباح بعد الفجر · المساء بعد العصر',
             trailing: SkSwitch(value: app.adhkarReminder, onChanged: (v) => toggleNotify(v, (x) => app.setReminder('adhkar', x))),
           ),
+          RowTile(
+            label: 'تذكيرات ذكية',
+            sub: 'قرب ختم الجزء · الغياب عن المصحف · أذكار لم تكتمل',
+            trailing: SkSwitch(value: app.smartReminders, onChanged: (v) => toggleNotify(v, (x) => app.setReminder('smart', x))),
+          ),
         ]),
         section(Icons.download_outlined, 'إدارة التحميلات', [
           const _DownloadsPanel(),

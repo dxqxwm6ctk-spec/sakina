@@ -479,7 +479,7 @@ class _FlowPageState extends State<FlowPage> {
         if (a.surah != 1 && a.surah != 9) {
           children.add(
             Center(
-              child: Text('بِسۡمِ ٱللَّهِ ٱلرَّحۡمَٰنِ ٱلرَّحِيمِ', style: quranText(size, color: t.ink)),
+              child: Padding(padding: const EdgeInsets.symmetric(vertical: 6), child: Basmala(height: size * 1.25, color: t.ink)),
             ),
           );
         }
