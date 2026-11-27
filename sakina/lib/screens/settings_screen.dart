@@ -261,6 +261,11 @@ class SettingsScreen extends StatelessWidget {
             trailing: SkSwitch(value: app.adhkarReminder, onChanged: (v) => toggleNotify(v, (x) => app.setReminder('adhkar', x))),
           ),
           RowTile(
+            label: 'فضل القرآن كل يوم',
+            sub: 'آية أو حديث عن تلاوة القرآن، الساعة ٤ عصراً',
+            trailing: SkSwitch(value: app.quranDaily, onChanged: (v) => toggleNotify(v, (x) => app.setReminder('quranDaily', x))),
+          ),
+          RowTile(
             label: 'تذكيرات ذكية',
             sub: 'قرب ختم الجزء · الغياب عن المصحف · أذكار لم تكتمل',
             trailing: SkSwitch(value: app.smartReminders, onChanged: (v) => toggleNotify(v, (x) => app.setReminder('smart', x))),
