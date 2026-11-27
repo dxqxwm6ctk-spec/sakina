@@ -1,0 +1,17 @@
+name: Quran.com API probe (one-off)
+on:
+  workflow_dispatch:
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    steps:
+      - run: |
+          A=https://api.quran.com/api/v4
+          echo "== by_page/3 words (first verse, all word fields)"
+          curl -s "$A/verses/by_page/3?words=true&per_page=1&word_fields=code_v1,code_v2,page_number,line_number,v1_page,v2_page,line_v1,line_v2,text_uthmani" | python3 -c "import json,sys;j=json.load(sys.stdin);v=j['verses'][0];print(v['verse_key']);[print({k:w.get(k) for k in w}) for w in v['words'][:3]];print(j.get('pagination'))"
+          for m in 1 2 3 4 5 6 7; do
+            echo "== by_page/3 mushaf=$m"
+            curl -s "$A/verses/by_page/3?mushaf=$m&words=true&per_page=50&word_fields=code_v1,code_v2,page_number,line_number,v2_page" | python3 -c "import json,sys;j=json.load(sys.stdin);vs=j.get('verses',[]);print('verses',len(vs), vs[0]['verse_key'] if vs else None, vs[-1]['verse_key'] if vs else None);w=vs[0]['words'][0] if vs else {};print(w)" || true
+          done
+          echo "== resources/mushafs"; curl -s "$A/resources/mushafs" | head -c 1500; echo
+          for u in https://verses.quran.com/fonts/quran/hafs/v1/ttf/p3.ttf https://verses.quran.com/fonts/quran/hafs/v2/ttf/p3.ttf https://verses.quran.com/fonts/quran/hafs/v1/woff2/p3.woff2; do echo "$u $(curl -s -o /dev/null -w '%{http_code} %{size_download}' $u)"; done
