@@ -157,6 +157,15 @@ class _MushafPageState extends State<MushafPage> {
             ..layout())
           .width;
 
+  /// The space between two words; filled when both belong to the highlighted ayah
+  /// so the highlight runs unbroken along the line.
+  Widget _gap(MWord a, MWord b, bool short, double rowH) {
+    final key = widget.highlight;
+    final fill = key != null && '${a.surah}:${a.ayah}' == key && '${b.surah}:${b.ayah}' == key;
+    final box = Container(height: rowH, width: short ? (widget.page <= 2 ? 6 : 0) : null, color: fill ? context.sk.mushafGold.withValues(alpha: .22) : Colors.transparent);
+    return short ? box : Expanded(child: box);
+  }
+
   Widget _line(BuildContext context, PageLayout l, MLine line, double size, double rowH) {
     final t = context.sk;
     switch (line.kind) {
@@ -230,7 +239,7 @@ class _MushafPageState extends State<MushafPage> {
                     child = pd.nextSibling;
                     i++;
                   }
-                  final idx = l.isShort ? best ~/ 2 : best; // short pages interleave spacers
+                  final idx = best ~/ 2; // words are interleaved with gap fillers
                   final w = line.words[math.min(idx, line.words.length - 1)];
                   widget.onAyahLongPress!(Quran.I.at(w.surah, w.ayah));
                 },
@@ -239,21 +248,27 @@ class _MushafPageState extends State<MushafPage> {
             // A line a few pixels wider than the screen is scaled down instead of overflowing;
             // lines that fit keep the full width so spaceBetween still justifies them.
             child: LayoutBuilder(
-              builder: (context, bc) => FittedBox(
-                fit: BoxFit.scaleDown,
-                child: ConstrainedBox(
-                  constraints: BoxConstraints(minWidth: bc.maxWidth),
-                  child: Row(
-                    key: rowKey,
-                    mainAxisAlignment: l.isShort ? MainAxisAlignment.center : MainAxisAlignment.spaceBetween,
-                    children: l.isShort
-                        ? [
-                            for (final (i, w) in words.indexed) ...[if (i > 0) const SizedBox(width: 6), w],
-                          ]
-                        : words,
-                  ),
-                ),
-              ),
+              builder: (context, bc) {
+                // Natural width of the words alone; a line that fits gets the full width
+                // with flexible gaps (justified), one that does not is scaled down.
+                var natural = 0.0;
+                for (final w in line.words) {
+                  natural += w.isEnd && !l.isQcf ? size * 1.05 : _measure(w.glyph, fam, size);
+                }
+                if (l.isShort) natural += (line.words.length - 1) * 6;
+                Row row(bool flex) => Row(
+                      key: rowKey,
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        for (final (i, w) in words.indexed) ...[
+                          if (i > 0) _gap(line.words[i - 1], line.words[i], l.isShort || !flex, rowH),
+                          w,
+                        ],
+                      ],
+                    );
+                if (!l.isShort && natural < bc.maxWidth - 1) return SizedBox(width: bc.maxWidth, child: row(true));
+                return FittedBox(fit: BoxFit.scaleDown, child: row(false));
+              },
             ),
           ),
         );
