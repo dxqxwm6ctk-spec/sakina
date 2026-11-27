@@ -65,6 +65,11 @@ class MushafSource extends ChangeNotifier {
   Map<String, dynamic>? _bundled;
   bool get bundled => _bundled != null;
 
+  /// 1405 edition (QCF v1): layout shipped, fonts downloaded when the edition is added.
+  Map<String, dynamic>? _bundledV1;
+  final Map<int, PageLayout> _qcf1 = {};
+  bool get v1Available => _bundledV1 != null;
+
   /// Reads the bundled layout at launch; without it the app falls back to downloading.
   Future<void> loadBundled() async {
     try {
@@ -74,16 +79,121 @@ class MushafSource extends ChangeNotifier {
     } catch (_) {
       _bundled = null;
     }
+    try {
+      final text = await rootBundle.loadString('assets/mushaf/layout_v1.json');
+      _bundledV1 = await compute((String t) => jsonDecode(t) as Map<String, dynamic>, text);
+      // Each ayah's 1405 page is where its first word is.
+      final pageOf = <int, int>{};
+      for (var p = 1; p <= 604; p++) {
+        final lines = _bundledV1!['$p'] as Map<String, dynamic>? ?? const {};
+        final keys = lines.keys.map(int.parse).toList()..sort();
+        for (final ln in keys) {
+          for (final w in lines['$ln'] as List) {
+            final a = Quran.I.at(w[1] as int, w[2] as int);
+            pageOf.putIfAbsent(a.id, () => p);
+          }
+        }
+      }
+      Quran.I.setPages1(pageOf);
+      v1Downloaded = prefs.getBool('qcf1Complete') ?? false ? 604 : 0;
+    } catch (e) {
+      debugPrint('1405 layout unavailable: $e');
+      _bundledV1 = null;
+    }
+  }
+
+  // ------------------------------------------------------------- 1405 edition
+
+  int v1Downloaded = 0;
+  bool v1Downloading = false;
+  String? v1Error;
+  bool get v1Complete => v1Downloaded >= 604;
+
+  static List<String> v1FontUrls(int p) => [
+        'https://verses.quran.com/fonts/quran/hafs/v1/ttf/p$p.ttf',
+        'https://verses.quran.foundation/fonts/quran/hafs/v1/ttf/p$p.ttf',
+      ];
+
+  /// Downloads the 604 page fonts of the 1405 edition (about 90 MB), resumable.
+  Future<void> downloadV1() async {
+    if (kIsWeb || v1Downloading || v1Complete) return;
+    v1Downloading = true;
+    v1Error = null;
+    notifyListeners();
+    final missing = <int>[];
+    for (var p = 1; p <= 604; p++) {
+      if (!await Files.exists('mushaf1/p$p.ttf')) missing.add(p);
+    }
+    v1Downloaded = 604 - missing.length;
+    notifyListeners();
+    var failures = 0;
+    Future<void> worker() async {
+      while (missing.isNotEmpty && failures < 12) {
+        final p = missing.removeAt(0);
+        try {
+          final bytes = await getFirst(v1FontUrls(p));
+          await (await Files.file('mushaf1/p$p.ttf'))!.writeAsBytes(bytes);
+          v1Downloaded++;
+          notifyListeners();
+        } catch (e) {
+          failures++;
+          await Future.delayed(Duration(seconds: 2 * failures));
+          if (failures < 12) missing.add(p);
+        }
+      }
+    }
+
+    await Future.wait(List.generate(4, (_) => worker()));
+    v1Downloading = false;
+    if (v1Complete) {
+      prefs.setBool('qcf1Complete', true);
+    } else {
+      v1Error = 'لم يكتمل تحميل طبعة ١٤٠٥. سيُستأنف عند الاتصال بالإنترنت.';
+    }
+    notifyListeners();
+  }
+
+  /// Removes the downloaded 1405 fonts.
+  Future<void> removeV1() async {
+    for (var p = 1; p <= 604; p++) {
+      final f = await Files.file('mushaf1/p$p.ttf');
+      if (f != null && await f.exists()) await f.delete();
+    }
+    prefs.remove('qcf1Complete');
+    v1Downloaded = 0;
+    _qcf1.clear();
+    notifyListeners();
+  }
+
+  Future<PageLayout?> _loadV1(int p) async {
+    final hit = _qcf1[p];
+    if (hit != null) return hit;
+    final lines = _bundledV1?['$p'];
+    if (lines == null) return null;
+    final f = await Files.file('mushaf1/p$p.ttf');
+    if (f == null || !await f.exists()) return null;
+    final fam = 'QCF1_$p';
+    if (_fonts.add(fam)) {
+      await (FontLoader(fam)..addFont(Future.value(ByteData.sublistView(await f.readAsBytes())))).load();
+    }
+    return _qcf1[p] = _decode(p, {'lines': lines}, fam);
   }
 
   PageLayout? _fromBundle(int p) {
+    if (Quran.edition == 1) return _qcf1[p];
     final lines = _bundled?['$p'];
     if (lines == null) return null;
     return _qcf[p] ??= _decode(p, {'lines': lines}, 'QCF2_$p');
   }
 
   /// The page to show: the bundled King Fahd page, else the Hafs-font layout.
-  PageLayout page(int p) => _fromBundle(p) ?? (_pages[p] ??= PageLayout(p, _withHeaders(p, _balance(p))));
+  PageLayout page(int p) {
+    final b = _fromBundle(p);
+    if (b != null) return b;
+    // 1405 pages not loaded yet stay blank for a moment (the Hafs layout follows 1422 pagination).
+    if (Quran.edition == 1) return PageLayout(p, const []);
+    return _pages[p] ??= PageLayout(p, _withHeaders(p, _balance(p)));
+  }
 
   /// The QCF page if it is already loaded in memory.
   PageLayout? cached(int p) => _fromBundle(p) ?? _qcf[p];
@@ -92,6 +202,7 @@ class MushafSource extends ChangeNotifier {
   Future<PageLayout?> load(int p) {
     final c = cached(p);
     if (c != null) return SynchronousFuture(c);
+    if (Quran.edition == 1) return _pending[-p] ??= _loadV1(p).whenComplete(() => _pending.remove(-p));
     return _pending[p] ??= _fromDisk(p).whenComplete(() => _pending.remove(p));
   }
 
@@ -237,8 +348,10 @@ class MushafSource extends ChangeNotifier {
   /// Fills the empty physical lines with surah headers and the basmala.
   List<MLine> _withHeaders(int p, Map<int, List<MWord>> text) {
     final starts = <int, int>{}; // surah -> line where its first ayah begins
-    for (final a in Quran.I.ayatOnPage(p)) {
-      if (a.number == 1) starts[a.surah] = a.lineStart;
+    for (final e in text.entries) {
+      for (final w in e.value) {
+        if (w.ayah == 1 && (starts[w.surah] ?? 99) > e.key) starts[w.surah] = e.key;
+      }
     }
     final maxLn = p <= 2 ? text.keys.fold(0, math.max) : 15;
     final out = <MLine>[];

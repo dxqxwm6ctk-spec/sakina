@@ -103,7 +103,16 @@ class _MushafScreenState extends State<MushafScreen> {
   }
 
   // Jumps requested elsewhere (index, bookmarks, search…) move the PageView.
+  int _edition = Quran.edition;
+
   void _syncFromState() {
+    if (app.edition != _edition) {
+      // The PageView is rebuilt for the other edition: put it on the converted page.
+      _edition = app.edition;
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (_pc.hasClients) _pc.jumpToPage(app.page - 1);
+      });
+    }
     if (_zoom && app.page != _zoomReported) {
       setState(() => _zoomAnchor = _zoomReported = app.page);
     }
@@ -156,6 +165,7 @@ class _MushafScreenState extends State<MushafScreen> {
     final mode = context.select<AppState, ReadingMode>((a) => a.readingMode);
     final stopAyah = context.select<AppState, int?>((a) => a.stopAyah);
     final stopKey = stopAyah == null ? null : Quran.I.byId(stopAyah).key;
+    final edition = context.select<AppState, int>((a) => a.edition);
     final material = context.isMaterial;
 
     Widget pageTop(int p) {
@@ -290,6 +300,7 @@ class _MushafScreenState extends State<MushafScreen> {
           behavior: HitTestBehavior.translucent,
           onTapUp: (d) => _onTapUp(d, c),
           child: PageView.builder(
+            key: ValueKey('edition$edition'),
             controller: _pc,
             itemCount: 604,
             // Keeps the pages on both sides built, so their fonts and layout are ready before the swipe.

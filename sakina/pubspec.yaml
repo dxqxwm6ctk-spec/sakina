@@ -85,6 +85,7 @@ flutter:
   assets:
     - assets/data/
     - assets/mushaf/layout.json
+    - assets/mushaf/layout_v1.json
     - assets/images/
   fonts:
     - family: Amiri

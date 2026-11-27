@@ -17,12 +17,16 @@ enum Appearance { auto, paper, day, night }
 enum ReadingMode { pages, flow, tafsir }
 
 class Bookmark {
-  Bookmark({required this.page, required this.surah, required this.ayah, required this.color, this.label = '', DateTime? at})
-      : at = at ?? DateTime.now();
-  final int page, surah, ayah, color;
+  Bookmark({required int page, required this.surah, required this.ayah, required this.color, this.label = '', DateTime? at})
+      : savedPage = page,
+        at = at ?? DateTime.now();
+  final int savedPage, surah, ayah, color;
+
+  /// Page in the edition being read.
+  int get page => Quran.I.at(surah, ayah).page;
   final String label;
   final DateTime at;
-  Map<String, dynamic> toJson() => {'p': page, 's': surah, 'a': ayah, 'c': color, 'l': label, 't': at.millisecondsSinceEpoch};
+  Map<String, dynamic> toJson() => {'p': savedPage, 's': surah, 'a': ayah, 'c': color, 'l': label, 't': at.millisecondsSinceEpoch};
   static Bookmark fromJson(Map<String, dynamic> j) =>
       Bookmark(page: j['p'], surah: j['s'], ayah: j['a'], color: j['c'], label: j['l'] ?? '', at: DateTime.fromMillisecondsSinceEpoch(j['t']));
 }
@@ -48,6 +52,7 @@ class AppState extends ChangeNotifier {
   late ReadingMode readingMode;
   late double fontSize;
   late double zoomSize; // pinch-zoomed Mushaf text size
+  late int edition; // 2 = Madinah 1422 (shipped), 1 = Madinah 1405 (downloaded)
   late bool keepAwake;
   late bool onboarded;
   late int reciterId;
@@ -82,6 +87,9 @@ class AppState extends ChangeNotifier {
     readingMode = ReadingMode.values[prefs.getInt('readingMode') ?? 0];
     fontSize = prefs.getDouble('fontSize') ?? 24;
     zoomSize = prefs.getDouble('zoomSize') ?? 34;
+    edition = prefs.getInt('edition') ?? 2;
+    if (edition == 1 && !(prefs.getBool('qcf1Complete') ?? false)) edition = 2;
+    Quran.edition = edition;
     keepAwake = prefs.getBool('keepAwake') ?? true;
     onboarded = prefs.getBool('onboarded') ?? false;
     reciterId = prefs.getInt('reciterId') ?? 7;
@@ -210,6 +218,18 @@ class AppState extends ChangeNotifier {
   void setFontSize(double v) {
     fontSize = v;
     prefs.setDouble('fontSize', v);
+    notifyListeners();
+  }
+
+  /// Switches the Mushaf edition, staying on the same ayah.
+  void setEdition(int e) {
+    if (e == edition) return;
+    final first = Quran.I.firstAyahOnPage(page);
+    edition = e;
+    Quran.edition = e;
+    prefs.setInt('edition', e);
+    page = first.page;
+    prefs.setInt('page', page);
     notifyListeners();
   }
 

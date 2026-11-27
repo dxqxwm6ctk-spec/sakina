@@ -9,6 +9,7 @@ import '../widgets/common.dart';
 import 'search_screen.dart';
 import 'shell.dart';
 import 'mushaf/ayah_sheet.dart';
+import 'mushaf/editions_sheet.dart';
 
 /// Android keeps the original index (surahs, juz, hizb).
 class _LegacyIndex extends StatefulWidget {
@@ -214,6 +215,7 @@ class _NewIndexState extends State<IndexScreen> {
     final t = context.sk;
     final ink = t.dark ? const Color(0xFFF2F2F7) : const Color(0xFF1C1C1E);
     final bg = t.dark ? const Color(0xFF1C1C1E) : const Color(0xFFF2F2F7);
+    final edition = context.select<AppState, int>((a) => a.edition);
     final tabs = [
       (Icons.format_list_bulleted_rounded, 'قائمة السور'),
       (Icons.apps_rounded, 'الأجزاء'),
@@ -257,6 +259,32 @@ class _NewIndexState extends State<IndexScreen> {
                       ),
                     ),
                   ],
+                ),
+              ),
+              // «مصحف التلاوة»: the edition being read; «تغيير» opens the editions.
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+                child: Material(
+                  color: ink.withValues(alpha: .07),
+                  borderRadius: BorderRadius.circular(30),
+                  child: InkWell(
+                    borderRadius: BorderRadius.circular(30),
+                    onTap: () => showEditions(context),
+                    child: Padding(
+                      padding: const EdgeInsets.fromLTRB(18, 8, 22, 8),
+                      child: Row(children: [
+                        MushafCover(color: editionOf(edition).cover, width: 30),
+                        const SizedBox(width: 14),
+                        Expanded(
+                          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                            Text('مصحف التلاوة', style: sans(17, w: FontWeight.w600, color: ink)),
+                            Text(editionOf(edition).short, style: sans(13, color: ink.withValues(alpha: .55))),
+                          ]),
+                        ),
+                        Text('تغيير', style: sans(17, w: FontWeight.w600, color: _gold)),
+                      ]),
+                    ),
+                  ),
                 ),
               ),
               Padding(

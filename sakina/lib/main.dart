@@ -91,6 +91,7 @@ class _SakinaAppState extends State<SakinaApp> with WidgetsBindingObserver {
         ChangeNotifierProvider.value(value: shell),
         ChangeNotifierProvider.value(value: hifz),
         ChangeNotifierProvider.value(value: worship),
+        ChangeNotifierProvider.value(value: MushafSource.I),
         ChangeNotifierProvider.value(value: AudioService.I),
         ChangeNotifierProvider.value(value: TafsirService.I),
       ],

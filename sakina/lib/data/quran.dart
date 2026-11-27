@@ -6,10 +6,16 @@ import '../util/arabic.dart';
 
 /// One ayah from the bundled KFGQPC Uthmanic Hafs v18 data (Madinah Mushaf 1421H layout).
 class Ayah {
-  Ayah(this.id, this.surah, this.number, this.page, this.lineStart, this.lineEnd, this.juz, this.text, this.plain)
+  Ayah(this.id, this.surah, this.number, this.page2, this.lineStart, this.lineEnd, this.juz, this.text, this.plain)
       : norm = normalizeArabic(plain);
   final int id; // 1..6236
-  final int surah, number, page, lineStart, lineEnd, juz;
+  final int surah, number, page2, lineStart, lineEnd, juz;
+
+  /// Page in the 1405 Madinah edition (0 until its layout is loaded).
+  int page1 = 0;
+
+  /// Page in the edition being read (1422 by default, 1405 when chosen).
+  int get page => Quran.edition == 1 && page1 > 0 ? page1 : page2;
   final String text; // Uthmani text for the UthmanicHafs font (no end marker)
   final String plain; // imlaei text without diacritics
   final String norm; // normalised for search
@@ -17,8 +23,9 @@ class Ayah {
 }
 
 class Surah {
-  Surah(this.n, this.name, this.uthmani, this.en, this.meccan, this.verses, this.start, this.page);
-  final int n, verses, start, page;
+  Surah(this.n, this.name, this.uthmani, this.en, this.meccan, this.verses, this.start);
+  final int n, verses, start;
+  int get page => Quran.I.byId(start).page;
   final String name, uthmani, en;
   final bool meccan;
   int get end => start + verses - 1;
@@ -34,21 +41,37 @@ const juzNames = [
 class Quran {
   Quran._(this.ayat, this.surahs, this.juzStart, this.rubStart, this.sajda) {
     for (var p = 1; p <= 604; p++) {
-      _pageAyat[p] = [];
+      _pageAyat2[p] = [];
     }
     for (final a in ayat) {
-      _pageAyat[a.page]!.add(a);
+      _pageAyat2[a.page2]!.add(a);
     }
   }
 
   static late Quran I;
+
+  /// Mushaf edition being read: 2 = Madinah 1422 (QCF v2, shipped), 1 = Madinah 1405 (QCF v1).
+  static int edition = 2;
+
+  /// Sets each ayah's page in the 1405 edition (the page where its first word is).
+  void setPages1(Map<int, int> ayahPage) {
+    _pageAyat1.clear();
+    for (var p = 1; p <= 604; p++) {
+      _pageAyat1[p] = [];
+    }
+    for (final a in ayat) {
+      a.page1 = ayahPage[a.id] ?? a.page2;
+      _pageAyat1[a.page1]!.add(a);
+    }
+  }
 
   final List<Ayah> ayat;
   final List<Surah> surahs;
   final List<int> juzStart; // 30 ayah ids
   final List<int> rubStart; // 240 ayah ids (hizb quarters)
   final Set<int> sajda;
-  final Map<int, List<Ayah>> _pageAyat = {};
+  final Map<int, List<Ayah>> _pageAyat2 = {}, _pageAyat1 = {};
+  Map<int, List<Ayah>> get _pageAyat => edition == 1 && _pageAyat1.isNotEmpty ? _pageAyat1 : _pageAyat2;
 
   static const pages = 604;
 
@@ -61,7 +84,7 @@ class Quran {
       return Ayah(id, l[0], l[1], l[2], l[3], l[4], l[5], l[6], l[7]);
     }).toList();
     final surahs = (raw['surahs'] as List)
-        .map((e) => Surah(e['n'], e['name'], e['uthmani'], e['en'], e['type'] == 'm', e['verses'], e['start'], e['page']))
+        .map((e) => Surah(e['n'], e['name'], e['uthmani'], e['en'], e['type'] == 'm', e['verses'], e['start']))
         .toList();
     I = Quran._(ayat, surahs, List<int>.from(raw['juz']), List<int>.from(raw['rub']), Set<int>.from(raw['sajda']));
   }
