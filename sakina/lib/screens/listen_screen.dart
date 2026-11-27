@@ -78,7 +78,7 @@ class ListenScreen extends StatelessWidget {
               onTap: pickSurah,
               child: Column(children: [
                 Text(tr('سورة {0}', [s.name]), style: amiri(30, color: t.ink, height: 1.3)),
-                Text('${r.name} · ${r.style}', style: sans(14, color: t.muted)),
+                Text('${r.name} · ${tr(r.style)}', style: sans(14, color: t.muted)),
               ]),
             ),
             const SizedBox(height: 20),

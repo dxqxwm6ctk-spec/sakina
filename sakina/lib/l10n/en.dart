@@ -716,4 +716,6 @@ const enStrings = <String, String>{
   'مرتّل': 'Murattal',
   'مجوّد': 'Mujawwad',
   'معلّم': 'Muallim',
+  'حفص عن عاصم': 'Hafs from Asim',
+  'حفص': 'Hafs',
 };

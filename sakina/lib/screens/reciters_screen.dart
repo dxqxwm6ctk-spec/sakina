@@ -46,10 +46,14 @@ class _RecitersScreenState extends State<RecitersScreen> {
     final list = audio.reciters.where((r) {
       if (filter == tr('روايات أخرى')) {
         if (r.riwaya == 'حفص') return false;
-      } else if (filter != tr('الكل') && r.style != filter) {
+      } else if (filter != tr('الكل') && tr(r.style) != filter) {
         return false;
       }
-      return nq.isEmpty || normalizeArabic(r.name).contains(nq);
+      final q = query.trim().toLowerCase();
+      return q.isEmpty ||
+          (nq.isNotEmpty && normalizeArabic(r.name).contains(nq)) ||
+          (r.nameEn ?? '').toLowerCase().contains(q) ||
+          r.name.toLowerCase().contains(q);
     }).toList();
 
     Widget trailing(Reciter r) {
@@ -159,7 +163,7 @@ class _RecitersScreenState extends State<RecitersScreen> {
                       child: Column(mainAxisAlignment: MainAxisAlignment.center, crossAxisAlignment: CrossAxisAlignment.start, children: [
                         Text(r.name, maxLines: 1, overflow: TextOverflow.ellipsis, style: sans(15, w: FontWeight.w600, color: t.ink)),
                         Text(
-                          '${r.style} · ${r.riwaya}${r.surahs != null ? tr(' · {0} سورة', [ar(r.total)]) : ''}${selected ? tr(' · الافتراضي') : ''}',
+                          '${tr(r.style)} · ${tr(r.riwaya)}${r.surahs != null ? tr(' · {0} سورة', [ar(r.total)]) : ''}${selected ? tr(' · الافتراضي') : ''}',
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                           style: sans(12, color: t.faint),

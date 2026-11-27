@@ -14,9 +14,24 @@ import 'files.dart';
 import '../l10n/tr.dart';
 
 class Reciter {
-  Reciter(this.id, this.name, this.style, {this.riwaya = 'حفص', this.server, this.surahs});
+  Reciter(this.id, this.nameAr, this.style, {this.nameEn, this.riwaya = 'حفص', this.server, this.surahs});
   final int id;
-  final String name, style, riwaya;
+
+  /// Arabic name (may be Latin when no Arabic name is known) and English name.
+  final String nameAr;
+  final String? nameEn;
+
+  /// Style and riwaya are kept in Arabic; show them with tr().
+  final String style, riwaya;
+
+  static final _arabic = RegExp('[\u0600-\u06FF]');
+
+  /// Name in the app language: Arabic in Arabic, English in English.
+  String get name {
+    if (L10n.en) return nameEn ?? nameAr;
+    if (_arabic.hasMatch(nameAr)) return nameAr;
+    return arabicReciterName(nameEn ?? nameAr) ?? nameAr;
+  }
 
   /// mp3quran.net folder (whole-surah files «001.mp3»); null for Quran.com reciters.
   final String? server;
@@ -30,7 +45,8 @@ class Reciter {
 
   Map<String, dynamic> toJson() => {
         'id': id,
-        'name': name,
+        'name': nameAr,
+        if (nameEn != null) 'nameEn': nameEn,
         'style': style,
         'riwaya': riwaya,
         if (server != null) 'server': server,
@@ -40,7 +56,8 @@ class Reciter {
         j['id'],
         j['name'],
         j['style'],
-        riwaya: j['riwaya'] ?? tr('حفص'),
+        nameEn: j['nameEn'],
+        riwaya: j['riwaya'] ?? 'حفص',
         server: j['server'],
         surahs: j['surahs'] == null ? null : parseSurahList(j['surahs']),
       );
@@ -53,8 +70,8 @@ Set<int>? parseSurahList(String s) {
 
 /// Parses mp3quran.net `/api/v3/reciters`: one [Reciter] per recording (moshaf), skipping
 /// names+styles already offered by Quran.com (those have ayah timings).
-List<Reciter> parseMp3QuranReciters(Map<String, dynamic> j, List<Reciter> existing) {
-  final have = {for (final r in existing) '${normalizeArabic(r.name)}|${r.style}'};
+List<Reciter> parseMp3QuranReciters(Map<String, dynamic> j, List<Reciter> existing, {Map<int, String> english = const {}}) {
+  final have = {for (final r in existing) '${normalizeArabic(r.nameAr)}|${r.style}'};
   final out = <Reciter>[];
   final ids = <int>{};
   for (final r in (j['reciters'] as List? ?? [])) {
@@ -64,23 +81,24 @@ List<Reciter> parseMp3QuranReciters(Map<String, dynamic> j, List<Reciter> existi
       final server = (m['server'] ?? '').toString();
       if (!server.startsWith('http')) continue;
       final mname = (m['name'] ?? '').toString();
-      final style = mname.contains(tr('مجود')) ? tr('مجوّد') : (mname.contains(tr('معلم')) ? tr('معلّم') : tr('مرتّل'));
-      var riwaya = mname.split(' - ').first.replaceFirst(tr('رواية '), '').trim();
-      if (riwaya.isEmpty || riwaya.contains(tr('مرتل')) || riwaya.contains(tr('مجود'))) riwaya = tr('حفص عن عاصم');
+      final style = mname.contains('مجود') ? 'مجوّد' : (mname.contains('معلم') ? 'معلّم' : 'مرتّل');
+      var riwaya = mname.split(' - ').first.replaceFirst('رواية ', '').trim();
+      if (riwaya.isEmpty || riwaya.contains('مرتل') || riwaya.contains('مجود')) riwaya = 'حفص عن عاصم';
       final key = '${normalizeArabic(name)}|$style';
-      if (riwaya.startsWith(tr('حفص')) && have.contains(key)) continue;
+      if (riwaya.startsWith('حفص') && have.contains(key)) continue;
       var id = 1000000 + (r['id'] as num).toInt() * 1000 + (m['id'] as num? ?? 0).toInt() % 1000;
       while (!ids.add(id)) {
         id++;
       }
       out.add(Reciter(id, name, style,
-          riwaya: riwaya.startsWith(tr('حفص')) ? tr('حفص') : riwaya,
+          nameEn: english[(r['id'] as num).toInt()],
+          riwaya: riwaya.startsWith('حفص') ? 'حفص' : riwaya,
           server: server.endsWith('/') ? server : '$server/',
           surahs: parseSurahList((m['surah_list'] ?? '').toString())));
-      if (riwaya.startsWith(tr('حفص'))) have.add(key);
+      if (riwaya.startsWith('حفص')) have.add(key);
     }
   }
-  out.sort((a, b) => a.name.compareTo(b.name));
+  out.sort((a, b) => a.nameAr.compareTo(b.nameAr));
   return out;
 }
 
@@ -92,18 +110,40 @@ class VerseTiming {
 
 /// Quran.com chapter reciters that are always offered; the full list is refreshed online.
 final defaultReciters = [
-  Reciter(7, tr('مشاري راشد العفاسي'), tr('مرتّل')),
-  Reciter(6, tr('محمود خليل الحصري'), tr('مرتّل')),
-  Reciter(1, tr('عبد الباسط عبد الصمد'), tr('مجوّد')),
-  Reciter(2, tr('عبد الباسط عبد الصمد'), tr('مرتّل')),
-  Reciter(3, tr('عبد الرحمن السديس'), tr('مرتّل')),
-  Reciter(4, tr('أبو بكر الشاطري'), tr('مرتّل')),
-  Reciter(5, tr('هاني الرفاعي'), tr('مرتّل')),
-  Reciter(8, tr('محمد صديق المنشاوي'), tr('مجوّد')),
-  Reciter(9, tr('محمد صديق المنشاوي'), tr('مرتّل')),
-  Reciter(10, tr('سعود الشريم'), tr('مرتّل')),
-  Reciter(12, tr('محمود خليل الحصري'), tr('معلّم')),
+  Reciter(7, 'مشاري راشد العفاسي', 'مرتّل', nameEn: 'Mishary Rashid Alafasy'),
+  Reciter(6, 'محمود خليل الحصري', 'مرتّل', nameEn: 'Mahmoud Khalil Al-Husary'),
+  Reciter(1, 'عبد الباسط عبد الصمد', 'مجوّد', nameEn: 'Abdul Basit Abdul Samad'),
+  Reciter(2, 'عبد الباسط عبد الصمد', 'مرتّل', nameEn: 'Abdul Basit Abdul Samad'),
+  Reciter(3, 'عبد الرحمن السديس', 'مرتّل', nameEn: 'Abdul Rahman Al-Sudais'),
+  Reciter(4, 'أبو بكر الشاطري', 'مرتّل', nameEn: 'Abu Bakr Al-Shatri'),
+  Reciter(5, 'هاني الرفاعي', 'مرتّل', nameEn: 'Hani Ar-Rifai'),
+  Reciter(8, 'محمد صديق المنشاوي', 'مجوّد', nameEn: 'Muhammad Siddiq Al-Minshawi'),
+  Reciter(9, 'محمد صديق المنشاوي', 'مرتّل', nameEn: 'Muhammad Siddiq Al-Minshawi'),
+  Reciter(10, 'سعود الشريم', 'مرتّل', nameEn: 'Saud Al-Shuraim'),
+  Reciter(12, 'محمود خليل الحصري', 'معلّم', nameEn: 'Mahmoud Khalil Al-Husary'),
 ];
+
+/// Arabic names for reciters Quran.com lists in Latin letters only.
+String? arabicReciterName(String latin) {
+  final n = latin.toLowerCase().replaceAll(RegExp('[^a-z]'), '');
+  const known = {
+    'dussary': 'ياسر الدوسري', 'dosari': 'ياسر الدوسري', 'dossary': 'ياسر الدوسري',
+    'tunaiji': 'خليفة الطنيجي', 'taniji': 'خليفة الطنيجي', 'tunaiji2': 'خليفة الطنيجي',
+    'qatami': 'ناصر القطامي', 'muaiqly': 'ماهر المعيقلي', 'muaiqli': 'ماهر المعيقلي', 'muaiqlee': 'ماهر المعيقلي',
+    'ajamy': 'أحمد بن علي العجمي', 'ajmi': 'أحمد بن علي العجمي', 'basfar': 'عبد الله بصفر',
+    'ayyub': 'محمد أيوب', 'ayyoub': 'محمد أيوب', 'alijaber': 'علي جابر', 'baleela': 'بندر بليلة', 'balilah': 'بندر بليلة',
+    'ghamdi': 'سعد الغامدي', 'hudhaify': 'علي الحذيفي', 'huthaify': 'علي الحذيفي', 'shuraym': 'سعود الشريم', 'shuraim': 'سعود الشريم',
+    'sudais': 'عبد الرحمن السديس', 'shatri': 'أبو بكر الشاطري', 'rifai': 'هاني الرفاعي', 'afasy': 'مشاري راشد العفاسي',
+    'alafasy': 'مشاري راشد العفاسي', 'husary': 'محمود خليل الحصري', 'hussary': 'محمود خليل الحصري',
+    'minshawi': 'محمد صديق المنشاوي', 'minshawy': 'محمد صديق المنشاوي', 'basit': 'عبد الباسط عبد الصمد', 'baset': 'عبد الباسط عبد الصمد',
+    'akhdar': 'إبراهيم الأخضر', 'jibreel': 'محمد جبريل', 'jibril': 'محمد جبريل', 'tablawi': 'محمد الطبلاوي',
+    'abkar': 'إدريس أبكر', 'yasser': 'ياسر الدوسري',
+  };
+  for (final e in known.entries) {
+    if (n.contains(e.key)) return e.value;
+  }
+  return null;
+}
 
 class ReciterDownload {
   int done = 0;
@@ -195,9 +235,11 @@ class AudioService extends ChangeNotifier {
         final tn = e['translated_name'];
         var name = (tn is Map ? tn['name'] : null) ?? e['arabic_name'] ?? e['name'] ?? '';
         final known = defaultReciters.where((d) => d.id == e['id']);
-        if (known.isNotEmpty) name = known.first.name;
-        final style = en.contains('Mujawwad') ? tr('مجوّد') : (en.contains('Muallim') || en.contains('Teacher') ? tr('معلّم') : tr('مرتّل'));
-        return Reciter(e['id'] as int, name.toString(), known.isNotEmpty ? known.first.style : style);
+        final latin = (e['name'] ?? e['reciter_name'] ?? '').toString();
+        if (known.isNotEmpty) name = known.first.nameAr;
+        final style = en.contains('Mujawwad') ? 'مجوّد' : (en.contains('Muallim') || en.contains('Teacher') ? 'معلّم' : 'مرتّل');
+        return Reciter(e['id'] as int, name.toString(), known.isNotEmpty ? known.first.style : style,
+            nameEn: known.isNotEmpty ? known.first.nameEn : (latin.isEmpty ? null : latin));
       }).toList();
       if (list.isNotEmpty) {
         qdcReciters = list;
@@ -209,7 +251,15 @@ class AudioService extends ChangeNotifier {
     }
     try {
       final r = await getOk('https://www.mp3quran.net/api/v3/reciters?language=ar', timeout: const Duration(seconds: 30));
-      final list = parseMp3QuranReciters(jsonDecode(utf8.decode(r.bodyBytes)) as Map<String, dynamic>, qdcReciters);
+      // English names from the same list in English (same reciter ids).
+      final english = <int, String>{};
+      try {
+        final e = await getOk('https://www.mp3quran.net/api/v3/reciters?language=eng', timeout: const Duration(seconds: 30));
+        for (final x in (jsonDecode(utf8.decode(e.bodyBytes))['reciters'] as List? ?? [])) {
+          english[(x['id'] as num).toInt()] = (x['name'] ?? '').toString().trim();
+        }
+      } catch (_) {}
+      final list = parseMp3QuranReciters(jsonDecode(utf8.decode(r.bodyBytes)) as Map<String, dynamic>, qdcReciters, english: english);
       if (list.isNotEmpty) {
         mp3Reciters = list;
         prefs.setString('recitersMp3q', jsonEncode(list.map((e) => e.toJson()).toList()));
