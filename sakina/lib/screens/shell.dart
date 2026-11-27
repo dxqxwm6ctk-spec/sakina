@@ -25,7 +25,7 @@ const tabLabels = {
   AppTab.fihris: 'الفهرس',
   AppTab.hifz: 'الحفظ',
   AppTab.today: 'اليوم',
-  AppTab.more: 'المزيد',
+  AppTab.more: 'الأدوات',
 };
 
 class ShellController extends ChangeNotifier {
