@@ -132,17 +132,8 @@ class _MushafScreenState extends State<MushafScreen> {
     _pc.animateToPage(p - 1, duration: const Duration(milliseconds: 260), curve: Curves.easeOutCubic);
   }
 
-  void _onTapUp(TapUpDetails d, BoxConstraints c) {
-    // Left side → next page, right side → previous, middle → toggle the tab bar.
-    final x = d.localPosition.dx / c.maxWidth;
-    if (x < .3) {
-      _go(1);
-    } else if (x > .7) {
-      _go(-1);
-    } else {
-      context.read<ShellController>().toggleChrome();
-    }
-  }
+  // Pages turn only by swiping; a tap anywhere shows or hides the controls.
+  void _onTapUp(TapUpDetails d, BoxConstraints c) => context.read<ShellController>().toggleChrome();
 
   Future<void> _longPress(Ayah a) async {
     HapticFeedback.mediumImpact();
