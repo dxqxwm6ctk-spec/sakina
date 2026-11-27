@@ -77,10 +77,13 @@ jobs:
       - run: flutter pub get
       - name: Android NDK (needed by the on-device recitation engine)
         run: |
+          # Free disk space: the native engine build is large.
+          sudo rm -rf /usr/share/dotnet /opt/ghc /usr/local/.ghcup /usr/local/share/boost "$AGENT_TOOLSDIRECTORY" || true
+          df -h / | tail -1
           SDKM="$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
           yes | "$SDKM" --licenses > /dev/null || true
           "$SDKM" "ndk;29.0.13113456" > /dev/null
-      - run: flutter build apk --release --build-number=${{ github.run_number }}
+      - run: flutter build apk --release --target-platform android-arm,android-arm64 --build-number=${{ github.run_number }}
       - name: Rename APK
         run: mv build/app/outputs/flutter-apk/app-release.apk build/app/outputs/flutter-apk/sakina.apk
       - uses: actions/upload-artifact@v4

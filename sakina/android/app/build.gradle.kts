@@ -15,7 +15,7 @@ val keyProps = Properties().apply {
 android {
     namespace = "app.sakina.sakina"
     compileSdk = flutter.compileSdkVersion
-    ndkVersion = flutter.ndkVersion
+    ndkVersion = "29.0.13113456"
 
     compileOptions {
         isCoreLibraryDesugaringEnabled = true
