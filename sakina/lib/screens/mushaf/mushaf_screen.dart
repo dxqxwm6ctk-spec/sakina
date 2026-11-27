@@ -13,6 +13,7 @@ import '../../util/arabic.dart';
 import '../../widgets/common.dart';
 import '../shell.dart';
 import 'ayah_actions.dart';
+import 'zoomed_mushaf.dart';
 import 'mushaf_overlay.dart';
 import 'mushaf_page.dart';
 
@@ -28,6 +29,69 @@ class _MushafScreenState extends State<MushafScreen> {
   String? _selected; // ayah key selected by long-press
   final _focus = FocusNode();
 
+  // Pinch: spreading two fingers on the page switches to the large reflowed text
+  // (ZoomedMushaf); pinching it small again returns to the printed pages.
+  bool _zoom = false;
+  late double _zoomSize = app.zoomSize;
+  int _zoomAnchor = 1, _zoomReported = 1;
+  final Map<int, Offset> _pts = {};
+  double? _pinchStart;
+  double _sizeStart = 0;
+
+  double get _dist {
+    final v = _pts.values.toList();
+    return (v[0] - v[1]).distance;
+  }
+
+  void _down(PointerDownEvent e) {
+    _pts[e.pointer] = e.position;
+    if (_pts.length == 2) {
+      _pinchStart = _dist;
+      _sizeStart = _zoomSize;
+      setState(() {});
+    }
+  }
+
+  void _move(PointerMoveEvent e) {
+    if (!_pts.containsKey(e.pointer)) return;
+    _pts[e.pointer] = e.position;
+    if (_pts.length < 2 || _pinchStart == null || _pinchStart! < 1) return;
+    final r = _dist / _pinchStart!;
+    if (!_zoom) {
+      if (r > 1.18) {
+        HapticFeedback.selectionClick();
+        setState(() {
+          _zoom = true;
+          _zoomAnchor = _zoomReported = app.page;
+          _zoomSize = app.zoomSize;
+        });
+        _pinchStart = _dist;
+        _sizeStart = _zoomSize;
+      }
+      return;
+    }
+    final next = (_sizeStart * r).clamp(18.0, 64.0);
+    if ((next - _zoomSize).abs() > .3) setState(() => _zoomSize = next);
+  }
+
+  void _up(PointerEvent e) {
+    final was = _pts.length;
+    _pts.remove(e.pointer);
+    if (was >= 2 && _pts.length < 2) {
+      _pinchStart = null;
+      if (_zoom && _zoomSize < 24) {
+        HapticFeedback.selectionClick();
+        setState(() => _zoom = false);
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          if (_pc.hasClients) _pc.jumpToPage(app.page - 1);
+        });
+      } else {
+        if (_zoom) app.setZoomSize(_zoomSize);
+        setState(() {});
+      }
+    }
+  }
+
   @override
   void initState() {
     super.initState();
@@ -39,6 +103,9 @@ class _MushafScreenState extends State<MushafScreen> {
 
   // Jumps requested elsewhere (index, bookmarks, search…) move the PageView.
   void _syncFromState() {
+    if (_zoom && app.page != _zoomReported) {
+      setState(() => _zoomAnchor = _zoomReported = app.page);
+    }
     if (!_pc.hasClients) return;
     final cur = (_pc.page ?? _pc.initialPage.toDouble()).round() + 1;
     if (cur != app.page) _pc.jumpToPage(app.page - 1);
@@ -92,13 +159,14 @@ class _MushafScreenState extends State<MushafScreen> {
     final st = context.watch<AppState>();
     final shell = context.watch<ShellController>();
     final p = st.page;
-    final surah = Quran.I.headerSurahOfPage(p);
-    final juz = Quran.I.juzOfPage(p);
-    final bm = st.bookmarkOnPage(p) != null;
     final stopKey = st.stopAyah == null ? null : Quran.I.byId(st.stopAyah!).key;
     final material = context.isMaterial;
 
-    final top = SizedBox(
+    Widget pageTop(int p) {
+    final surah = Quran.I.headerSurahOfPage(p);
+    final juz = Quran.I.juzOfPage(p);
+    final bm = st.bookmarkOnPage(p) != null;
+    return SizedBox(
       height: material ? 56 : 44,
       child: Padding(
         padding: const EdgeInsetsDirectional.only(start: 20, end: 18),
@@ -187,8 +255,41 @@ class _MushafScreenState extends State<MushafScreen> {
               ),
       ),
     );
+    }
 
-    final body = LayoutBuilder(
+    final top = pageTop(p);
+
+    final body = _zoom
+        ? Listener(
+            onPointerDown: _down,
+            onPointerMove: _move,
+            onPointerUp: _up,
+            onPointerCancel: _up,
+            child: GestureDetector(
+              behavior: HitTestBehavior.translucent,
+              onTapUp: (_) => shell.toggleChrome(),
+              child: ZoomedMushaf(
+                key: ValueKey(_zoomAnchor),
+                initialPage: _zoomAnchor,
+                size: _zoomSize,
+                pinching: _pts.length >= 2,
+                header: pageTop,
+                highlight: _selected ?? AudioService.I.currentKey.value,
+                stop: stopKey,
+                onPage: (q) {
+                  _zoomReported = q;
+                  if (q != app.page) app.setPage(q);
+                },
+                onAyahLongPress: _longPress,
+              ),
+            ),
+          )
+        : Listener(
+            onPointerDown: _down,
+            onPointerMove: _move,
+            onPointerUp: _up,
+            onPointerCancel: _up,
+            child: LayoutBuilder(
       builder: (context, c) {
         return GestureDetector(
           behavior: HitTestBehavior.translucent,
@@ -232,7 +333,8 @@ class _MushafScreenState extends State<MushafScreen> {
           ),
         );
       },
-    );
+    ),
+          );
 
     // Page badge: right on odd pages, left on even pages (as in the printed Mushaf).
     final bottom = SizedBox(
@@ -263,9 +365,9 @@ class _MushafScreenState extends State<MushafScreen> {
                 child: Column(
                   children: [
                     // Hidden while the tap overlay shows its own floating top bar.
-                    AnimatedOpacity(opacity: shell.chrome ? 0 : 1, duration: const Duration(milliseconds: 200), child: top),
+                    AnimatedOpacity(opacity: shell.chrome ? 0 : 1, duration: const Duration(milliseconds: 200), child: _zoom ? const SizedBox.shrink() : top),
                     Expanded(child: body),
-                    bottom,
+                    if (!_zoom) bottom,
                   ],
                 ),
               ),

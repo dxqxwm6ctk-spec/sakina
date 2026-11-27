@@ -47,6 +47,7 @@ class AppState extends ChangeNotifier {
   late Appearance appearance;
   late ReadingMode readingMode;
   late double fontSize;
+  late double zoomSize; // pinch-zoomed Mushaf text size
   late bool keepAwake;
   late bool onboarded;
   late int reciterId;
@@ -80,6 +81,7 @@ class AppState extends ChangeNotifier {
     appearance = Appearance.values[prefs.getInt('appearance') ?? Appearance.night.index];
     readingMode = ReadingMode.values[prefs.getInt('readingMode') ?? 0];
     fontSize = prefs.getDouble('fontSize') ?? 24;
+    zoomSize = prefs.getDouble('zoomSize') ?? 34;
     keepAwake = prefs.getBool('keepAwake') ?? true;
     onboarded = prefs.getBool('onboarded') ?? false;
     reciterId = prefs.getInt('reciterId') ?? 7;
@@ -197,6 +199,11 @@ class AppState extends ChangeNotifier {
     fontSize = v;
     prefs.setDouble('fontSize', v);
     notifyListeners();
+  }
+
+  void setZoomSize(double v) {
+    zoomSize = v;
+    prefs.setDouble('zoomSize', v);
   }
 
   void setKeepAwake(bool v) {
