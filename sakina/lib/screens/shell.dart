@@ -107,68 +107,97 @@ class Shell extends StatelessWidget {
 /// Height the floating tab bar takes from the bottom of the screen (bar + gap below it).
 double tabBarExtent(BuildContext context) {
   final bottom = MediaQuery.paddingOf(context).bottom;
-  return context.isMaterial ? 80 + bottom : 66 + math.max(bottom, 12.0) + 4;
+  return context.isMaterial ? 80 + bottom : 64 + math.max(bottom, 10.0) + 4;
 }
 
-const _tabIcons = {
-  AppTab.mushaf: (Icons.menu_book_outlined, Icons.menu_book_rounded),
-  AppTab.fihris: (Icons.format_list_bulleted_rounded, Icons.format_list_bulleted_rounded),
-  AppTab.hifz: (Icons.school_outlined, Icons.school_rounded),
-  AppTab.today: (Icons.wb_twilight_outlined, Icons.wb_twilight_rounded),
-  AppTab.more: (Icons.grid_view_outlined, Icons.grid_view_rounded),
-};
+/// Filled icon for each section (four rounded tiles for «المزيد»).
+Widget _tabIcon(AppTab tab, Color c) => switch (tab) {
+      AppTab.mushaf => Icon(Icons.menu_book_rounded, size: 27, color: c),
+      AppTab.fihris => Icon(Icons.view_list_rounded, size: 27, color: c),
+      AppTab.hifz => Icon(Icons.school_rounded, size: 27, color: c),
+      AppTab.today => Icon(Icons.wb_twilight_rounded, size: 27, color: c),
+      AppTab.more => SizedBox(
+          width: 27,
+          height: 27,
+          child: Padding(
+            padding: const EdgeInsets.all(2.5),
+            child: GridView.count(
+            crossAxisCount: 2,
+            mainAxisSpacing: 3,
+            crossAxisSpacing: 3,
+            padding: EdgeInsets.zero,
+            physics: const NeverScrollableScrollPhysics(),
+            children: [for (var i = 0; i < 4; i++) DecoratedBox(decoration: BoxDecoration(color: c, borderRadius: BorderRadius.circular(3.5)))],
+            ),
+          ),
+        ),
+    };
 
-/// Floating, frosted tab bar: an icon and label per section, the active one on a gold pill.
+/// Floating frosted tab bar: a translucent pill with filled white icons and labels; the
+/// active section sits on a darker inner pill with its icon and label in gold.
 class _TabBar extends StatelessWidget {
   const _TabBar({required this.shell});
   final ShellController shell;
   @override
   Widget build(BuildContext context) {
     final t = context.sk;
-    final bottom = math.max(MediaQuery.paddingOf(context).bottom, 12.0);
-    final bg = t.dark ? const Color(0xFF1B1A17) : t.bg;
+    final bottom = math.max(MediaQuery.paddingOf(context).bottom, 10.0);
+    final dark = t.dark;
+    final barColor = dark ? const Color(0xFF2B2B2B).withValues(alpha: .74) : const Color(0xFFFFFFFF).withValues(alpha: .72);
+    final activeColor = dark ? const Color(0xFF111111).withValues(alpha: .88) : const Color(0xFF000000).withValues(alpha: .07);
+    final ink = dark ? const Color(0xFFF4F4F4) : const Color(0xFF1C1C1E);
+    final gold = dark ? const Color(0xFFD9B26F) : const Color(0xFFA67C3D);
     return Padding(
-      padding: EdgeInsets.fromLTRB(16, 4, 16, bottom),
-      child: ClipRRect(
-        borderRadius: BorderRadius.circular(33),
-        child: BackdropFilter(
-          filter: ui.ImageFilter.blur(sigmaX: 18, sigmaY: 18),
-          child: Container(
-            height: 66,
-            padding: const EdgeInsets.all(5),
-            decoration: BoxDecoration(
-              color: bg.withValues(alpha: .88),
-              borderRadius: BorderRadius.circular(33),
-              border: Border.all(color: t.dark ? const Color(0x33D9B26F) : t.line),
-            ),
-            child: Row(children: [
-              for (final tab in AppTab.values)
-                Expanded(
-                  child: Semantics(
-                    button: true,
-                    selected: shell.tab == tab,
-                    label: tabLabels[tab],
-                    child: GestureDetector(
-                      behavior: HitTestBehavior.opaque,
-                      onTap: () => shell.go(tab),
-                      child: AnimatedContainer(
-                        duration: const Duration(milliseconds: 200),
-                        decoration: BoxDecoration(
-                          color: shell.tab == tab ? t.gold.withValues(alpha: t.dark ? .18 : .14) : Colors.transparent,
-                          borderRadius: BorderRadius.circular(28),
-                        ),
-                        child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
-                          Icon(shell.tab == tab ? _tabIcons[tab]!.$2 : _tabIcons[tab]!.$1, size: 24, color: shell.tab == tab ? t.gold : t.ink),
-                          const SizedBox(height: 3),
-                          Text(tabLabels[tab]!,
+      padding: EdgeInsets.fromLTRB(14, 4, 14, bottom),
+      child: Container(
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(32),
+          boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: dark ? .45 : .12), blurRadius: 24, offset: const Offset(0, 8))],
+        ),
+        child: ClipRRect(
+          borderRadius: BorderRadius.circular(32),
+          child: BackdropFilter(
+            filter: ui.ImageFilter.blur(sigmaX: 22, sigmaY: 22),
+            child: Container(
+              height: 64,
+              padding: const EdgeInsets.all(4),
+              decoration: BoxDecoration(
+                color: barColor,
+                borderRadius: BorderRadius.circular(32),
+                border: Border.all(color: dark ? Colors.white.withValues(alpha: .09) : Colors.black.withValues(alpha: .06)),
+              ),
+              child: Row(children: [
+                for (final tab in AppTab.values)
+                  Expanded(
+                    child: Semantics(
+                      button: true,
+                      selected: shell.tab == tab,
+                      label: tabLabels[tab],
+                      child: GestureDetector(
+                        behavior: HitTestBehavior.opaque,
+                        onTap: () => shell.go(tab),
+                        child: AnimatedContainer(
+                          duration: const Duration(milliseconds: 220),
+                          curve: Curves.easeOutCubic,
+                          decoration: BoxDecoration(
+                            color: shell.tab == tab ? activeColor : Colors.transparent,
+                            borderRadius: BorderRadius.circular(28),
+                          ),
+                          child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
+                            _tabIcon(tab, shell.tab == tab ? gold : ink),
+                            const SizedBox(height: 3),
+                            Text(
+                              tabLabels[tab]!,
                               maxLines: 1,
-                              style: sans(11, color: shell.tab == tab ? t.gold : t.ink, w: shell.tab == tab ? FontWeight.w600 : FontWeight.w400)),
-                        ]),
+                              style: sans(13, color: shell.tab == tab ? gold : ink, w: FontWeight.w600, height: 1.1),
+                            ),
+                          ]),
+                        ),
                       ),
                     ),
                   ),
-                ),
-            ]),
+              ]),
+            ),
           ),
         ),
       ),
