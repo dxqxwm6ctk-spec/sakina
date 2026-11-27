@@ -1,3 +1,4 @@
+import 'prayer_month_screen.dart';
 import 'dart:convert';
 
 import 'package:material_ui/material_ui.dart';
@@ -85,6 +86,7 @@ class MoreScreen extends StatelessWidget {
         group('العبادة', [
           RowTile(height: 44, label: 'أوقات الصلاة', value: prayer.cityLabel, chevron: true, onTap: () => push(const PrayerScreen())),
           RowTile(height: 44, label: 'اتجاه القبلة', chevron: true, onTap: () => push(const PrayerScreen())),
+          RowTile(height: 44, label: 'جدول مواقيت الشهر', chevron: true, onTap: () => push(const PrayerMonthScreen())),
           RowTile(height: 44, label: 'الأذكار', chevron: true, onTap: () => push(const AzkarScreen())),
           RowTile(height: 44, label: 'المسبحة', chevron: true, onTap: () => push(const TasbeehScreen())),
           RowTile(height: 44, label: 'التحميلات', chevron: true, onTap: () => push(const DownloadsScreen())),

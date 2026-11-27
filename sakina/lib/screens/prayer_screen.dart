@@ -1,3 +1,4 @@
+import 'prayer_month_screen.dart';
 import 'dart:math' as math;
 
 import 'package:flutter/foundation.dart';
@@ -83,6 +84,11 @@ class PrayerScreen extends StatelessWidget {
         ),
         const SizedBox(height: 16),
         GroupCard(children: [
+          RowTile(
+            label: 'جدول مواقيت الشهر',
+            chevron: true,
+            onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const PrayerMonthScreen())),
+          ),
           RowTile(
             label: 'تنبيه الأذان',
             trailing: SkSwitch(
