@@ -18,6 +18,7 @@ import '../settings_screen.dart';
 import '../shell.dart';
 import '../tafsir_screen.dart';
 import '../../l10n/tr.dart';
+import 'browse_pages.dart';
 
 /// Floating controls shown over the Mushaf when the middle of the page is tapped:
 /// index, title, search and settings on top; the prayer strip; surah, page progress,
@@ -411,7 +412,24 @@ class _PageScrubberState extends State<_PageScrubber> {
           Container(width: 40, height: 4, decoration: BoxDecoration(color: ink.withValues(alpha: .3), borderRadius: BorderRadius.circular(2))),
           const SizedBox(height: 8),
           Row(children: [
-            Expanded(child: Text(s.name, maxLines: 1, style: sans(16, w: FontWeight.w600, color: ink))),
+            // Surah name: opens «وضع التصفح» (all pages as thumbnails).
+            Expanded(
+              child: Align(
+                alignment: AlignmentDirectional.centerStart,
+                child: GestureDetector(
+                  onTap: () => openBrowsePages(context),
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                    decoration: BoxDecoration(color: gold.withValues(alpha: .16), borderRadius: BorderRadius.circular(18)),
+                    child: Row(mainAxisSize: MainAxisSize.min, children: [
+                      Icon(Icons.auto_stories_rounded, size: 18, color: gold),
+                      const SizedBox(width: 6),
+                      Flexible(child: Text(s.name, maxLines: 1, overflow: TextOverflow.ellipsis, style: sans(16, w: FontWeight.w700, color: gold))),
+                    ]),
+                  ),
+                ),
+              ),
+            ),
             GestureDetector(
               onTap: widget.onJump,
               child: Text(tr('الصفحة {0}', [ar(p)]), style: sans(22, w: FontWeight.w700, color: gold)),

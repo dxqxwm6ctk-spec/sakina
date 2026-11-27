@@ -747,4 +747,5 @@ const enStrings = <String, String>{
   'تُحمَّل قائمة الكتب عند الاتصال بالإنترنت.': 'The book list loads when you are online.',
   'إزالة': 'Remove',
   'إضافة': 'Add',
+  'الصفحة الحالية': 'Current page',
 };
