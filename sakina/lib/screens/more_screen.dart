@@ -15,11 +15,11 @@ import '../state/worship_state.dart';
 import '../theme/tokens.dart';
 import '../util/arabic.dart';
 import '../widgets/common.dart';
+import 'audio_library_screen.dart';
 import 'azkar_screen.dart';
 import 'bookmarks_screen.dart';
 import 'downloads_screen.dart';
 import 'khatma_screen.dart';
-import 'listen_screen.dart';
 import 'mushaf/mushaf_overlay.dart';
 import 'prayer_month_screen.dart';
 import 'prayer_screen.dart';
@@ -91,7 +91,7 @@ class MoreScreen extends StatelessWidget {
         () => push(const KhatmaScreen()),
       ),
       _Tool(tr('جدول المواقيت'), Icons.table_rows_rounded, const Color(0xFF6B7889), tr('شهر هجري كامل'), () => push(const PrayerMonthScreen())),
-      _Tool(tr('الاستماع'), Icons.headphones_rounded, const Color(0xFF7A69A8), tr('التلاوات والقرّاء'), () => push(const ListenScreen())),
+      _Tool(tr('الاستماع'), Icons.headphones_rounded, const Color(0xFF7A69A8), tr('التلاوات والقرّاء'), () => push(const AudioLibraryScreen())),
       _Tool(tr('البحث في القرآن'), Icons.manage_search_rounded, const Color(0xFF4C5F8C), tr('بالكلمة أو المعنى'), () => push(const SearchScreen())),
       _Tool(tr('التحميلات'), Icons.download_rounded, const Color(0xFF6F8A4A), tr('للقراءة دون اتصال'), () => push(const DownloadsScreen())),
       _Tool(tr('أدوات الشاشة'), Icons.widgets_rounded, const Color(0xFF9A7A3A), tr('الويدجت على الشاشة الرئيسية'), () => push(const WidgetsScreen())),

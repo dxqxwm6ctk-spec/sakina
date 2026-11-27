@@ -81,7 +81,7 @@ List<Reciter> parseMp3QuranReciters(Map<String, dynamic> j, List<Reciter> existi
       final server = (m['server'] ?? '').toString();
       if (!server.startsWith('http')) continue;
       final mname = (m['name'] ?? '').toString();
-      final style = mname.contains('مجود') ? 'مجوّد' : (mname.contains('معلم') ? 'معلّم' : 'مرتّل');
+      final style = mname.contains('مجود') ? 'مجوّد' : (mname.contains('معلم') ? 'معلّم' : (mname.contains('حدر') ? 'حدر' : 'مرتّل'));
       var riwaya = mname.split(' - ').first.replaceFirst('رواية ', '').trim();
       if (riwaya.isEmpty || riwaya.contains('مرتل') || riwaya.contains('مجود')) riwaya = 'حفص عن عاصم';
       final key = '${normalizeArabic(name)}|$style';

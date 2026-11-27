@@ -262,7 +262,20 @@ class AppState extends ChangeNotifier {
     notifyListeners();
   }
 
+  /// Favourite reciters and the ones played recently (newest first).
+  Set<int> get favReciters => {for (final x in prefs.getStringList('favReciters') ?? const <String>[]) ?int.tryParse(x)};
+  List<int> get recentReciters => [for (final x in prefs.getStringList('recentReciters') ?? const <String>[]) ?int.tryParse(x)];
+
+  void toggleFavReciter(int id) {
+    final f = favReciters;
+    if (!f.remove(id)) f.add(id);
+    prefs.setStringList('favReciters', [for (final x in f) '$x']);
+    notifyListeners();
+  }
+
   void setReciter(int id, String name) {
+    final recent = [id, ...recentReciters.where((x) => x != id)].take(12);
+    prefs.setStringList('recentReciters', [for (final x in recent) '$x']);
     reciterId = id;
     reciterName = name;
     prefs.setInt('reciterId', id);

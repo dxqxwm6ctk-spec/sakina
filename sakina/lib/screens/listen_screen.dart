@@ -11,6 +11,7 @@ import '../state/app_state.dart';
 import '../theme/tokens.dart';
 import '../util/arabic.dart';
 import '../widgets/common.dart';
+import 'audio_library_screen.dart';
 import 'reciters_screen.dart';
 import '../l10n/tr.dart';
 
@@ -165,7 +166,7 @@ class ListenScreen extends StatelessWidget {
             Row(children: [
               Expanded(child: Text(tr('القرّاء'), style: sans(16, w: FontWeight.w700, color: t.ink))),
               GestureDetector(
-                onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const RecitersScreen())),
+                onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const AudioLibraryScreen())),
                 child: Text(tr('الكل ›'), style: sans(14, w: FontWeight.w600, color: t.gold)),
               ),
             ]),
@@ -208,7 +209,8 @@ class _ReciterAvatar extends StatelessWidget {
     final t = context.sk;
     final url = ReciterPhotos.urlFor(reciter);
     final words = reciter.name.split(' ').where((w) => w.isNotEmpty).toList();
-    final initials = words.isEmpty ? '' : (words.length > 2 && words.first == 'عبد' ? words[2] : words.last).characters.first;
+    final key = words.isEmpty ? '' : (words.length > 2 && words.first == 'عبد' ? words[2] : words.last);
+    final initials = key.isEmpty ? '' : (key.startsWith('ال') && key.length > 2 ? key.substring(2) : key).characters.first;
     final fallback = Container(
       color: t.gold.withValues(alpha: .18),
       alignment: Alignment.center,
