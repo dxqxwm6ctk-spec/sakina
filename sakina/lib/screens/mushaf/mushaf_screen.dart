@@ -1,5 +1,6 @@
 import 'package:flutter/gestures.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:flutter/scheduler.dart';
 import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 
@@ -147,10 +148,14 @@ class _MushafScreenState extends State<MushafScreen> {
   @override
   Widget build(BuildContext context) {
     final t = context.sk;
-    final st = context.watch<AppState>();
+    // Only what the pages themselves need is watched here; the page number, header
+    // and badge rebuild on their own (Consumer below), so turning a page does not
+    // rebuild the PageView and the pages around it.
+    final st = context.read<AppState>();
     final shell = context.watch<ShellController>();
-    final p = st.page;
-    final stopKey = st.stopAyah == null ? null : Quran.I.byId(st.stopAyah!).key;
+    final mode = context.select<AppState, ReadingMode>((a) => a.readingMode);
+    final stopAyah = context.select<AppState, int?>((a) => a.stopAyah);
+    final stopKey = stopAyah == null ? null : Quran.I.byId(stopAyah).key;
     final material = context.isMaterial;
 
     Widget pageTop(int p) {
@@ -248,7 +253,6 @@ class _MushafScreenState extends State<MushafScreen> {
     );
     }
 
-    final top = pageTop(p);
 
     final body = _zoom
         ? Listener(
@@ -294,12 +298,16 @@ class _MushafScreenState extends State<MushafScreen> {
             onPageChanged: (i) {
               app.setPage(i + 1);
               MushafSource.I.prefetch(i + 1);
+              // The pages two away are the next ones built during a swipe: prepare them now.
+              for (final q in [i + 3, i - 1]) {
+                SchedulerBinding.instance.scheduleTask(() => warmMushafPage(q), Priority.idle);
+              }
             },
             itemBuilder: (context, i) => ValueListenableBuilder<String?>(
               valueListenable: AudioService.I.currentKey,
               builder: (context, playing, _) {
                 final hl = _selected ?? playing;
-                return switch (st.readingMode) {
+                return switch (mode) {
                   // The binding edge sits on the right of odd pages and the left of even ones, like a book.
                   ReadingMode.pages => Stack(
                     children: [
@@ -330,16 +338,16 @@ class _MushafScreenState extends State<MushafScreen> {
           );
 
     // Page badge: right on odd pages, left on even pages (as in the printed Mushaf).
-    final bottom = SizedBox(
-      height: material ? 48 : 52,
-      child: Padding(
-        padding: const EdgeInsets.fromLTRB(18, 0, 18, 10),
-        child: Align(
-          alignment: p.isOdd ? Alignment.centerRight : Alignment.centerLeft,
-          child: GestureDetector(onTap: () => _jumpDialog(context), child: PageBadge(page: p)),
-        ),
-      ),
-    );
+    Widget bottom(int p) => SizedBox(
+          height: material ? 48 : 52,
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(18, 0, 18, 10),
+            child: Align(
+              alignment: p.isOdd ? Alignment.centerRight : Alignment.centerLeft,
+              child: GestureDetector(onTap: () => _jumpDialog(context), child: PageBadge(page: p)),
+            ),
+          ),
+        );
 
     // Keyboard: ← next page, → previous page (RTL Mushaf).
     return CallbackShortcuts(
@@ -358,20 +366,26 @@ class _MushafScreenState extends State<MushafScreen> {
                 child: Column(
                   children: [
                     // Hidden while the tap overlay shows its own floating top bar.
-                    AnimatedOpacity(opacity: shell.chrome ? 0 : 1, duration: const Duration(milliseconds: 200), child: _zoom ? const SizedBox.shrink() : top),
+                    AnimatedOpacity(
+                      opacity: shell.chrome ? 0 : 1,
+                      duration: const Duration(milliseconds: 200),
+                      child: _zoom ? const SizedBox.shrink() : Consumer<AppState>(builder: (_, a, _) => pageTop(a.page)),
+                    ),
                     Expanded(child: body),
-                    if (!_zoom) bottom,
+                    if (!_zoom) Consumer<AppState>(builder: (_, a, _) => bottom(a.page)),
                   ],
                 ),
               ),
             ),
             // Tap the middle of the page: floating controls over a dimmed page.
             Positioned.fill(
-              child: MushafOverlay(
+              child: Consumer<AppState>(
+                builder: (_, a, _) => MushafOverlay(
                 visible: shell.chrome && shell.tab == AppTab.mushaf,
-                page: p,
+                page: a.page,
                 onHide: shell.toggleChrome,
                 onJump: () => _jumpDialog(context),
+              ),
               ),
             ),
           ],

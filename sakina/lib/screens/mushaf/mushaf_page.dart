@@ -12,6 +12,19 @@ import '../../util/arabic.dart';
 typedef AyahCallback = void Function(Ayah ayah);
 
 /// One printed Mushaf page (15 lines), as on screen 01 / prototype.
+/// Lays out page [p]'s glyphs once (loads its font, fills the width cache), so
+/// building it later, mid-swipe, is cheap. Run while the app is idle.
+void warmMushafPage(int p) {
+  if (p < 1 || p > 604) return;
+  final l = MushafSource.I.page(p);
+  final fam = l.fontFamily ?? kUthmani;
+  for (final line in l.lines) {
+    for (final w in line.words) {
+      if (!(w.isEnd && !l.isQcf)) _MushafPageState._measure(w.glyph, fam, 20);
+    }
+  }
+}
+
 class MushafPage extends StatefulWidget {
   const MushafPage({super.key, required this.page, this.highlight, this.stop, this.onAyahLongPress});
   final int page;
