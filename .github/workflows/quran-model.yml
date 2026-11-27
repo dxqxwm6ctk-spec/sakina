@@ -1,0 +1,39 @@
+name: Quran ASR model (one-off)
+
+# Converts tarteel-ai/whisper-base-ar-quran (Apache-2.0) to a quantised whisper.cpp
+# ggml file for on-device recitation following. The file is uploaded as an artifact.
+on:
+  workflow_dispatch:
+
+jobs:
+  convert:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Tools
+        run: |
+          pip install --quiet torch --index-url https://download.pytorch.org/whl/cpu
+          pip install --quiet transformers numpy huggingface_hub
+          git clone --depth 1 https://github.com/ggml-org/whisper.cpp
+          git clone --depth 1 https://github.com/openai/whisper openai-whisper
+      - name: Download model
+        run: python3 -c "from huggingface_hub import snapshot_download; snapshot_download('tarteel-ai/whisper-base-ar-quran', local_dir='hf', allow_patterns=['*.json','*.txt','pytorch_model.bin'])"
+      - name: Convert to ggml
+        run: |
+          mkdir out
+          python3 whisper.cpp/models/convert-h5-to-ggml.py hf openai-whisper out
+          ls -la out
+      - name: Quantise
+        run: |
+          cd whisper.cpp && cmake -B build -DCMAKE_BUILD_TYPE=Release -DWHISPER_BUILD_TESTS=OFF > /dev/null && cmake --build build --target whisper-quantize whisper-cli -j 4 > /dev/null
+          ./build/bin/whisper-quantize ../out/ggml-model.bin ../out/ggml-quran-base-q5_1.bin q5_1
+          ls -la ../out
+          sha256sum ../out/ggml-quran-base-q5_1.bin
+      - name: Sanity transcription
+        run: |
+          cd whisper.cpp
+          curl -sL -o a.mp3 https://everyayah.com/data/Alafasy_128kbps/001002.mp3 || true
+          if [ -s a.mp3 ]; then ffmpeg -loglevel error -i a.mp3 -ar 16000 -ac 1 a.wav && ./build/bin/whisper-cli -m ../out/ggml-quran-base-q5_1.bin -l ar -f a.wav -nt; fi
+      - uses: actions/upload-artifact@v4
+        with:
+          name: quran-model
+          path: out/ggml-quran-base-q5_1.bin
