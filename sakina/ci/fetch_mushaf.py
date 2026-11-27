@@ -55,12 +55,13 @@ def words(p):
     out = []
     page = 1
     while page:
-        j = json.loads(get(f'{API}/verses/by_page/{p}?words=true&word_fields=code_v2,line_number,v2_page'
+        j = json.loads(get(f'{API}/verses/by_page/{p}?words=true&word_fields=code_v1,code_v2,line_number,v1_page,v2_page,line_v1,line_v2'
                            f'&fields=verse_key&per_page=50&page={page}'))
         for v in j['verses']:
             s, a = map(int, v['verse_key'].split(':'))
             for w in v['words']:
-                out.append((w['v2_page'], w['line_number'], w['position'], s, a, w['code_v2'], 1 if w['char_type_name'] == 'end' else 0))
+                out.append((w['v2_page'], w['line_v2'], w['position'], s, a, w['code_v2'], 1 if w['char_type_name'] == 'end' else 0,
+                            w['v1_page'], w['line_v1'], w['code_v1'], w['line_number']))
         page = (j.get('pagination') or {}).get('next_page')
     return out
 
@@ -72,19 +73,27 @@ def main():
     print('fonts ok')
     with ThreadPoolExecutor(8) as ex:
         allw = [w for ws in ex.map(words, range(1, 605)) for w in ws]
-    seen = set()
-    layout = {}
-    for v2, line, pos, s, a, code, end in sorted(allw, key=lambda w: (w[0], w[1], w[3], w[4], w[2])):
-        k = (s, a, pos)
-        if k in seen:
-            continue
-        seen.add(k)
-        layout.setdefault(str(v2), {}).setdefault(str(line), []).append([code, s, a, end])
-    missing = [p for p in range(1, 605) if str(p) not in layout]
-    if missing:
-        sys.exit(f'pages without words: {missing[:20]}')
-    with open(os.path.join(OUT, 'layout.json'), 'w', encoding='utf-8') as f:
-        json.dump(layout, f, ensure_ascii=False, separators=(',', ':'))
+    def build(page_i, line_i, code_i):
+        seen, layout = set(), {}
+        for w in sorted(allw, key=lambda w: (w[page_i], w[line_i], w[3], w[4], w[2])):
+            k = (w[3], w[4], w[2])
+            if k in seen:
+                continue
+            seen.add(k)
+            layout.setdefault(str(w[page_i]), {}).setdefault(str(w[line_i]), []).append([w[code_i], w[3], w[4], w[6]])
+        missing = [p for p in range(1, 605) if str(p) not in layout]
+        if missing:
+            sys.exit(f'pages without words: {missing[:20]}')
+        return layout, len(seen)
+
+    diff = sum(1 for w in allw if w[10] != w[1])
+    print('words where line_number != line_v2:', diff)
+    v2, n = build(0, 1, 5)
+    v1, _ = build(7, 8, 9)
+    for name, data in (('layout.json', v2), ('layout_v1.json', v1)):
+        with open(os.path.join(OUT, name), 'w', encoding='utf-8') as f:
+            json.dump(data, f, ensure_ascii=False, separators=(',', ':'))
+    seen = range(n)
     print('layout ok', len(seen), 'words')
 
 
