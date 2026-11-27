@@ -1,0 +1,11 @@
+name: Xcode probe (one-off)
+on:
+  workflow_dispatch:
+jobs:
+  probe:
+    strategy:
+      matrix:
+        os: [macos-15, macos-26]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - run: ls -d /Applications/Xcode*.app; xcodebuild -version
