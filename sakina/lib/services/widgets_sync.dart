@@ -71,7 +71,7 @@ String timelineDay(PrayerService prayer, DateTime day, int hijriOffset) {
   HijriCalendar.setLocal('ar');
   final h = HijriCalendar.fromDate(day.add(Duration(days: hijriOffset)));
   String two(int n) => n.toString().padLeft(2, '0');
-  final head = '${day.year}-${two(day.month)}-${two(day.day)}|${ar(h.hDay)}|${h.longMonthName}|${arWeekdays[day.weekday - 1]}، ${ar(day.day)} ${arMonths[day.month - 1]}';
+  final head = '${day.year}-${two(day.month)}-${two(day.day)}|${ar(h.hDay)}|${hijriMonths[h.hMonth - 1]}|${arWeekdays[day.weekday - 1]}، ${ar(day.day)} ${arMonths[day.month - 1]}';
   return [
     head,
     for (final p in prayer.slotsOn(day)) '${p.key}|${p.name}|${arTime(p.time, suffix: false)}|${p.time.millisecondsSinceEpoch}',

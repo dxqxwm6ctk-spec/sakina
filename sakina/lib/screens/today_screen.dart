@@ -22,7 +22,7 @@ String hijriToday([DateTime? d]) {
   HijriCalendar.setLocal('ar');
   // Settings → التعديل اليدوي للتاريخ الهجري shifts the calculated date by whole days.
   final h = HijriCalendar.fromDate((d ?? DateTime.now()).add(Duration(days: prefs.getInt('hijriOffset') ?? 0)));
-  return '${ar(h.hDay)} ${h.longMonthName} ${ar(h.hYear)}';
+  return '${ar(h.hDay)} ${hijriMonths[h.hMonth - 1]} ${ar(h.hYear)}';
 }
 
 String dateLine([DateTime? d]) {

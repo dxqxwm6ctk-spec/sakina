@@ -220,7 +220,7 @@ Future<void> shareAyahImage(BuildContext context, Ayah a) async {
       top: 0,
       child: RepaintBoundary(
         key: key,
-        child: Directionality(
+        child: Material(type: MaterialType.transparency, child: Directionality(
           textDirection: TextDirection.rtl,
           child: Container(
             width: 360,
@@ -243,7 +243,7 @@ Future<void> shareAyahImage(BuildContext context, Ayah a) async {
               Text('سَكِينة', style: amiri(16, color: t.gold)),
             ]),
           ),
-        ),
+        )),
       ),
     ),
   );

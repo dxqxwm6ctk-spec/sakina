@@ -103,7 +103,7 @@ class _PrayerMonthScreenState extends State<PrayerMonthScreen> {
           key: key,
           child: MediaQuery(
             data: const MediaQueryData(),
-            child: Directionality(textDirection: TextDirection.rtl, child: _A4(days: days, title: title, range: range, place: place)),
+            child: Material(type: MaterialType.transparency, child: Directionality(textDirection: TextDirection.rtl, child: _A4(days: days, title: title, range: range, place: place))),
           ),
         ),
       ),
@@ -133,7 +133,7 @@ class _PrayerMonthScreenState extends State<PrayerMonthScreen> {
               key: key,
               child: MediaQuery(
                 data: const MediaQueryData(),
-                child: Directionality(textDirection: TextDirection.rtl, child: _A4(days: days, title: title, range: range, place: place)),
+                child: Material(type: MaterialType.transparency, child: Directionality(textDirection: TextDirection.rtl, child: _A4(days: days, title: title, range: range, place: place))),
               ),
             ),
           ),
@@ -173,7 +173,7 @@ class _PrayerMonthScreenState extends State<PrayerMonthScreen> {
     final prayer = context.watch<PrayerService>();
     final days = _days(prayer);
     final h = _h(first);
-    final title = '${h.longMonthName} ${ar(h.hYear)}';
+    final title = '${hijriMonths[h.hMonth - 1]} ${ar(h.hYear)}';
     final range = _gregRange(days);
     final place = prayer.cityLabel;
     final gold = t.dark ? const Color(0xFFE2B33C) : const Color(0xFFA67C3D);

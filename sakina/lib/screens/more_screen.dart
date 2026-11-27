@@ -663,7 +663,7 @@ class _PrayerCardState extends State<_PrayerCard> {
                     ar(h.hDay),
                     style: sans(24, w: FontWeight.w700, color: t.ink),
                   ),
-                  Text(h.longMonthName, style: sans(15, color: t.muted)),
+                  Text(hijriMonths[h.hMonth - 1], style: sans(15, color: t.muted)),
                 ],
               ),
               const Spacer(),
