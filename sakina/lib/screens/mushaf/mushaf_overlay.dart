@@ -1,5 +1,7 @@
 import 'dart:ui' as ui;
 
+import 'package:flutter/services.dart';
+
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
@@ -60,7 +62,7 @@ class MushafOverlay extends StatelessWidget {
             right: 16,
             bottom: tabBarH + 10,
             child: Column(mainAxisSize: MainAxisSize.min, children: [
-              _PageRow(page: page, onJump: onJump),
+              _PageScrubber(page: page, onJump: onJump),
               const SizedBox(height: 10),
               _PlayerBar(page: page),
             ]),
@@ -137,7 +139,6 @@ class _TopBar extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final shell = context.read<ShellController>();
-    final s = Quran.I.headerSurahOfPage(page);
     return SizedBox(
       height: 56,
       child: Row(children: [
@@ -146,7 +147,7 @@ class _TopBar extends StatelessWidget {
           child: SizedBox(width: 56, height: 56, child: _IconBtn(icon: Icons.sort_rounded, label: 'الفهرس', size: 28, onTap: () => shell.go(AppTab.fihris))),
         ),
         Expanded(
-          child: Text('سورة ${s.name}',
+          child: Text('وضع التصفح',
               textAlign: TextAlign.center, maxLines: 1, overflow: TextOverflow.ellipsis, style: sans(19, w: FontWeight.w600, color: glassInk(context))),
         ),
         GlassBox(
@@ -155,6 +156,8 @@ class _TopBar extends StatelessWidget {
             height: 56,
             child: Row(mainAxisSize: MainAxisSize.min, children: [
               const SizedBox(width: 6),
+              _IconBtn(icon: Icons.more_horiz_rounded, label: 'المزيد', size: 28, onTap: () => _moreSheet(context, page)),
+              _IconBtn(icon: Icons.text_fields_rounded, label: 'خيارات القراءة', size: 26, onTap: () => _readingSheet(context)),
               _IconBtn(icon: Icons.search_rounded, label: 'البحث', size: 28, onTap: () => _push(context, const SearchScreen())),
               _IconBtn(icon: Icons.settings, label: 'الإعدادات', size: 28, onTap: () => _push(context, const SettingsScreen())),
               const SizedBox(width: 6),
@@ -194,59 +197,6 @@ class _PrayerStrip extends StatelessWidget {
         Text(next.name, style: sans(14, color: muted)),
         const SizedBox(width: 6),
         Text('بعد ${arCountdown(next.time.difference(now))}', style: sans(15, w: FontWeight.w700, color: ink)),
-      ]),
-    );
-  }
-}
-
-class _PageRow extends StatelessWidget {
-  const _PageRow({required this.page, required this.onJump});
-  final int page;
-  final VoidCallback onJump;
-  @override
-  Widget build(BuildContext context) {
-    final t = context.sk;
-    final shell = context.read<ShellController>();
-    final s = Quran.I.headerSurahOfPage(page);
-    return SizedBox(
-      height: 56,
-      child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-        Expanded(
-          flex: 5,
-          child: GestureDetector(
-            onTap: () => shell.go(AppTab.fihris),
-            child: GlassBox(
-              padding: const EdgeInsets.symmetric(horizontal: 16),
-              child: Row(children: [
-                Icon(Icons.menu_book_rounded, size: 20, color: t.ink),
-                const SizedBox(width: 10),
-                Expanded(child: Text(s.name, maxLines: 1, overflow: TextOverflow.ellipsis, style: amiri(19, color: t.ink, height: 1.2))),
-              ]),
-            ),
-          ),
-        ),
-        const SizedBox(width: 8),
-        Expanded(
-          flex: 5,
-          child: GestureDetector(
-            onTap: onJump,
-            child: GlassBox(
-              padding: const EdgeInsets.symmetric(horizontal: 16),
-              child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
-                Text('الصفحة ${ar(page)}', style: sans(15, w: FontWeight.w600, color: t.gold)),
-                const SizedBox(height: 6),
-                ClipRRect(
-                  borderRadius: BorderRadius.circular(2),
-                  child: LinearProgressIndicator(value: page / 604, minHeight: 3, backgroundColor: t.line, valueColor: AlwaysStoppedAnimation(t.gold)),
-                ),
-              ]),
-            ),
-          ),
-        ),
-        const SizedBox(width: 8),
-        GlassBox(radius: 28, child: _IconBtn(icon: Icons.more_horiz_rounded, label: 'المزيد', onTap: () => _moreSheet(context, page))),
-        const SizedBox(width: 8),
-        GlassBox(radius: 28, child: _IconBtn(icon: Icons.text_fields_rounded, label: 'خيارات القراءة', onTap: () => _readingSheet(context))),
       ]),
     );
   }
@@ -408,4 +358,107 @@ void _moreSheet(BuildContext context, int page) {
       row(Icons.track_changes_rounded, 'الختمة والورد', () => nav.push(MaterialPageRoute(builder: (_) => const KhatmaScreen()))),
     ]),
   ]);
+}
+
+/// «وضع التصفح»: surah, page and juz over a tick ruler; drag it right or left to run
+/// through the pages (one tick per page), with a light tick of haptics per page.
+class _PageScrubber extends StatefulWidget {
+  const _PageScrubber({required this.page, required this.onJump});
+  final int page;
+  final VoidCallback onJump;
+  @override
+  State<_PageScrubber> createState() => _PageScrubberState();
+}
+
+class _PageScrubberState extends State<_PageScrubber> {
+  static const _gap = 15.0; // px per page
+  double? _drag; // fractional page while dragging
+  double _start = 0;
+
+  void _go(double v) {
+    final p = v.round().clamp(1, 604);
+    final app = context.read<AppState>();
+    if (p != app.page) {
+      HapticFeedback.selectionClick();
+      app.setPage(p, record: false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final value = _drag ?? widget.page.toDouble();
+    final p = value.round().clamp(1, 604);
+    final s = Quran.I.headerSurahOfPage(p);
+    final ink = glassInk(context), muted = glassMuted(context), gold = glassGold(context);
+    return GestureDetector(
+      behavior: HitTestBehavior.opaque,
+      onHorizontalDragStart: (_) => setState(() => _drag = _start = widget.page.toDouble()),
+      // The ruler follows the finger; later pages lie to the left, as in the printed Mushaf.
+      onHorizontalDragUpdate: (d) {
+        final v = ((_drag ?? _start) + d.delta.dx / _gap).clamp(1.0, 604.0);
+        setState(() => _drag = v);
+        _go(v);
+      },
+      onHorizontalDragEnd: (_) {
+        if (_drag != null) _go(_drag!);
+        setState(() => _drag = null);
+      },
+      child: GlassBox(
+        radius: 30,
+        padding: const EdgeInsets.fromLTRB(20, 8, 20, 14),
+        child: Column(mainAxisSize: MainAxisSize.min, children: [
+          Container(width: 40, height: 4, decoration: BoxDecoration(color: ink.withValues(alpha: .3), borderRadius: BorderRadius.circular(2))),
+          const SizedBox(height: 8),
+          Row(children: [
+            Expanded(child: Text(s.name, maxLines: 1, style: sans(16, w: FontWeight.w600, color: ink))),
+            GestureDetector(
+              onTap: widget.onJump,
+              child: Text('الصفحة ${ar(p)}', style: sans(22, w: FontWeight.w700, color: gold)),
+            ),
+            Expanded(child: Text('الجزء ${ar(Quran.I.juzOfPage(p))}', textAlign: TextAlign.end, maxLines: 1, style: sans(15, color: muted))),
+          ]),
+          const SizedBox(height: 12),
+          SizedBox(
+            height: 30,
+            child: CustomPaint(size: Size.infinite, painter: _Ruler(value: value, gap: _gap, tick: ink.withValues(alpha: .35), mark: gold)),
+          ),
+        ]),
+      ),
+    );
+  }
+}
+
+class _Ruler extends CustomPainter {
+  _Ruler({required this.value, required this.gap, required this.tick, required this.mark});
+  final double value, gap;
+  final Color tick, mark;
+  @override
+  void paint(Canvas canvas, Size size) {
+    final cx = size.width / 2;
+    final p = Paint()
+      ..color = tick
+      ..strokeWidth = 2
+      ..strokeCap = StrokeCap.round;
+    final n = (size.width / gap / 2).ceil() + 1;
+    final base = value.floor();
+    final frac = value - base;
+    for (var i = -n; i <= n; i++) {
+      final page = base + i;
+      if (page < 1 || page > 604) continue;
+      // Higher pages sit to the left of the centre.
+      final x = cx - (i - frac) * gap;
+      if (x < 0 || x > size.width) continue;
+      final edge = (1 - ((x - cx).abs() / cx)).clamp(0.25, 1.0);
+      p.color = tick.withValues(alpha: tick.a * edge);
+      final h = page % 5 == 0 ? size.height * .7 : size.height * .5;
+      canvas.drawLine(Offset(x, (size.height - h) / 2), Offset(x, (size.height + h) / 2), p);
+    }
+    canvas.drawRRect(
+      RRect.fromRectAndRadius(Rect.fromCenter(center: Offset(cx, size.height / 2), width: 5, height: size.height), const Radius.circular(3)),
+      Paint()..color = mark,
+    );
+  }
+
+  @override
+  bool shouldRepaint(_Ruler o) => o.value != value || o.tick != tick || o.mark != mark;
 }
