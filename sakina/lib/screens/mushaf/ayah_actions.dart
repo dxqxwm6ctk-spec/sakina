@@ -17,6 +17,7 @@ import '../downloads_screen.dart';
 import '../tafsir_screen.dart';
 import 'ayah_sheet.dart';
 import 'mushaf_overlay.dart';
+import 'share_screen.dart';
 
 /// Long-press on an ayah: a glass card with the ayah and its actions, and a
 /// tafsir sheet under it. [onAyah] follows the sheet's next/previous so the
@@ -128,13 +129,13 @@ class _AyahActionsState extends State<_AyahActions> {
         Icons.ios_share_rounded,
         'مشاركة',
         () {
-          nav.pop();
-          SharePlus.instance.share(ShareParams(text: ayahShareText(a)));
-        },
-        () {
           final ctx = nav.context;
           nav.pop();
-          shareAyahImage(ctx, a);
+          openShare(ctx, a);
+        },
+        () {
+          nav.pop();
+          SharePlus.instance.share(ShareParams(text: ayahShareText(a)));
         },
       ),
       (
