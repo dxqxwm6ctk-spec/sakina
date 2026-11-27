@@ -15,6 +15,7 @@ import '../../util/arabic.dart';
 import '../../widgets/common.dart';
 import '../tafsir_screen.dart';
 import 'mushaf_page.dart';
+import '../../l10n/tr.dart';
 
 String ayahRef(Ayah a) => '${Quran.I.surah(a.surah).name} · ${ar(a.number)}';
 String ayahShareText(Ayah a) => '﴿${a.text}﴾\n[${Quran.I.surah(a.surah).name}: ${ar(a.number)}]';
@@ -43,42 +44,42 @@ class AyahSheet extends StatelessWidget {
     final messenger = ScaffoldMessenger.of(context);
     void say(String m) => messenger.showSnackBar(SnackBar(content: Text(m), duration: const Duration(seconds: 2)));
     final actions = <(String, VoidCallback)>[
-      ('تفسير', () {
+      (tr('تفسير'), () {
         nav.pop();
         nav.push(MaterialPageRoute(builder: (_) => TafsirScreen(ayah: a)));
       }),
-      ('استماع', () {
+      (tr('استماع'), () {
         nav.pop();
         AudioService.I.playFrom(a);
       }),
-      ('علامة', () {
+      (tr('علامة'), () {
         app.toggleBookmark(a.page, ayahId: a.id);
         nav.pop();
-        say('أُضيفت علامة على ${ayahRef(a)}');
+        say(tr('أُضيفت علامة على {0}', [ayahRef(a)]));
       }),
-      ('ملاحظة', () {
+      (tr('ملاحظة'), () {
         final ctx = nav.context;
         nav.pop();
         editNote(ctx, a);
       }),
-      ('نسخ', () {
+      (tr('نسخ'), () {
         Clipboard.setData(ClipboardData(text: ayahShareText(a)));
         nav.pop();
-        say('نُسخت الآية');
+        say(tr('نُسخت الآية'));
       }),
-      ('مشاركة', () {
+      (tr('مشاركة'), () {
         nav.pop();
         SharePlus.instance.share(ShareParams(text: ayahShareText(a)));
       }),
-      ('صورة', () {
+      (tr('صورة'), () {
         final ctx = nav.context;
         nav.pop();
         shareAyahImage(ctx, a);
       }),
-      ('تكرار', () {
+      (tr('تكرار'), () {
         nav.pop();
         AudioService.I.playAyah(a, repeat: 3);
-        say('تكرار الآية ثلاث مرات');
+        say(tr('تكرار الآية ثلاث مرات'));
       }),
     ];
     return Container(
@@ -94,16 +95,16 @@ class AyahSheet extends StatelessWidget {
         Row(children: [
           Expanded(
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text('${s.name} · الآية ${ar(a.number)}', style: amiri(20, color: t.ink)),
-              Text('الجزء ${ar(Quran.I.juzOfAyah(a.id))} · الصفحة ${ar(a.page)}', style: sans(12, color: t.muted)),
+              Text(tr('{0} · الآية {1}', [s.name, ar(a.number)]), style: amiri(20, color: t.ink)),
+              Text(tr('الجزء {0} · الصفحة {1}', [ar(Quran.I.juzOfAyah(a.id)), ar(a.page)]), style: sans(12, color: t.muted)),
             ]),
           ),
           IconButton(
-            tooltip: fav ? 'إزالة من المفضلة' : 'إضافة إلى المفضلة',
+            tooltip: fav ? tr('إزالة من المفضلة') : tr('إضافة إلى المفضلة'),
             onPressed: () => app.toggleFavorite(a.id),
             icon: Icon(fav ? Icons.star_rounded : Icons.star_outline_rounded, color: t.gold),
           ),
-          GestureDetector(onTap: () => Navigator.pop(context), child: Text('إغلاق', style: sans(13, color: t.gold))),
+          GestureDetector(onTap: () => Navigator.pop(context), child: Text(tr('إغلاق'), style: sans(13, color: t.gold))),
         ]),
         const SizedBox(height: 18),
         GridView.count(
@@ -142,7 +143,7 @@ class AyahSheet extends StatelessWidget {
               final set = app.stopAyah != a.id;
               app.setStop(a.id);
               nav.pop();
-              say(set ? 'وُضعت علامة التوقف عند ${ayahRef(a)}' : 'أُزيلت علامة التوقف');
+              say(set ? tr('وُضعت علامة التوقف عند {0}', [ayahRef(a)]) : tr('أُزيلت علامة التوقف'));
             },
             child: Container(
               height: 46,
@@ -152,7 +153,7 @@ class AyahSheet extends StatelessWidget {
                 Icon(app.stopAyah == a.id ? Icons.bookmark_remove_rounded : Icons.bookmark_add_rounded,
                     size: 18, color: app.stopAyah == a.id ? Colors.white : Sk.stopGreen),
                 const SizedBox(width: 8),
-                Text(app.stopAyah == a.id ? 'إزالة علامة التوقف' : 'علامة التوقف هنا',
+                Text(app.stopAyah == a.id ? tr('إزالة علامة التوقف') : tr('علامة التوقف هنا'),
                     style: sans(14, w: FontWeight.w600, color: app.stopAyah == a.id ? Colors.white : Sk.stopGreen)),
               ]),
             ),
@@ -163,13 +164,13 @@ class AyahSheet extends StatelessWidget {
           padding: const EdgeInsets.all(14),
           decoration: BoxDecoration(borderRadius: BorderRadius.circular(16), border: Border.all(color: t.line)),
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text('التفسير الميسّر', style: sans(11, color: t.gold, w: FontWeight.w600)),
+            Text(tr('التفسير الميسّر'), style: sans(11, color: t.gold, w: FontWeight.w600)),
             const SizedBox(height: 6),
             FutureBuilder<(String, String?)>(
               future: TafsirService.I.ayah(16, a),
               initialData: TafsirService.I.cachedMuyassar(a) != null ? (TafsirService.I.cachedMuyassar(a)!, null) : null,
               builder: (context, snap) => Text(
-                snap.hasData ? snap.data!.$1 : (snap.hasError ? 'يحتاج التفسير اتصالاً، أو حمّله من «التحميلات» ليعمل دون اتصال.' : '…'),
+                snap.hasData ? snap.data!.$1 : (snap.hasError ? tr('يحتاج التفسير اتصالاً، أو حمّله من «التحميلات» ليعمل دون اتصال.') : '…'),
                 maxLines: 4,
                 overflow: TextOverflow.ellipsis,
                 style: sans(13, color: t.body2, height: 1.9),
@@ -190,18 +191,18 @@ Future<void> editNote(BuildContext context, Ayah a) async {
     context: context,
     builder: (c) => AlertDialog(
       backgroundColor: t.bg,
-      title: Text('ملاحظة · ${ayahRef(a)}', style: amiri(20, color: t.ink)),
+      title: Text(tr('ملاحظة · {0}', [ayahRef(a)]), style: amiri(20, color: t.ink)),
       content: TextField(
         controller: ctrl,
         autofocus: true,
         maxLines: 5,
         minLines: 3,
         style: sans(15, color: t.ink),
-        decoration: InputDecoration(hintText: 'اكتب ملاحظتك…', hintStyle: sans(14, color: t.faint)),
+        decoration: InputDecoration(hintText: tr('اكتب ملاحظتك…'), hintStyle: sans(14, color: t.faint)),
       ),
       actions: [
-        TextButton(onPressed: () => Navigator.pop(c), child: Text('إلغاء', style: sans(14, color: t.muted))),
-        TextButton(onPressed: () => Navigator.pop(c, ctrl.text), child: Text('حفظ', style: sans(14, color: t.accent))),
+        TextButton(onPressed: () => Navigator.pop(c), child: Text(tr('إلغاء'), style: sans(14, color: t.muted))),
+        TextButton(onPressed: () => Navigator.pop(c, ctrl.text), child: Text(tr('حفظ'), style: sans(14, color: t.accent))),
       ],
     ),
   );
@@ -238,9 +239,9 @@ Future<void> shareAyahImage(BuildContext context, Ayah a) async {
                 style: quranText(22, color: t.ink, height: 2),
               ),
               const SizedBox(height: 14),
-              Text('سورة ${Quran.I.surah(a.surah).name} · ${ar(a.number)}', style: sans(12, color: t.muted)),
+              Text(tr('سورة {0} · {1}', [Quran.I.surah(a.surah).name, ar(a.number)]), style: sans(12, color: t.muted)),
               const SizedBox(height: 18),
-              Text('سَكِينة', style: amiri(16, color: t.gold)),
+              Text(tr('سَكِينة'), style: amiri(16, color: t.gold)),
             ]),
           ),
         )),
@@ -258,7 +259,7 @@ Future<void> shareAyahImage(BuildContext context, Ayah a) async {
       text: '${Quran.I.surah(a.surah).name} ${ar(a.number)}',
     ));
   } catch (e) {
-    if (context.mounted) toast(context, 'تعذّرت مشاركة الصورة');
+    if (context.mounted) toast(context, tr('تعذّرت مشاركة الصورة'));
   } finally {
     entry.remove();
   }

@@ -17,8 +17,10 @@ import '../theme/tokens.dart';
 import '../util/arabic.dart';
 import '../widgets/common.dart';
 import 'downloads_screen.dart';
+import 'language_screen.dart';
 import 'reciters_screen.dart';
 import 'today_screen.dart';
+import '../l10n/tr.dart';
 
 /// «إعدادات» (screen 10): grouped sections with a gold icon per section,
 /// page colours (the last swatch is the dark mode), reading, Hijri adjustment and reminders.
@@ -78,7 +80,7 @@ class SettingsScreen extends StatelessWidget {
     final swatches = Padding(
       padding: const EdgeInsets.fromLTRB(16, 16, 16, 14),
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-        Text('لون الصفحة', style: sans(15, color: t.ink)),
+        Text(tr('لون الصفحة'), style: sans(15, color: t.ink)),
         const SizedBox(height: 14),
         Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
           for (var i = 0; i <= pageTints.length; i++)
@@ -113,12 +115,12 @@ class SettingsScreen extends StatelessWidget {
       padding: const EdgeInsets.fromLTRB(16, 14, 16, 10),
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         Row(children: [
-          Text('حجم الخط', style: sans(15, color: t.ink)),
+          Text(tr('حجم الخط'), style: sans(15, color: t.ink)),
           const Spacer(),
           Text(ar(app.fontSize.round()), style: sans(14, color: t.muted)),
         ]),
         Row(children: [
-          Text('أ', style: amiri(16, color: t.muted)),
+          Text(tr('أ'), style: amiri(16, color: t.muted)),
           Expanded(
             child: SliderTheme(
               data: sliderTheme(),
@@ -128,20 +130,20 @@ class SettingsScreen extends StatelessWidget {
               ),
             ),
           ),
-          Text('أ', style: amiri(26, color: t.muted)),
+          Text(tr('أ'), style: amiri(26, color: t.muted)),
         ]),
-        Text('يُطبَّق على «نص متدفق» و«مع التفسير»؛ صفحات المصحف تتسع للشاشة تلقائياً.', style: sans(11, color: t.faint)),
+        Text(tr('يُطبَّق على «نص متدفق» و«مع التفسير»؛ صفحات المصحف تتسع للشاشة تلقائياً.'), style: sans(11, color: t.faint)),
       ]),
     );
 
     final readingMode = Padding(
       padding: const EdgeInsets.fromLTRB(16, 14, 16, 14),
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-        Text('طريقة القراءة', style: sans(15, color: t.ink)),
+        Text(tr('طريقة القراءة'), style: sans(15, color: t.ink)),
         const SizedBox(height: 10),
         Segmented<ReadingMode>(
           height: 36,
-          options: const [(ReadingMode.pages, 'صفحات'), (ReadingMode.flow, 'نص متدفق'), (ReadingMode.tafsir, 'مع التفسير')],
+          options: [(ReadingMode.pages, tr('صفحات')), (ReadingMode.flow, tr('نص متدفق')), (ReadingMode.tafsir, tr('مع التفسير'))],
           value: app.readingMode,
           onChanged: app.setReadingMode,
         ),
@@ -155,7 +157,7 @@ class SettingsScreen extends StatelessWidget {
         const SizedBox(height: 4),
         Center(
           child: Text(
-            app.hijriOffset == 0 ? 'دون تعديل' : '${app.hijriOffset > 0 ? '+' : '−'}${ar(app.hijriOffset.abs())} ${app.hijriOffset.abs() == 1 ? 'يوم' : 'يومان'}',
+            app.hijriOffset == 0 ? tr('دون تعديل') : '${app.hijriOffset > 0 ? '+' : '−'}${ar(app.hijriOffset.abs())} ${app.hijriOffset.abs() == 1 ? tr('يوم') : tr('يومان')}',
             style: sans(12, color: t.muted),
           ),
         ),
@@ -168,10 +170,10 @@ class SettingsScreen extends StatelessWidget {
         ),
         Row(children: [
           for (final v in [-2, -1, 0, 1, 2])
-            Expanded(child: Text(v == 0 ? '٠' : '${v > 0 ? '+' : '−'}${ar(v.abs())}', textAlign: TextAlign.center, style: sans(12, color: t.faint))),
+            Expanded(child: Text(v == 0 ? tr('٠') : '${v > 0 ? '+' : '−'}${ar(v.abs())}', textAlign: TextAlign.center, style: sans(12, color: t.faint))),
         ]),
         const SizedBox(height: 8),
-        Text('عدّل التاريخ إذا اختلفت رؤية الهلال في بلدك عن الحساب الفلكي.', style: sans(11, color: t.faint)),
+        Text(tr('عدّل التاريخ إذا اختلفت رؤية الهلال في بلدك عن الحساب الفلكي.'), style: sans(11, color: t.faint)),
       ]),
     );
 
@@ -179,19 +181,19 @@ class SettingsScreen extends StatelessWidget {
           context: context,
           builder: (c) => AlertDialog(
             backgroundColor: t.bg,
-            title: Text('شكر وتقدير', style: amiri(22, color: t.ink)),
+            title: Text(tr('شكر وتقدير'), style: amiri(22, color: t.ink)),
             content: SingleChildScrollView(
               child: Text(
-                'نص المصحف: مجمع الملك فهد لطباعة المصحف الشريف (خط حفص).\n'
-                'صفحات المصحف وخطوطها: Quran.com (QCF).\n'
-                'التلاوات: EveryAyah وmp3quran.\n'
-                'التفسير: التفسير الميسّر وغيره عبر Quran.com.\n'
-                'مواقيت الصلاة: مكتبة adhan.\n\n'
-                'جزى الله خيراً كل من أسهم في خدمة كتابه.',
+                tr('نص المصحف: مجمع الملك فهد لطباعة المصحف الشريف (خط حفص).\n') +
+                tr('صفحات المصحف وخطوطها: Quran.com (QCF).\n') +
+                tr('التلاوات: EveryAyah وmp3quran.\n') +
+                tr('التفسير: التفسير الميسّر وغيره عبر Quran.com.\n') +
+                tr('مواقيت الصلاة: مكتبة adhan.\n\n') +
+                tr('جزى الله خيراً كل من أسهم في خدمة كتابه.'),
                 style: sans(13, color: t.body2, height: 2),
               ),
             ),
-            actions: [TextButton(onPressed: () => Navigator.pop(c), child: Text('حسناً', style: sans(14, color: t.accent)))],
+            actions: [TextButton(onPressed: () => Navigator.pop(c), child: Text(tr('حسناً'), style: sans(14, color: t.accent)))],
           ),
         );
 
@@ -199,7 +201,7 @@ class SettingsScreen extends StatelessWidget {
       padding: const EdgeInsets.fromLTRB(20, 10, 20, 0),
       child: ListView(padding: const EdgeInsets.only(bottom: 40), children: [
         Row(children: [
-          Expanded(child: Text('إعدادات', style: amiri(34, color: t.ink, height: 1.3))),
+          Expanded(child: Text(tr('إعدادات'), style: amiri(34, color: t.ink, height: 1.3))),
           GestureDetector(
             onTap: () => Navigator.of(context).maybePop(),
             child: Container(
@@ -210,45 +212,55 @@ class SettingsScreen extends StatelessWidget {
             ),
           ),
         ]),
-        section(Icons.palette_outlined, 'عام', [swatches, fontSlider, readingMode]),
-        section(Icons.menu_book_outlined, 'القراءة', [
+        section(Icons.palette_outlined, tr('عام'), [
           RowTile(
-            label: 'الوضع الليلي التلقائي',
-            sub: 'حسب إعداد الجهاز',
+            label: tr('اللغة'),
+            value: app.lang == 'en' ? 'English' : 'العربية',
+            chevron: true,
+            onTap: () => Navigator.of(context).push(MaterialPageRoute(fullscreenDialog: true, builder: (_) => const LanguageScreen())),
+          ),
+          swatches,
+          fontSlider,
+          readingMode,
+        ]),
+        section(Icons.menu_book_outlined, tr('القراءة'), [
+          RowTile(
+            label: tr('الوضع الليلي التلقائي'),
+            sub: tr('حسب إعداد الجهاز'),
             trailing: SkSwitch(value: app.appearance == Appearance.auto, onChanged: (v) => app.setAppearance(v ? Appearance.auto : Appearance.paper)),
           ),
-          RowTile(label: 'تثبيت الشاشة أثناء القراءة', trailing: SkSwitch(value: app.keepAwake, onChanged: app.setKeepAwake)),
-          RowTile(label: 'إظهار الساعة', sub: 'شريط الحالة أعلى صفحة المصحف', trailing: SkSwitch(value: app.showClock, onChanged: app.setShowClock)),
-          const RowTile(label: 'الرواية', value: 'حفص عن عاصم'),
+          RowTile(label: tr('تثبيت الشاشة أثناء القراءة'), trailing: SkSwitch(value: app.keepAwake, onChanged: app.setKeepAwake)),
+          RowTile(label: tr('إظهار الساعة'), sub: tr('شريط الحالة أعلى صفحة المصحف'), trailing: SkSwitch(value: app.showClock, onChanged: app.setShowClock)),
+          RowTile(label: tr('الرواية'), value: tr('حفص عن عاصم')),
           RowTile(
-            label: 'القارئ الافتراضي',
+            label: tr('القارئ الافتراضي'),
             value: audio.reciter.name,
             chevron: true,
             onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const RecitersScreen())),
           ),
         ]),
-        section(Icons.calendar_month_outlined, 'التعديل اليدوي للتاريخ الهجري', [hijri]),
-        section(Icons.notifications_none_rounded, 'الإشعارات', [
+        section(Icons.calendar_month_outlined, tr('التعديل اليدوي للتاريخ الهجري'), [hijri]),
+        section(Icons.notifications_none_rounded, tr('الإشعارات'), [
           RowTile(
-            label: 'قراءة الكهف كل جمعة',
+            label: tr('قراءة الكهف كل جمعة'),
             trailing: SkSwitch(value: app.kahfReminder, onChanged: (v) => toggleNotify(v, (x) => app.setReminder('kahf', x))),
           ),
           RowTile(
-            label: 'آية اليوم',
-            sub: 'كل صباح الساعة ٨',
+            label: tr('آية اليوم'),
+            sub: tr('كل صباح الساعة ٨'),
             trailing: SkSwitch(value: app.dailyAyahReminder, onChanged: (v) => toggleNotify(v, (x) => app.setReminder('dailyAyah', x))),
           ),
           RowTile(
-            label: 'تذكير الورد',
-            sub: app.wirdReminder ? 'كل يوم ${arTime(DateTime(2000, 1, 1, app.wirdTime.hour, app.wirdTime.minute))} · اضغط للتغيير' : null,
+            label: tr('تذكير الورد'),
+            sub: app.wirdReminder ? tr('كل يوم {0} · اضغط للتغيير', [arTime(DateTime(2000, 1, 1, app.wirdTime.hour, app.wirdTime.minute))]) : null,
             onTap: app.wirdReminder ? pickTime : null,
             trailing: SkSwitch(value: app.wirdReminder, onChanged: (v) => toggleNotify(v, app.setWird)),
           ),
-          RowTile(label: 'تنبيهات مواقيت الصلوات', trailing: SkSwitch(value: app.adhanAlerts, onChanged: (v) => toggleNotify(v, app.setAdhanAlerts))),
+          RowTile(label: tr('تنبيهات مواقيت الصلوات'), trailing: SkSwitch(value: app.adhanAlerts, onChanged: (v) => toggleNotify(v, app.setAdhanAlerts))),
           if (Push.supported) // Firebase announcements: iOS only
             RowTile(
-            label: 'إشعارات من سَكِينة',
-            sub: 'تنبيهات المناسبات والتحديثات',
+            label: tr('إشعارات من سَكِينة'),
+            sub: tr('تنبيهات المناسبات والتحديثات'),
             trailing: SkSwitch(
               value: app.announcements,
               onChanged: (v) {
@@ -258,42 +270,42 @@ class SettingsScreen extends StatelessWidget {
             ),
           ),
           RowTile(
-            label: 'تذكيرات الأذكار',
-            sub: 'الصباح بعد الفجر · المساء بعد العصر',
+            label: tr('تذكيرات الأذكار'),
+            sub: tr('الصباح بعد الفجر · المساء بعد العصر'),
             trailing: SkSwitch(value: app.adhkarReminder, onChanged: (v) => toggleNotify(v, (x) => app.setReminder('adhkar', x))),
           ),
           RowTile(
-            label: 'فضل القرآن كل يوم',
-            sub: 'آية أو حديث عن تلاوة القرآن، الساعة ٩ صباحاً',
+            label: tr('فضل القرآن كل يوم'),
+            sub: tr('آية أو حديث عن تلاوة القرآن، الساعة ٩ صباحاً'),
             trailing: SkSwitch(value: app.quranDaily, onChanged: (v) => toggleNotify(v, (x) => app.setReminder('quranDaily', x))),
           ),
           RowTile(
-            label: 'تذكيرات ذكية',
-            sub: 'قرب ختم الجزء · الغياب عن المصحف · أذكار لم تكتمل',
+            label: tr('تذكيرات ذكية'),
+            sub: tr('قرب ختم الجزء · الغياب عن المصحف · أذكار لم تكتمل'),
             trailing: SkSwitch(value: app.smartReminders, onChanged: (v) => toggleNotify(v, (x) => app.setReminder('smart', x))),
           ),
         ]),
-        section(Icons.download_outlined, 'إدارة التحميلات', [
+        section(Icons.download_outlined, tr('إدارة التحميلات'), [
           const _DownloadsPanel(),
           RowTile(
-            label: 'تحميل التسجيلات عند تشغيلها',
-            sub: 'التلاوات والأذكار تُحفظ لتعمل دون اتصال',
+            label: tr('تحميل التسجيلات عند تشغيلها'),
+            sub: tr('التلاوات والأذكار تُحفظ لتعمل دون اتصال'),
             trailing: SkSwitch(value: app.autoDownloadAudio ?? false, onChanged: app.setAutoDownloadAudio),
           ),
           RowTile(
-            label: 'كل التحميلات والحذف',
+            label: tr('كل التحميلات والحذف'),
             chevron: true,
             onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const DownloadsScreen())),
           ),
         ]),
-        section(Icons.favorite_border_rounded, 'مشاركة', [
+        section(Icons.favorite_border_rounded, tr('مشاركة'), [
           RowTile(
-            label: 'شارك التطبيق',
+            label: tr('شارك التطبيق'),
             chevron: true,
             onTap: () => SharePlus.instance.share(ShareParams(text: 'سَكِينة — مصحف هادئ للقراءة والاستماع والحفظ. «أَلَا بِذِكْرِ ٱللَّهِ تَطْمَئِنُّ ٱلْقُلُوبُ»')),
           ),
-          RowTile(label: 'شكر وتقدير', chevron: true, onTap: about),
-          const RowTile(label: 'الإصدار', value: '1.0.0'),
+          RowTile(label: tr('شكر وتقدير'), chevron: true, onTap: about),
+          RowTile(label: tr('الإصدار'), value: '1.0.0'),
         ]),
       ]),
     );
@@ -389,14 +401,14 @@ class _DownloadsPanelState extends State<_DownloadsPanel> {
           final src = MushafSource.I;
           final left = 604 - src.downloaded;
           return _row(
-            label: 'خط المصحف (مجمع الملك فهد)',
+            label: tr('خط المصحف (مجمع الملك فهد)'),
             sub: src.bundled
-                ? 'مضمّن في التطبيق · لا يحتاج تحميلاً'
+                ? tr('مضمّن في التطبيق · لا يحتاج تحميلاً')
                 : src.complete
-                ? 'مكتمل · ${formatBytes(_mushafBytes)}'
+                ? tr('مكتمل · {0}', [formatBytes(_mushafBytes)])
                 : src.downloading
-                    ? 'يُحمَّل… ${ar(src.downloaded)} من ٦٠٤ · باقي ${ar(left)} صفحة'
-                    : '${src.downloadError ?? 'متوقف'} · باقي ${ar(left)} صفحة، اضغط للمتابعة',
+                    ? tr('يُحمَّل… {0} من ٦٠٤ · باقي {1} صفحة', [ar(src.downloaded), ar(left)])
+                    : tr('{0} · باقي {1} صفحة، اضغط للمتابعة', [src.downloadError ?? tr('متوقف'), ar(left)]),
             progress: src.downloaded / 604,
             done: src.complete,
             busy: src.downloading,
@@ -407,12 +419,12 @@ class _DownloadsPanelState extends State<_DownloadsPanel> {
       Divider(height: 1, color: t.lineSoft),
       // Default reciter
       _row(
-        label: 'تلاوات ${reciter.name}',
+        label: tr('تلاوات {0}', [reciter.name]),
         sub: reciterBusy
-            ? 'يُحمَّل… ${ar(rd.done)} من ${ar(rd.total)} · باقي ${ar(rd.total - rd.done)} سورة'
+            ? tr('يُحمَّل… {0} من {1} · باقي {2} سورة', [ar(rd.done), ar(rd.total), ar(rd.total - rd.done)])
             : reciterDone
-                ? 'مكتمل · ${ar(reciter.total)} سورة'
-                : '${ar(_reciterDone)} من ${ar(reciter.total)} سورة · باقي ${ar(reciter.total - _reciterDone)}',
+                ? tr('مكتمل · {0} سورة', [ar(reciter.total)])
+                : tr('{0} من {1} سورة · باقي {2}', [ar(_reciterDone), ar(reciter.total), ar(reciter.total - _reciterDone)]),
         progress: reciterBusy ? rd.progress : _reciterDone / reciter.total,
         done: reciterDone,
         busy: reciterBusy,
@@ -420,8 +432,8 @@ class _DownloadsPanelState extends State<_DownloadsPanel> {
       ),
       Divider(height: 1, color: t.lineSoft),
       RowTile(
-        label: 'قارئ آخر',
-        sub: 'اختر القارئ وحمّل تلاواته',
+        label: tr('قارئ آخر'),
+        sub: tr('اختر القارئ وحمّل تلاواته'),
         chevron: true,
         onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const RecitersScreen())).then((_) => _refresh()),
       ),
@@ -432,12 +444,12 @@ class _DownloadsPanelState extends State<_DownloadsPanel> {
           final busy = taf.downloading == b.id;
           final n = busy ? taf.progress : (_tafsir[b.id] ?? 0);
           return _row(
-            label: 'تفسير ${b.name}',
+            label: tr('تفسير {0}', [b.name]),
             sub: n >= 114 && !busy
-                ? 'مكتمل للقراءة دون اتصال'
+                ? tr('مكتمل للقراءة دون اتصال')
                 : busy
-                    ? 'يُحمَّل… ${ar(n)} من ١١٤ · باقي ${ar(114 - n)} سورة'
-                    : '${ar(n)} من ١١٤ سورة · باقي ${ar(114 - n)}',
+                    ? tr('يُحمَّل… {0} من ١١٤ · باقي {1} سورة', [ar(n), ar(114 - n)])
+                    : tr('{0} من ١١٤ سورة · باقي {1}', [ar(n), ar(114 - n)]),
             progress: n / 114,
             done: n >= 114 && !busy,
             busy: busy,
@@ -448,8 +460,8 @@ class _DownloadsPanelState extends State<_DownloadsPanel> {
       Divider(height: 1, color: t.lineSoft),
       // Adhkar audio
       _row(
-        label: 'الأذكار الصوتية',
-        sub: _azkarBusy ? 'يُحمَّل…' : (_azkarBytes > 100000 ? 'مكتمل · ${formatBytes(_azkarBytes)}' : 'الصباح والمساء والنوم والصلاة · غير محمّلة'),
+        label: tr('الأذكار الصوتية'),
+        sub: _azkarBusy ? tr('يُحمَّل…') : (_azkarBytes > 100000 ? tr('مكتمل · {0}', [formatBytes(_azkarBytes)]) : tr('الصباح والمساء والنوم والصلاة · غير محمّلة')),
         progress: null,
         done: _azkarBytes > 100000 && !_azkarBusy,
         busy: _azkarBusy,
@@ -458,7 +470,7 @@ class _DownloadsPanelState extends State<_DownloadsPanel> {
           try {
             await AzkarAudio.downloadMain();
           } catch (_) {
-            if (context.mounted) toast(context, 'تعذّر التحميل. أعد المحاولة عند توفر الاتصال.');
+            if (context.mounted) toast(context, tr('تعذّر التحميل. أعد المحاولة عند توفر الاتصال.'));
           }
           if (mounted) setState(() => _azkarBusy = false);
           _refresh();

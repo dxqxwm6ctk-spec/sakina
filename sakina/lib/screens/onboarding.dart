@@ -7,6 +7,7 @@ import '../state/app_state.dart';
 import '../theme/tokens.dart';
 import '../util/arabic.dart';
 import '../widgets/common.dart';
+import '../l10n/tr.dart';
 
 /// First-run setup (screen 15): welcome → reading mode & appearance → reminders.
 class Onboarding extends StatefulWidget {
@@ -53,7 +54,7 @@ class _OnboardingState extends State<Onboarding> {
                 ),
               ],
               const Spacer(),
-              GestureDetector(onTap: _finish, child: Text('تخطٍّ', style: sans(13, color: t.faint))),
+              GestureDetector(onTap: _finish, child: Text(tr('تخطٍّ'), style: sans(13, color: t.faint))),
             ]),
             const SizedBox(height: 22),
             Expanded(
@@ -63,7 +64,7 @@ class _OnboardingState extends State<Onboarding> {
                 child: KeyedSubtree(key: ValueKey(step), child: [const _Welcome(), const _Reading(), const _Reminders()][step]),
               ),
             ),
-            PrimaryButton(step == 0 ? 'ابدأ' : (step == 1 ? 'التالي' : 'ابدأ القراءة'), onTap: _next, height: 54),
+            PrimaryButton(step == 0 ? tr('ابدأ') : (step == 1 ? tr('التالي') : tr('ابدأ القراءة')), onTap: _next, height: 54),
           ]),
         ),
       ),
@@ -79,7 +80,7 @@ class _StepHead extends StatelessWidget {
   Widget build(BuildContext context) {
     final t = context.sk;
     return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-      Text('${ar(n)} من ٣', style: sans(12, color: t.gold, w: FontWeight.w600)),
+      Text(tr('{0} من ٣', [ar(n)]), style: sans(12, color: t.gold, w: FontWeight.w600)),
       const SizedBox(height: 8),
       Text(title, style: amiri(32, color: t.ink, height: 1.3)),
       const SizedBox(height: 8),
@@ -94,7 +95,7 @@ class _Welcome extends StatelessWidget {
   Widget build(BuildContext context) {
     final t = context.sk;
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-      const _StepHead(1, 'أهلاً بك في سَكِينة', 'مصحف المدينة كما تعرفه بصفحاته الـ٦٠٤، مع التلاوة والتفسير وخطط الحفظ والأذكار.'),
+      _StepHead(1, tr('أهلاً بك في سَكِينة'), tr('مصحف المدينة كما تعرفه بصفحاته الـ٦٠٤، مع التلاوة والتفسير وخطط الحفظ والأذكار.')),
       const SizedBox(height: 60),
       Center(
         child: Container(
@@ -108,7 +109,7 @@ class _Welcome extends StatelessWidget {
       const SizedBox(height: 26),
       Text('أَلَا بِذِكْرِ ٱللَّهِ تَطْمَئِنُّ ٱلْقُلُوبُ',
           textAlign: TextAlign.center, style: TextStyle(fontFamily: kAmiriQuran, fontSize: 24, height: 2, color: t.ink)),
-      Text('الرعد · ٢٨', textAlign: TextAlign.center, style: sans(12, color: t.muted)),
+      Text(tr('الرعد · ٢٨'), textAlign: TextAlign.center, style: sans(12, color: t.muted)),
     ]);
   }
 }
@@ -153,19 +154,19 @@ class _Reading extends StatelessWidget {
     final appearance = app.appearance == Appearance.auto ? 1 : (app.appearance == Appearance.night ? 2 : 0);
     return SingleChildScrollView(
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-        const _StepHead(2, 'كيف تحب أن تقرأ؟', 'تقدر تغيّر هذا لاحقاً من الإعدادات.'),
+        _StepHead(2, tr('كيف تحب أن تقرأ؟'), tr('تقدر تغيّر هذا لاحقاً من الإعدادات.')),
         const SizedBox(height: 22),
-        option(ReadingMode.pages, 'صفحات المصحف', 'مطابق لمصحف المدينة، ٦٠٤ صفحات، ١٥ سطراً في الصفحة'),
+        option(ReadingMode.pages, tr('صفحات المصحف'), tr('مطابق لمصحف المدينة، ٦٠٤ صفحات، ١٥ سطراً في الصفحة')),
         const SizedBox(height: 12),
-        option(ReadingMode.flow, 'نص متدفق', 'حجم خط أكبر ومناسب للشاشات الصغيرة'),
+        option(ReadingMode.flow, tr('نص متدفق'), tr('حجم خط أكبر ومناسب للشاشات الصغيرة')),
         const SizedBox(height: 12),
-        option(ReadingMode.tafsir, 'آية وتفسيرها', 'كل آية ومعها التفسير الميسّر'),
+        option(ReadingMode.tafsir, tr('آية وتفسيرها'), tr('كل آية ومعها التفسير الميسّر')),
         const SizedBox(height: 22),
-        Text('المظهر', style: sans(12, color: t.faint)),
+        Text(tr('المظهر'), style: sans(12, color: t.faint)),
         const SizedBox(height: 10),
         Segmented<int>(
           height: 38,
-          options: const [(0, 'فاتح'), (1, 'تلقائي'), (2, 'داكن')],
+          options: [(0, tr('فاتح')), (1, tr('تلقائي')), (2, tr('داكن'))],
           value: appearance,
           onChanged: (v) => app.setAppearance([Appearance.paper, Appearance.auto, Appearance.night][v]),
         ),
@@ -183,21 +184,21 @@ class _Reminders extends StatelessWidget {
     final prayer = context.watch<PrayerService>();
     return SingleChildScrollView(
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-        const _StepHead(3, 'التذكير وأوقات الصلاة', 'نحسب أوقات الصلاة على جهازك دون اتصال، ونذكّرك بوردك اليومي.'),
+        _StepHead(3, tr('التذكير وأوقات الصلاة'), tr('نحسب أوقات الصلاة على جهازك دون اتصال، ونذكّرك بوردك اليومي.')),
         const SizedBox(height: 22),
         GroupCard(children: [
           RowTile(
-            label: 'موقعك',
-            sub: prayer.hasLocation ? prayer.cityLabel : (prayer.error ?? 'لحساب أوقات الصلاة واتجاه القبلة'),
+            label: tr('موقعك'),
+            sub: prayer.hasLocation ? prayer.cityLabel : (prayer.error ?? tr('لحساب أوقات الصلاة واتجاه القبلة')),
             trailing: prayer.locating
                 ? SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2, color: t.accent))
                 : GestureDetector(
                     onTap: prayer.locate,
-                    child: Text(prayer.hasLocation ? 'تحديث' : 'تحديد', style: sans(14, color: t.accent, w: FontWeight.w600)),
+                    child: Text(prayer.hasLocation ? tr('تحديث') : tr('تحديد'), style: sans(14, color: t.accent, w: FontWeight.w600)),
                   ),
           ),
           RowTile(
-            label: 'تنبيه الأذان',
+            label: tr('تنبيه الأذان'),
             trailing: SkSwitch(
               value: app.adhanAlerts,
               onChanged: (v) async {
@@ -207,8 +208,8 @@ class _Reminders extends StatelessWidget {
             ),
           ),
           RowTile(
-            label: 'تذكير الورد',
-            sub: 'كل يوم الساعة ${arTime(DateTime(2000, 1, 1, app.wirdTime.hour, app.wirdTime.minute))}',
+            label: tr('تذكير الورد'),
+            sub: tr('كل يوم الساعة {0}', [arTime(DateTime(2000, 1, 1, app.wirdTime.hour, app.wirdTime.minute))]),
             trailing: SkSwitch(
               value: app.wirdReminder,
               onChanged: (v) async {
@@ -219,10 +220,10 @@ class _Reminders extends StatelessWidget {
           ),
         ]),
         const SizedBox(height: 18),
-        Text('وردك اليومي', style: sans(12, color: t.faint)),
+        Text(tr('وردك اليومي'), style: sans(12, color: t.faint)),
         const SizedBox(height: 10),
         Segmented<int>(
-          options: const [(5, '٥ صفحات'), (10, '١٠ صفحات'), (20, 'جزء'), (40, 'جزءان')],
+          options: [(5, tr('٥ صفحات')), (10, tr('١٠ صفحات')), (20, tr('جزء')), (40, tr('جزءان'))],
           value: app.khatmaDaily,
           onChanged: app.setKhatmaDaily,
         ),

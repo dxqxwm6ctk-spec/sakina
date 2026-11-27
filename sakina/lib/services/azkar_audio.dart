@@ -4,6 +4,7 @@ import 'package:flutter/foundation.dart';
 
 import '../data/azkar.dart';
 import 'files.dart';
+import '../l10n/tr.dart';
 
 /// One Hisn al-Muslim chapter recording.
 class AzkarRecording {
@@ -22,12 +23,12 @@ class AzkarAudio {
   static List<AzkarRecording>? _list;
 
   /// Our categories whose title differs from the Hisn al-Muslim chapter title.
-  static const _alias = {
-    'morning': 'أذكار الصباح والمساء',
-    'evening': 'أذكار الصباح والمساء',
-    'sleep': 'أذكار النوم',
-    'wake': 'أذكار الاستيقاظ من النوم',
-    'prayer': 'الأذكار بعد السلام من الصلاة',
+  static final _alias = {
+    'morning': tr('أذكار الصباح والمساء'),
+    'evening': tr('أذكار الصباح والمساء'),
+    'sleep': tr('أذكار النوم'),
+    'wake': tr('أذكار الاستيقاظ من النوم'),
+    'prayer': tr('الأذكار بعد السلام من الصلاة'),
   };
 
   /// Categories that have no recording (Quranic duas are read from the Mushaf).
@@ -35,9 +36,9 @@ class AzkarAudio {
 
   static String norm(String s) => s
       .replaceAll(RegExp(r'[ً-ٰٟـ]'), '')
-      .replaceAll(RegExp('[أإآٱ]'), 'ا')
-      .replaceAll('ة', 'ه')
-      .replaceAll('ى', 'ي')
+      .replaceAll(RegExp('[أإآٱ]'), tr('ا'))
+      .replaceAll(tr('ة'), tr('ه'))
+      .replaceAll(tr('ى'), tr('ي'))
       .replaceAll(RegExp(r'\s+'), ' ')
       .trim();
 

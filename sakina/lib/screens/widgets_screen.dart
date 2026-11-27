@@ -8,6 +8,7 @@ import '../theme/tokens.dart';
 import '../util/arabic.dart';
 import '../widgets/common.dart';
 import 'today_screen.dart';
+import '../l10n/tr.dart';
 
 /// «أدوات الشاشة الرئيسية»: live previews of the home/lock-screen widgets and how to add them.
 class WidgetsScreen extends StatelessWidget {
@@ -18,8 +19,8 @@ class WidgetsScreen extends StatelessWidget {
     final t = context.sk;
     final ios = Theme.of(context).platform == TargetPlatform.iOS;
     final steps = ios
-        ? ['اضغط مطوّلاً على مكان فارغ في الشاشة الرئيسية', 'اضغط «تعديل» ثم «إضافة أداة»', 'ابحث عن «سَكِينة» واختر الأداة والحجم', 'لشاشة القفل: اضغط مطوّلاً عليها ← تخصيص ← إضافة أدوات']
-        : ['اضغط مطوّلاً على مكان فارغ في الشاشة الرئيسية', 'اختر «الأدوات» أو «Widgets»', 'ابحث عن «سَكِينة» واسحب الأداة إلى الشاشة'];
+        ? [tr('اضغط مطوّلاً على مكان فارغ في الشاشة الرئيسية'), tr('اضغط «تعديل» ثم «إضافة أداة»'), tr('ابحث عن «سَكِينة» واختر الأداة والحجم'), tr('لشاشة القفل: اضغط مطوّلاً عليها ← تخصيص ← إضافة أدوات')]
+        : [tr('اضغط مطوّلاً على مكان فارغ في الشاشة الرئيسية'), tr('اختر «الأدوات» أو «Widgets»'), tr('ابحث عن «سَكِينة» واسحب الأداة إلى الشاشة')];
 
     Widget label(String title, String sub) => Padding(
           padding: const EdgeInsets.only(top: 22, bottom: 10),
@@ -34,24 +35,24 @@ class WidgetsScreen extends StatelessWidget {
       padding: const EdgeInsets.fromLTRB(20, 10, 20, 0),
       child: ListView(padding: const EdgeInsets.only(bottom: 40), children: [
         const BackHeader(title: ''),
-        const PageTitle('أدوات الشاشة'),
+        PageTitle(tr('أدوات الشاشة')),
         const SizedBox(height: 6),
-        Text('أضف مواقيت الصلاة والورد وآية اليوم إلى شاشتك الرئيسية، وتتحدّث وحدها مع كل صلاة.', style: sans(13, color: t.muted, height: 1.8)),
-        label('مواقيت اليوم', 'متوسطة'),
+        Text(tr('أضف مواقيت الصلاة والورد وآية اليوم إلى شاشتك الرئيسية، وتتحدّث وحدها مع كل صلاة.'), style: sans(13, color: t.muted, height: 1.8)),
+        label(tr('مواقيت اليوم'), tr('متوسطة')),
         const TimelinePreview(dark: true),
         const SizedBox(height: 10),
         const TimelinePreview(dark: false),
-        label('تابع القراءة والصلاة القادمة', 'صغيرة'),
+        label(tr('تابع القراءة والصلاة القادمة'), tr('صغيرة')),
         const Row(children: [
           Expanded(child: _ContinuePreview()),
           SizedBox(width: 12),
           Expanded(child: _NextPreview()),
         ]),
         if (ios) ...[
-          label('شاشة القفل', 'iOS 16 وما بعده'),
+          label(tr('شاشة القفل'), tr('iOS 16 وما بعده')),
           const _LockPreview(),
         ],
-        label('طريقة الإضافة', ''),
+        label(tr('طريقة الإضافة'), ''),
         GroupCard(filled: true, children: [
           for (final (i, s) in steps.indexed)
             Padding(
@@ -96,7 +97,7 @@ class TimelinePreview extends StatelessWidget {
     final current = slots.where((s) => !s.time.isAfter(now)).lastOrNull;
     final left = next.time.difference(now);
     final hijri = hijriToday(now).split(' ');
-    final day = '${arWeekdays[now.weekday - 1]}، ${ar(now.day)} ${arMonths[now.month - 1]}';
+    final day = tr('{0}، {1} {2}', [arWeekdays[now.weekday - 1], ar(now.day), arMonths[now.month - 1]]);
 
     return AspectRatio(
       aspectRatio: 2.15,
@@ -121,7 +122,7 @@ class TimelinePreview extends StatelessWidget {
             ]),
             const Spacer(),
             Column(crossAxisAlignment: CrossAxisAlignment.end, children: [
-              Text('بعد', style: sans(12, color: c.ink, height: 1.3)),
+              Text(tr('بعد'), style: sans(12, color: c.ink, height: 1.3)),
               Text(ar('${left.inHours}:${(left.inMinutes % 60).toString().padLeft(2, '0')}'),
                   textDirection: TextDirection.ltr, style: sans(19, w: FontWeight.w700, color: c.gold, height: 1.3)),
             ]),
@@ -192,17 +193,17 @@ class _ContinuePreview extends StatelessWidget {
     final s = Quran.I.surahOfPage(app.page);
     return _SmallCard(
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Text('تابع القراءة', style: sans(11, color: c.muted)),
+        Text(tr('تابع القراءة'), style: sans(11, color: c.muted)),
         const Spacer(),
-        FittedBox(child: Text('سورة ${s.name}', style: amiri(22, color: c.ink, height: 1.3))),
-        Text('الصفحة ${ar(app.page)} · الجزء ${ar(Quran.I.juzOfPage(app.page))}', maxLines: 1, style: sans(11, color: c.muted)),
+        FittedBox(child: Text(tr('سورة {0}', [s.name]), style: amiri(22, color: c.ink, height: 1.3))),
+        Text(tr('الصفحة {0} · الجزء {1}', [ar(app.page), ar(Quran.I.juzOfPage(app.page))]), maxLines: 1, style: sans(11, color: c.muted)),
         const SizedBox(height: 8),
         ClipRRect(
           borderRadius: BorderRadius.circular(2),
           child: LinearProgressIndicator(value: app.wirdProgress, minHeight: 3, backgroundColor: c.rule, valueColor: AlwaysStoppedAnimation(c.gold)),
         ),
         const SizedBox(height: 4),
-        Text('ورد اليوم ${ar((app.wirdProgress * 100).round())}٪', style: sans(10, color: c.gold)),
+        Text(tr('ورد اليوم {0}٪', [ar((app.wirdProgress * 100).round())]), style: sans(10, color: c.gold)),
       ]),
     );
   }
@@ -216,11 +217,11 @@ class _NextPreview extends StatelessWidget {
     final next = context.watch<PrayerService>().next;
     return _SmallCard(
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Text('الصلاة القادمة', style: sans(11, color: c.muted)),
+        Text(tr('الصلاة القادمة'), style: sans(11, color: c.muted)),
         const Spacer(),
         Text(next.name, style: amiri(28, color: c.ink, height: 1.2)),
         Text(arTime(next.time), style: sans(15, w: FontWeight.w600, color: c.ink)),
-        Text('بعد ${arCountdown(next.time.difference(DateTime.now()))}', style: sans(11, color: c.gold)),
+        Text(tr('بعد {0}', [arCountdown(next.time.difference(DateTime.now()))]), style: sans(11, color: c.gold)),
       ]),
     );
   }
@@ -247,7 +248,7 @@ class _LockPreview extends StatelessWidget {
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
               Text(next.name, style: sans(15, w: FontWeight.w700, color: Colors.white)),
               Text(arTime(next.time), style: sans(13, color: Colors.white)),
-              Text('بعد ${arCountdown(left)}', style: sans(12, color: Colors.white70)),
+              Text(tr('بعد {0}', [arCountdown(left)]), style: sans(12, color: Colors.white70)),
             ]),
           ),
         ),

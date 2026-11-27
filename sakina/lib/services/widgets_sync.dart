@@ -7,6 +7,7 @@ import '../data/quran.dart';
 import '../state/app_state.dart';
 import '../util/arabic.dart';
 import 'prayer.dart';
+import '../l10n/tr.dart';
 
 /// Pushes the data shown by the home-screen / lock-screen widgets (design «الودجت»).
 class WidgetsSync {
@@ -33,12 +34,12 @@ class WidgetsSync {
         'next_epoch': next.time.millisecondsSinceEpoch,
         'city': prayer.cityLabel,
         'wird_pct': (app.wirdProgress * 100).round(),
-        'wird_label': 'ورد اليوم · بقي ${ar(left)} ص',
+        'wird_label': tr('ورد اليوم · بقي {0} ص', [ar(left)]),
         'ayah_text': a.text,
         'ayah_ref': '${Quran.I.surah(a.surah).name} · ${ar(a.number)}',
-        'continue_label': '${s.name} · ص ${ar(app.page)}',
-        'continue_surah': 'سورة ${s.name}',
-        'continue_sub': 'الصفحة ${ar(app.page)} · الجزء ${ar(Quran.I.juzOfPage(app.page))}',
+        'continue_label': tr('{0} · ص {1}', [s.name, ar(app.page)]),
+        'continue_surah': tr('سورة {0}', [s.name]),
+        'continue_sub': tr('الصفحة {0} · الجزء {1}', [ar(app.page), ar(Quran.I.juzOfPage(app.page))]),
         // Three days of prayer slots, so widgets move to the next prayer on their own.
         for (var d = 0; d < 3; d++) 'tl_$d': timelineDay(prayer, DateTime.now().add(Duration(days: d)), app.hijriOffset),
         'prayers': prayer.today
@@ -71,7 +72,7 @@ String timelineDay(PrayerService prayer, DateTime day, int hijriOffset) {
   HijriCalendar.setLocal('ar');
   final h = HijriCalendar.fromDate(day.add(Duration(days: hijriOffset)));
   String two(int n) => n.toString().padLeft(2, '0');
-  final head = '${day.year}-${two(day.month)}-${two(day.day)}|${ar(h.hDay)}|${hijriMonths[h.hMonth - 1]}|${arWeekdays[day.weekday - 1]}، ${ar(day.day)} ${arMonths[day.month - 1]}';
+  final head = tr('{0}-{1}-{2}|{3}|{4}|{5}، {6} {7}', [day.year, two(day.month), two(day.day), ar(h.hDay), hijriMonths[h.hMonth - 1], arWeekdays[day.weekday - 1], ar(day.day), arMonths[day.month - 1]]);
   return [
     head,
     for (final p in prayer.slotsOn(day)) '${p.key}|${p.name}|${arTime(p.time, suffix: false)}|${p.time.millisecondsSinceEpoch}',

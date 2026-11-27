@@ -11,6 +11,7 @@ import '../theme/tokens.dart';
 import '../util/arabic.dart';
 import '../widgets/common.dart';
 import 'reciters_screen.dart';
+import '../l10n/tr.dart';
 
 /// «التلاوة» (screen 04): now playing, current ayah, transport controls, reciter chips.
 class ListenScreen extends StatelessWidget {
@@ -52,9 +53,9 @@ class ListenScreen extends StatelessWidget {
     return SkScaffold(
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         Row(children: [
-          GestureDetector(onTap: () => Navigator.maybePop(context), child: Text('رجوع', style: sans(13, color: t.accent))),
+          GestureDetector(onTap: () => Navigator.maybePop(context), child: Text(tr('رجوع'), style: sans(13, color: t.accent))),
           const SizedBox(width: 14),
-          Text('يُتلى الآن', style: sans(13, color: t.muted)),
+          Text(tr('يُتلى الآن'), style: sans(13, color: t.muted)),
           const Spacer(),
           GestureDetector(
             onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const RecitersScreen())),
@@ -63,7 +64,7 @@ class ListenScreen extends StatelessWidget {
               padding: const EdgeInsets.symmetric(horizontal: 14),
               alignment: Alignment.center,
               decoration: BoxDecoration(border: Border.all(color: t.border), borderRadius: BorderRadius.circular(16)),
-              child: Text('تغيير القارئ', style: sans(13, color: t.muted)),
+              child: Text(tr('تغيير القارئ'), style: sans(13, color: t.muted)),
             ),
           ),
         ]),
@@ -75,7 +76,7 @@ class ListenScreen extends StatelessWidget {
             GestureDetector(
               onTap: pickSurah,
               child: Column(children: [
-                Text('سورة ${s.name}', style: amiri(30, color: t.ink, height: 1.3)),
+                Text(tr('سورة {0}', [s.name]), style: amiri(30, color: t.ink, height: 1.3)),
                 Text('${r.name} · ${r.style}', style: sans(14, color: t.muted)),
               ]),
             ),
@@ -108,7 +109,7 @@ class ListenScreen extends StatelessWidget {
                   Row(children: [
                     Text(arClock(pos), style: sans(11, color: t.faint)),
                     const Spacer(),
-                    Text('الآية ${ar(ayah.number)} من ${ar(s.verses)}', style: sans(11, color: t.faint)),
+                    Text(tr('الآية {0} من {1}', [ar(ayah.number), ar(s.verses)]), style: sans(11, color: t.faint)),
                     const Spacer(),
                     Text(arClock(dur), style: sans(11, color: t.faint)),
                   ]),
@@ -124,7 +125,7 @@ class ListenScreen extends StatelessWidget {
                   child: SizedBox(width: 56, child: Text('×${ar(audio.speed.toStringAsFixed(audio.speed == 1.25 ? 2 : 1))}', style: sans(12, color: t.muted))),
                 ),
                 const Spacer(),
-                GestureDetector(onTap: audio.prev, child: Text('السابقة', style: sans(13, color: t.ink))),
+                GestureDetector(onTap: audio.prev, child: Text(tr('السابقة'), style: sans(13, color: t.ink))),
                 const Spacer(),
                 GestureDetector(
                   onTap: () => audio.surah == null ? audio.playFrom(ayah) : audio.toggle(),
@@ -145,13 +146,13 @@ class ListenScreen extends StatelessWidget {
                   ),
                 ),
                 const Spacer(),
-                GestureDetector(onTap: audio.next, child: Text('التالية', style: sans(13, color: t.ink))),
+                GestureDetector(onTap: audio.next, child: Text(tr('التالية'), style: sans(13, color: t.ink))),
                 const Spacer(),
                 GestureDetector(
                   onTap: audio.cycleRepeat,
                   child: SizedBox(
                     width: 56,
-                    child: Text(audio.repeatEach == 1 ? 'بلا تكرار' : 'تكرار ${ar(audio.repeatEach)}',
+                    child: Text(audio.repeatEach == 1 ? tr('بلا تكرار') : tr('تكرار {0}', [ar(audio.repeatEach)]),
                         textAlign: TextAlign.left, style: sans(12, color: audio.repeatEach == 1 ? t.muted : t.gold)),
                   ),
                 ),
@@ -180,8 +181,8 @@ class ListenScreen extends StatelessWidget {
 
   static String _short(Reciter r) {
     final parts = r.name.split(' ');
-    final base = parts.length >= 3 && parts[0] == 'عبد' ? '${parts[0]} ${parts[1]}' : parts.length > 1 ? parts.last : r.name;
-    return r.style == 'مرتّل' ? base : '$base · ${r.style}';
+    final base = parts.length >= 3 && parts[0] == tr('عبد') ? '${parts[0]} ${parts[1]}' : parts.length > 1 ? parts.last : r.name;
+    return r.style == tr('مرتّل') ? base : '$base · ${r.style}';
   }
 }
 

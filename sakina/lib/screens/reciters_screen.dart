@@ -7,6 +7,7 @@ import '../state/app_state.dart';
 import '../theme/tokens.dart';
 import '../util/arabic.dart';
 import '../widgets/common.dart';
+import '../l10n/tr.dart';
 
 /// «القرّاء والتحميل» (screen 12).
 class RecitersScreen extends StatefulWidget {
@@ -17,7 +18,7 @@ class RecitersScreen extends StatefulWidget {
 
 class _RecitersScreenState extends State<RecitersScreen> {
   String query = '';
-  String filter = 'الكل';
+  String filter = tr('الكل');
   final Map<int, int> _downloaded = {};
 
   @override
@@ -43,9 +44,9 @@ class _RecitersScreenState extends State<RecitersScreen> {
     final app = context.watch<AppState>();
     final nq = normalizeArabic(query);
     final list = audio.reciters.where((r) {
-      if (filter == 'روايات أخرى') {
+      if (filter == tr('روايات أخرى')) {
         if (r.riwaya == 'حفص') return false;
-      } else if (filter != 'الكل' && r.style != filter) {
+      } else if (filter != tr('الكل') && r.style != filter) {
         return false;
       }
       return nq.isEmpty || normalizeArabic(r.name).contains(nq);
@@ -61,7 +62,7 @@ class _RecitersScreenState extends State<RecitersScreen> {
             size: 40,
             thickness: 3,
             color: t.gold,
-            child: Text('${ar((d.progress * 100).round())}٪', style: sans(10, color: t.muted)),
+            child: Text(tr('{0}٪', [ar((d.progress * 100).round())]), style: sans(10, color: t.muted)),
           ),
         );
       }
@@ -72,7 +73,7 @@ class _RecitersScreenState extends State<RecitersScreen> {
           child: Row(mainAxisSize: MainAxisSize.min, children: [
             Container(width: 7, height: 7, decoration: BoxDecoration(color: t.accent, shape: BoxShape.circle)),
             const SizedBox(width: 6),
-            Text('محمّل', style: sans(12, w: FontWeight.w600, color: t.accent)),
+            Text(tr('محمّل'), style: sans(12, w: FontWeight.w600, color: t.accent)),
           ]),
         );
       }
@@ -89,7 +90,7 @@ class _RecitersScreenState extends State<RecitersScreen> {
           alignment: Alignment.center,
           decoration: BoxDecoration(border: Border.all(color: t.border), borderRadius: BorderRadius.circular(16)),
           child: Text(
-            count > 0 ? 'أكمل · ${ar(count)}/${ar(r.total)}' : (size != null ? 'تحميل · ${formatBytes(size)}' : 'تحميل'),
+            count > 0 ? tr('أكمل · {0}/{1}', [ar(count), ar(r.total)]) : (size != null ? tr('تحميل · {0}', [formatBytes(size)]) : tr('تحميل')),
             style: sans(11, color: t.muted),
           ),
         ),
@@ -99,7 +100,7 @@ class _RecitersScreenState extends State<RecitersScreen> {
     return SkScaffold(
       padding: const EdgeInsets.fromLTRB(22, 18, 22, 0),
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-        PageTitle('القرّاء', action: 'تم', onAction: () => Navigator.maybePop(context)),
+        PageTitle(tr('القرّاء'), action: tr('تم'), onAction: () => Navigator.maybePop(context)),
         const SizedBox(height: 14),
         Container(
           height: 46,
@@ -112,7 +113,7 @@ class _RecitersScreenState extends State<RecitersScreen> {
               child: TextField(
                 onChanged: (v) => setState(() => query = v),
                 style: sans(14, color: t.ink),
-                decoration: InputDecoration(border: InputBorder.none, isCollapsed: true, hintText: 'ابحث عن قارئ', hintStyle: sans(14, color: t.faint)),
+                decoration: InputDecoration(border: InputBorder.none, isCollapsed: true, hintText: tr('ابحث عن قارئ'), hintStyle: sans(14, color: t.faint)),
               ),
             ),
           ]),
@@ -121,14 +122,14 @@ class _RecitersScreenState extends State<RecitersScreen> {
         SingleChildScrollView(
           scrollDirection: Axis.horizontal,
           child: Row(children: [
-            for (final f in ['الكل', 'مرتّل', 'مجوّد', 'معلّم', 'روايات أخرى']) ...[
+            for (final f in [tr('الكل'), tr('مرتّل'), tr('مجوّد'), tr('معلّم'), tr('روايات أخرى')]) ...[
               SkChip(f, selected: filter == f, onTap: () => setState(() => filter = f)),
               const SizedBox(width: 8),
             ],
           ]),
         ),
         const SizedBox(height: 8),
-        Text('${ar(list.length)} قارئاً${audio.mp3Reciters.isEmpty ? ' · تُحمَّل القائمة الكاملة عند الاتصال' : ''}', style: sans(12, color: t.faint)),
+        Text(tr('{0} قارئاً{1}', [ar(list.length), audio.mp3Reciters.isEmpty ? tr(' · تُحمَّل القائمة الكاملة عند الاتصال') : '']), style: sans(12, color: t.faint)),
         const SizedBox(height: 6),
         Expanded(
           child: ListView.builder(
@@ -140,7 +141,7 @@ class _RecitersScreenState extends State<RecitersScreen> {
               return InkWell(
                 onTap: () {
                   app.setReciter(r.id, r.name);
-                  toast(context, 'القارئ الافتراضي: ${r.name}');
+                  toast(context, tr('القارئ الافتراضي: {0}', [r.name]));
                 },
                 child: Container(
                   height: 68,
@@ -158,7 +159,7 @@ class _RecitersScreenState extends State<RecitersScreen> {
                       child: Column(mainAxisAlignment: MainAxisAlignment.center, crossAxisAlignment: CrossAxisAlignment.start, children: [
                         Text(r.name, maxLines: 1, overflow: TextOverflow.ellipsis, style: sans(15, w: FontWeight.w600, color: t.ink)),
                         Text(
-                          '${r.style} · ${r.riwaya}${r.surahs != null ? ' · ${ar(r.total)} سورة' : ''}${selected ? ' · الافتراضي' : ''}',
+                          '${r.style} · ${r.riwaya}${r.surahs != null ? tr(' · {0} سورة', [ar(r.total)]) : ''}${selected ? tr(' · الافتراضي') : ''}',
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                           style: sans(12, color: t.faint),
@@ -182,11 +183,11 @@ class _RecitersScreenState extends State<RecitersScreen> {
       context: context,
       builder: (c) => AlertDialog(
         backgroundColor: t.bg,
-        title: Text('حذف التلاوات المحمّلة؟', style: amiri(20, color: t.ink)),
+        title: Text(tr('حذف التلاوات المحمّلة؟'), style: amiri(20, color: t.ink)),
         content: Text(r.name, style: sans(14, color: t.muted)),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(c, false), child: Text('إلغاء', style: sans(14, color: t.muted))),
-          TextButton(onPressed: () => Navigator.pop(c, true), child: Text('حذف', style: sans(14, color: t.errInk))),
+          TextButton(onPressed: () => Navigator.pop(c, false), child: Text(tr('إلغاء'), style: sans(14, color: t.muted))),
+          TextButton(onPressed: () => Navigator.pop(c, true), child: Text(tr('حذف'), style: sans(14, color: t.errInk))),
         ],
       ),
     );

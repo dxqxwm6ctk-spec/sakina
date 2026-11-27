@@ -17,6 +17,7 @@ import 'ayah_actions.dart';
 import 'zoomed_mushaf.dart';
 import 'mushaf_overlay.dart';
 import 'mushaf_page.dart';
+import '../../l10n/tr.dart';
 
 class MushafScreen extends StatefulWidget {
   const MushafScreen({super.key});
@@ -185,7 +186,7 @@ class _MushafScreenState extends State<MushafScreen> {
                   ),
                   Expanded(
                     child: Text(
-                      'الجزء ${ar(juz)} · الحزب ${ar(Quran.I.hizbOfPage(p))}',
+                      tr('الجزء {0} · الحزب {1}', [ar(juz), ar(Quran.I.hizbOfPage(p))]),
                       textAlign: TextAlign.center,
                       style: sans(13, color: t.muted),
                     ),
@@ -251,7 +252,7 @@ class _MushafScreenState extends State<MushafScreen> {
                     },
                     child: Row(
                       children: [
-                        Text('الجزء ${ar(juz)}', style: sans(15, color: t.ink)),
+                        Text(tr('الجزء {0}', [ar(juz)]), style: sans(15, color: t.ink)),
                         const SizedBox(width: 8),
                         Ribbon(color: t.mushafGold, inner: bm ? t.mushafGold : t.page),
                       ],
@@ -382,7 +383,8 @@ class _MushafScreenState extends State<MushafScreen> {
                       duration: const Duration(milliseconds: 200),
                       child: _zoom ? const SizedBox.shrink() : Consumer<AppState>(builder: (_, a, _) => pageTop(a.page)),
                     ),
-                    Expanded(child: body),
+                    // The Mushaf itself is always right-to-left, whatever the app language.
+                    Expanded(child: Directionality(textDirection: TextDirection.rtl, child: body)),
                     if (!_zoom) Consumer<AppState>(builder: (_, a, _) => bottom(a.page)),
                   ],
                 ),
@@ -412,13 +414,13 @@ class _MushafScreenState extends State<MushafScreen> {
       context: context,
       builder: (c) => AlertDialog(
         backgroundColor: t.bg,
-        title: Text('الانتقال إلى صفحة', style: amiri(22, color: t.ink)),
+        title: Text(tr('الانتقال إلى صفحة'), style: amiri(22, color: t.ink)),
         content: TextField(
           controller: ctrl,
           autofocus: true,
           keyboardType: TextInputType.number,
           decoration: InputDecoration(
-            hintText: '١ – ٦٠٤',
+            hintText: tr('١ – ٦٠٤'),
             hintStyle: sans(14, color: t.faint),
           ),
           onSubmitted: (v) => Navigator.pop(c, _parse(v)),
@@ -426,11 +428,11 @@ class _MushafScreenState extends State<MushafScreen> {
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(c),
-            child: Text('إلغاء', style: sans(14, color: t.muted)),
+            child: Text(tr('إلغاء'), style: sans(14, color: t.muted)),
           ),
           TextButton(
             onPressed: () => Navigator.pop(c, _parse(ctrl.text)),
-            child: Text('انتقال', style: sans(14, color: t.accent)),
+            child: Text(tr('انتقال'), style: sans(14, color: t.accent)),
           ),
         ],
       ),
@@ -439,7 +441,7 @@ class _MushafScreenState extends State<MushafScreen> {
   }
 
   int? _parse(String v) {
-    final w = v.replaceAllMapped(RegExp('[٠-٩]'), (m) => '${'٠١٢٣٤٥٦٧٨٩'.indexOf(m[0]!)}');
+    final w = v.replaceAllMapped(RegExp(tr('[٠-٩]')), (m) => '${tr('٠١٢٣٤٥٦٧٨٩').indexOf(m[0]!)}');
     return int.tryParse(w.trim());
   }
 }
@@ -580,7 +582,7 @@ class TafsirPage extends StatelessWidget {
                 FutureBuilder<(String, String?)>(
                   future: TafsirService.I.ayah(16, a),
                   builder: (context, s) => Text(
-                    s.hasData ? s.data!.$1 : (s.hasError ? 'التفسير يحتاج اتصالاً أو تحميله من «التحميلات».' : '…'),
+                    s.hasData ? s.data!.$1 : (s.hasError ? tr('التفسير يحتاج اتصالاً أو تحميله من «التحميلات».') : '…'),
                     style: sans(15, color: t.body, height: 1.9),
                   ),
                 ),

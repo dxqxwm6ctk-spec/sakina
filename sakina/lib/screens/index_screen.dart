@@ -10,6 +10,7 @@ import 'search_screen.dart';
 import 'shell.dart';
 import 'mushaf/ayah_sheet.dart';
 import 'mushaf/editions_sheet.dart';
+import '../l10n/tr.dart';
 
 /// Android keeps the original index (surahs, juz, hizb).
 class _LegacyIndex extends StatefulWidget {
@@ -65,7 +66,7 @@ class _IndexScreenState extends State<_LegacyIndex> {
                 ],
               ),
             ),
-            Text('ص $page', style: sans(12, color: t.muted)),
+            Text(tr('ص {0}', [page]), style: sans(12, color: t.muted)),
           ],
         ),
       ),
@@ -80,7 +81,7 @@ class _IndexScreenState extends State<_LegacyIndex> {
           return row(
             n: ar(s.n),
             title: s.name,
-            meta: '${s.typeLabel} · ${ar(s.verses)} آية',
+            meta: tr('{0} · {1} آية', [s.typeLabel, ar(s.verses)]),
             page: ar(s.page),
             on: s.n == curSurah,
             onTap: () => _open(s.page),
@@ -95,7 +96,7 @@ class _IndexScreenState extends State<_LegacyIndex> {
           return row(
             n: ar(i + 1),
             title: juzNames[i],
-            meta: 'يبدأ من ${q.surah(a.surah).name} ${ar(a.number)}',
+            meta: tr('يبدأ من {0} {1}', [q.surah(a.surah).name, ar(a.number)]),
             page: ar(a.page),
             on: q.juzOfPage(current) == i + 1,
             onTap: () => _open(a.page, ayahId: a.id),
@@ -110,8 +111,8 @@ class _IndexScreenState extends State<_LegacyIndex> {
           final quarters = [for (var r = 1; r < 4; r++) q.byId(q.rubStart[i * 4 + r])];
           return row(
             n: ar(i + 1),
-            title: 'الحزب ${ar(i + 1)}',
-            meta: '${q.surah(a.surah).name} ${ar(a.number)} · الأرباع: ${quarters.map((x) => 'ص ${ar(x.page)}').join('، ')}',
+            title: tr('الحزب {0}', [ar(i + 1)]),
+            meta: tr('{0} {1} · الأرباع: {2}', [q.surah(a.surah).name, ar(a.number), quarters.map((x) => tr('ص {0}', [ar(x.page)])).join(tr('، '))]),
             page: ar(a.page),
             on: q.hizbOfPage(current) == i + 1,
             onTap: () => _open(a.page, ayahId: a.id),
@@ -142,23 +143,23 @@ class _IndexScreenState extends State<_LegacyIndex> {
                             children: [
                               Icon(Icons.search_rounded, color: t.body2, size: 20),
                               const SizedBox(width: 14),
-                              Text('ابحث في السور والآيات', style: sans(15, color: t.muted)),
+                              Text(tr('ابحث في السور والآيات'), style: sans(15, color: t.muted)),
                             ],
                           ),
                         ),
                       ),
                       const SizedBox(height: 12),
-                      UnderlineTabs(labels: const ['السور', 'الأجزاء', 'الأحزاب'], index: tab, onChanged: (i) => setState(() => tab = i)),
+                      UnderlineTabs(labels: [tr('السور'), tr('الأجزاء'), tr('الأحزاب')], index: tab, onChanged: (i) => setState(() => tab = i)),
                     ],
                   )
                 : Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
-                      PageTitle('الفهرس', action: 'بحث', onAction: search),
+                      PageTitle(tr('الفهرس'), action: tr('بحث'), onAction: search),
                       const SizedBox(height: 16),
                       Segmented<int>(
                         height: 36,
-                        options: const [(0, 'السور'), (1, 'الأجزاء'), (2, 'الأحزاب')],
+                        options: [(0, tr('السور')), (1, tr('الأجزاء')), (2, tr('الأحزاب'))],
                         value: tab,
                         onChanged: (i) => setState(() => tab = i),
                       ),
@@ -217,17 +218,17 @@ class _NewIndexState extends State<IndexScreen> {
     final bg = t.dark ? const Color(0xFF1C1C1E) : const Color(0xFFF2F2F7);
     final edition = context.select<AppState, int>((a) => a.edition);
     final tabs = [
-      (Icons.format_list_bulleted_rounded, 'قائمة السور'),
-      (Icons.apps_rounded, 'الأجزاء'),
-      (Icons.edit_note_rounded, 'الملاحظات'),
-      (Icons.bookmark_rounded, 'المرجعيات'),
+      (Icons.format_list_bulleted_rounded, tr('قائمة السور')),
+      (Icons.apps_rounded, tr('الأجزاء')),
+      (Icons.edit_note_rounded, tr('الملاحظات')),
+      (Icons.bookmark_rounded, tr('المرجعيات')),
     ];
     return ColoredBox(
       color: bg,
       child: SafeArea(
         bottom: false,
         child: Directionality(
-          textDirection: TextDirection.rtl,
+          textDirection: L10n.dir,
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
@@ -238,7 +239,7 @@ class _NewIndexState extends State<IndexScreen> {
                   children: [
                     Center(
                       child: Text(
-                        'فهرس',
+                        tr('فهرس'),
                         style: sans(20, w: FontWeight.w700, color: _gold),
                       ),
                     ),
@@ -251,7 +252,7 @@ class _NewIndexState extends State<IndexScreen> {
                           color: ink.withValues(alpha: .1),
                           shape: const CircleBorder(),
                           child: IconButton(
-                            tooltip: 'إغلاق',
+                            tooltip: tr('إغلاق'),
                             onPressed: () => context.read<ShellController>().go(AppTab.mushaf),
                             icon: const Icon(Icons.close_rounded, color: _gold, size: 28),
                           ),
@@ -277,11 +278,11 @@ class _NewIndexState extends State<IndexScreen> {
                         const SizedBox(width: 14),
                         Expanded(
                           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                            Text('مصحف التلاوة', style: sans(17, w: FontWeight.w600, color: ink)),
+                            Text(tr('مصحف التلاوة'), style: sans(17, w: FontWeight.w600, color: ink)),
                             Text(editionOf(edition).short, style: sans(13, color: ink.withValues(alpha: .55))),
                           ]),
                         ),
-                        Text('تغيير', style: sans(17, w: FontWeight.w600, color: _gold)),
+                        Text(tr('تغيير'), style: sans(17, w: FontWeight.w600, color: _gold)),
                       ]),
                     ),
                   ),
@@ -355,7 +356,7 @@ class _NewIndexState extends State<IndexScreen> {
         children: [
           Expanded(
             child: Text(
-              'الجزء ${ar(j)}',
+              tr('الجزء {0}', [ar(j)]),
               style: sans(19, w: FontWeight.w700, color: _gold),
             ),
           ),
@@ -383,7 +384,11 @@ class _NewIndexState extends State<IndexScreen> {
     final norm = normalizeArabic(query.trim());
     final matches = [
       for (final s in q.surahs)
-        if (norm.isEmpty || normalizeArabic(s.name).contains(norm) || '${s.n}' == query.trim()) s,
+        if (norm.isEmpty && query.trim().isEmpty ||
+            (norm.isNotEmpty && normalizeArabic(s.nameAr).contains(norm)) ||
+            s.en.toLowerCase().replaceAll(RegExp(r"[-' ]"), '').contains(query.trim().toLowerCase().replaceAll(RegExp(r"[-' ]"), '')) && query.trim().isNotEmpty ||
+            '${s.n}' == query.trim())
+          s,
     ];
     final byJuz = <int, List<Surah>>{};
     for (final s in matches) {
@@ -405,7 +410,7 @@ class _NewIndexState extends State<IndexScreen> {
                 cursorColor: _gold,
                 decoration: InputDecoration(
                   border: InputBorder.none,
-                  hintText: 'بحث في أسماء السور',
+                  hintText: tr('بحث في أسماء السور'),
                   hintStyle: sans(17, color: ink.withValues(alpha: .4)),
                 ),
               ),
@@ -438,7 +443,7 @@ class _NewIndexState extends State<IndexScreen> {
                           ),
                           const SizedBox(height: 2),
                           Text(
-                            'رقمها ${ar(s.n)} · آياتها ${ar(s.verses)} · ${s.meccan ? 'مكيّة' : 'مدنيّة'}',
+                            tr('رقمها {0} · آياتها {1} · {2}', [ar(s.n), ar(s.verses), s.meccan ? tr('مكيّة') : tr('مدنيّة')]),
                             style: sans(14, color: ink.withValues(alpha: .55)),
                           ),
                         ],
@@ -494,7 +499,7 @@ class _NewIndexState extends State<IndexScreen> {
                           overflow: TextOverflow.ellipsis,
                           style: quranText(19, color: ink, height: 1.7),
                         ),
-                        Text('رقمها ${ar(s.n)} · ${s.name}: ${ar(a.number)}', style: sans(13, color: ink.withValues(alpha: .55))),
+                        Text(tr('رقمها {0} · {1}: {2}', [ar(s.n), s.name, ar(a.number)]), style: sans(13, color: ink.withValues(alpha: .55))),
                       ],
                     ),
                   ),
@@ -521,7 +526,7 @@ class _NewIndexState extends State<IndexScreen> {
           decoration: BoxDecoration(color: ink.withValues(alpha: .07), borderRadius: BorderRadius.circular(22)),
           child: Row(
             children: [
-              for (final (v, label) in [(false, 'ترتيب بحسب التاريخ'), (true, 'ترتيب بحسب رقم الصفحة')])
+              for (final (v, label) in [(false, tr('ترتيب بحسب التاريخ')), (true, tr('ترتيب بحسب رقم الصفحة'))])
                 Expanded(
                   child: GestureDetector(
                     onTap: () => setState(() => byPage = v),
@@ -581,7 +586,7 @@ class _NewIndexState extends State<IndexScreen> {
       children: [
         _sortBar(ink),
         if (notes.isEmpty)
-          _empty(ink, Icons.sticky_note_2_outlined, 'لا توجد ملاحظات', 'اضغط مطولاً على أي آية لإضافة ملاحظة')
+          _empty(ink, Icons.sticky_note_2_outlined, tr('لا توجد ملاحظات'), tr('اضغط مطولاً على أي آية لإضافة ملاحظة'))
         else ...[
           const SizedBox(height: 16),
           _card(ink, [
@@ -603,7 +608,7 @@ class _NewIndexState extends State<IndexScreen> {
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
                                 Text(
-                                  '${q.surah(a.surah).name} — الآية ${ar(a.number)}',
+                                  tr('{0} — الآية {1}', [q.surah(a.surah).name, ar(a.number)]),
                                   style: sans(18, w: FontWeight.w700, color: ink),
                                 ),
                                 Text(
@@ -648,7 +653,7 @@ class _NewIndexState extends State<IndexScreen> {
               : GestureDetector(
                   onTap: () => setState(() => editing = !editing),
                   child: Text(
-                    editing ? 'تم' : 'تعديل',
+                    editing ? tr('تم') : tr('تعديل'),
                     style: sans(18, w: FontWeight.w600, color: _gold),
                   ),
                 ),
@@ -665,7 +670,7 @@ class _NewIndexState extends State<IndexScreen> {
                   alignment: Alignment.center,
                   decoration: BoxDecoration(color: colorFilter == null ? _gold : ink.withValues(alpha: .1), borderRadius: BorderRadius.circular(20)),
                   child: Text(
-                    'الكل',
+                    tr('الكل'),
                     style: sans(16, w: FontWeight.w700, color: colorFilter == null ? const Color(0xFF1A1407) : ink),
                   ),
                 ),
@@ -688,7 +693,7 @@ class _NewIndexState extends State<IndexScreen> {
           ),
         ],
         if (list.isEmpty)
-          _empty(ink, Icons.bookmark_border_rounded, 'لا توجد مرجعيات', 'اضغط مطولاً على أي آية واختر «علامة»')
+          _empty(ink, Icons.bookmark_border_rounded, tr('لا توجد مرجعيات'), tr('اضغط مطولاً على أي آية واختر «علامة»'))
         else ...[
           const SizedBox(height: 18),
           _card(ink, [
@@ -706,7 +711,7 @@ class _NewIndexState extends State<IndexScreen> {
                         children: [
                           if (editing)
                             IconButton(
-                              tooltip: 'حذف',
+                              tooltip: tr('حذف'),
                               onPressed: () => app.removeBookmark(b),
                               icon: const Icon(Icons.remove_circle_rounded, color: Color(0xFFE5675F)),
                             ),
@@ -717,7 +722,7 @@ class _NewIndexState extends State<IndexScreen> {
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
                                 Text(
-                                  '${q.surah(b.surah).name} — الآية ${ar(b.ayah)}',
+                                  tr('{0} — الآية {1}', [q.surah(b.surah).name, ar(b.ayah)]),
                                   style: sans(18, w: FontWeight.w700, color: ink),
                                 ),
                                 Text(
@@ -746,14 +751,14 @@ class _NewIndexState extends State<IndexScreen> {
 
 String _ago(DateTime t) {
   final d = DateTime.now().difference(t);
-  if (d.inMinutes < 1) return 'الآن';
-  if (d.inHours < 1) return d.inMinutes == 1 ? 'قبل دقيقة' : (d.inMinutes == 2 ? 'قبل دقيقتين' : 'قبل ${ar(d.inMinutes)} دقيقة');
-  if (d.inDays < 1) return d.inHours == 1 ? 'قبل ساعة' : (d.inHours == 2 ? 'قبل ساعتين' : 'قبل ${ar(d.inHours)} ساعات');
-  if (d.inDays < 7) return d.inDays == 1 ? 'أمس' : (d.inDays == 2 ? 'قبل يومين' : 'قبل ${ar(d.inDays)} أيام');
+  if (d.inMinutes < 1) return tr('الآن');
+  if (d.inHours < 1) return d.inMinutes == 1 ? tr('قبل دقيقة') : (d.inMinutes == 2 ? tr('قبل دقيقتين') : tr('قبل {0} دقيقة', [ar(d.inMinutes)]));
+  if (d.inDays < 1) return d.inHours == 1 ? tr('قبل ساعة') : (d.inHours == 2 ? tr('قبل ساعتين') : tr('قبل {0} ساعات', [ar(d.inHours)]));
+  if (d.inDays < 7) return d.inDays == 1 ? tr('أمس') : (d.inDays == 2 ? tr('قبل يومين') : tr('قبل {0} أيام', [ar(d.inDays)]));
   final w = d.inDays ~/ 7;
-  if (w < 5) return w == 1 ? 'قبل أسبوع واحد' : (w == 2 ? 'قبل أسبوعين' : 'قبل ${ar(w)} أسابيع');
+  if (w < 5) return w == 1 ? tr('قبل أسبوع واحد') : (w == 2 ? tr('قبل أسبوعين') : tr('قبل {0} أسابيع', [ar(w)]));
   final m = d.inDays ~/ 30;
-  return m <= 1 ? 'قبل شهر' : (m == 2 ? 'قبل شهرين' : 'قبل ${ar(m)} أشهر');
+  return m <= 1 ? tr('قبل شهر') : (m == 2 ? tr('قبل شهرين') : tr('قبل {0} أشهر', [ar(m)]));
 }
 
 /// Hizb-quarter mark: the hizb number in a full ring at its start, then ¼, ½ and ¾ arcs.

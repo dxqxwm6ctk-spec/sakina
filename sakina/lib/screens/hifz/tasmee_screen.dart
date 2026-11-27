@@ -7,6 +7,7 @@ import '../../data/quran.dart';
 import '../../state/tasmee_matcher.dart';
 import '../../theme/tokens.dart';
 import '../../util/arabic.dart';
+import '../../l10n/tr.dart';
 
 enum HideMode { full, firstWord, none }
 
@@ -45,13 +46,13 @@ class _TasmeeScreenState extends State<TasmeeScreen> {
           }
         },
         onError: (e) {
-          if (mounted && e.permanent) setState(() => status = 'تعذّر الوصول إلى الميكروفون أو خدمة التعرف على الكلام');
+          if (mounted && e.permanent) setState(() => status = tr('تعذّر الوصول إلى الميكروفون أو خدمة التعرف على الكلام'));
         },
       );
     } catch (_) {
       available = false;
     }
-    if (mounted) setState(() => status = available ? null : 'التعرف على الكلام غير متاح على هذا الجهاز');
+    if (mounted) setState(() => status = available ? null : tr('التعرف على الكلام غير متاح على هذا الجهاز'));
   }
 
   Future<void> _listen() async {
@@ -106,7 +107,7 @@ class _TasmeeScreenState extends State<TasmeeScreen> {
   @override
   Widget build(BuildContext context) {
     final t = context.sk;
-    final hideLabel = switch (hide) { HideMode.full => 'كامل', HideMode.firstWord => 'جزئي', HideMode.none => 'بلا' };
+    final hideLabel = switch (hide) { HideMode.full => tr('كامل'), HideMode.firstWord => tr('جزئي'), HideMode.none => tr('بلا') };
 
     final spans = <InlineSpan>[];
     Ayah? cur;
@@ -145,8 +146,8 @@ class _TasmeeScreenState extends State<TasmeeScreen> {
     final alert = wrong == null
         ? null
         : wrong.$2.isEmpty
-            ? 'تنبيه في الآية ${ar(wrong.$1.ayah.number)}: تجاوزت «${wrong.$1.text}»'
-            : 'تنبيه في الآية ${ar(wrong.$1.ayah.number)}: قرأت «${wrong.$2}» والصواب «${wrong.$1.text}»';
+            ? tr('تنبيه في الآية {0}: تجاوزت «{1}»', [ar(wrong.$1.ayah.number), wrong.$1.text])
+            : tr('تنبيه في الآية {0}: قرأت «{1}» والصواب «{2}»', [ar(wrong.$1.ayah.number), wrong.$2, wrong.$1.text]);
 
     return Scaffold(
       backgroundColor: t.bg,
@@ -155,11 +156,11 @@ class _TasmeeScreenState extends State<TasmeeScreen> {
           padding: const EdgeInsets.fromLTRB(22, 14, 22, 34),
           child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
             Row(children: [
-              GestureDetector(onTap: () => Navigator.maybePop(context), child: Text('إنهاء', style: sans(13, color: t.accent))),
+              GestureDetector(onTap: () => Navigator.maybePop(context), child: Text(tr('إنهاء'), style: sans(13, color: t.accent))),
               Expanded(child: Text(widget.title, textAlign: TextAlign.center, style: sans(13, w: FontWeight.w600, color: t.ink))),
               GestureDetector(
                 onTap: () => setState(() => hide = HideMode.values[(hide.index + 1) % 3]),
-                child: Text('إخفاء: $hideLabel', style: sans(13, color: t.faint)),
+                child: Text(tr('إخفاء: {0}', [hideLabel]), style: sans(13, color: t.faint)),
               ),
             ]),
             const SizedBox(height: 18),
@@ -174,7 +175,7 @@ class _TasmeeScreenState extends State<TasmeeScreen> {
               Padding(
                 padding: const EdgeInsets.only(bottom: 14),
                 child: Text(
-                  m.mistakes == 0 ? 'أحسنت! سمّعت المقطع دون أخطاء' : 'انتهى التسميع · ${arCount(m.mistakes, 'خطأ واحد', 'خطآن', 'أخطاء', 'خطأً')}',
+                  m.mistakes == 0 ? tr('أحسنت! سمّعت المقطع دون أخطاء') : tr('انتهى التسميع · {0}', [arCount(m.mistakes, tr('خطأ واحد'), tr('خطآن'), tr('أخطاء'), tr('خطأً'))]),
                   textAlign: TextAlign.center,
                   style: amiri(20, color: t.accent),
                 ),
@@ -193,7 +194,7 @@ class _TasmeeScreenState extends State<TasmeeScreen> {
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: 10),
               child: Row(children: [
-                GestureDetector(onTap: () => setState(m.hint), child: Text('تلميح', style: sans(13, color: t.muted))),
+                GestureDetector(onTap: () => setState(m.hint), child: Text(tr('تلميح'), style: sans(13, color: t.muted))),
                 const Spacer(),
                 GestureDetector(
                   onTap: available ? _toggle : null,
@@ -220,13 +221,13 @@ class _TasmeeScreenState extends State<TasmeeScreen> {
                     m.reset();
                     lastWrong = null;
                   }),
-                  child: Text('إعادة', style: sans(13, color: t.muted)),
+                  child: Text(tr('إعادة'), style: sans(13, color: t.muted)),
                 ),
               ]),
             ),
             const SizedBox(height: 4),
             Text(
-              status ?? (wantListening ? 'يستمع… اقرأ من حفظك' : 'اضغط الميكروفون وابدأ القراءة'),
+              status ?? (wantListening ? tr('يستمع… اقرأ من حفظك') : tr('اضغط الميكروفون وابدأ القراءة')),
               textAlign: TextAlign.center,
               style: sans(12, color: status != null ? t.errInk : t.faint),
             ),

@@ -7,6 +7,7 @@ import '../state/worship_state.dart';
 import '../theme/tokens.dart';
 import '../util/arabic.dart';
 import '../widgets/common.dart';
+import '../l10n/tr.dart';
 
 /// «المسبحة» (screen 18).
 class TasbeehScreen extends StatelessWidget {
@@ -22,7 +23,7 @@ class TasbeehScreen extends StatelessWidget {
       padding: const EdgeInsets.fromLTRB(22, 10, 22, 0),
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         const BackHeader(title: ''),
-        PageTitle('المسبحة', action: 'السجل', onAction: () => _history(context, w)),
+        PageTitle(tr('المسبحة'), action: tr('السجل'), onAction: () => _history(context, w)),
         const SizedBox(height: 22),
         SizedBox(
           height: 36,
@@ -52,7 +53,7 @@ class TasbeehScreen extends StatelessWidget {
                     const SizedBox(height: 6),
                     GestureDetector(
                       onTap: () => _target(context, w),
-                      child: Text(w.target == 0 ? 'بلا حد' : 'من ${ar(w.target)}', style: sans(13, color: t.muted)),
+                      child: Text(w.target == 0 ? tr('بلا حد') : tr('من {0}', [ar(w.target)]), style: sans(13, color: t.muted)),
                     ),
                   ]),
                 ),
@@ -67,9 +68,9 @@ class TasbeehScreen extends StatelessWidget {
           decoration: BoxDecoration(border: Border.all(color: t.line), borderRadius: BorderRadius.circular(18)),
           child: IntrinsicHeight(
             child: Row(children: [
-              _stat(t, ar(w.cycles), 'دورات'),
+              _stat(t, ar(w.cycles), tr('دورات')),
               VerticalDivider(width: 1, color: t.line),
-              _stat(t, ar(w.today), 'اليوم'),
+              _stat(t, ar(w.today), tr('اليوم')),
               VerticalDivider(width: 1, color: t.line),
               Expanded(
                 child: InkWell(
@@ -80,8 +81,8 @@ class TasbeehScreen extends StatelessWidget {
                   child: Padding(
                     padding: const EdgeInsets.all(14),
                     child: Column(children: [
-                      Text('تصفير', style: sans(18, w: FontWeight.w600, color: t.accent)),
-                      Text('العدّاد', style: sans(11, color: t.faint)),
+                      Text(tr('تصفير'), style: sans(18, w: FontWeight.w600, color: t.accent)),
+                      Text(tr('العدّاد'), style: sans(11, color: t.faint)),
                     ]),
                   ),
                 ),
@@ -108,10 +109,10 @@ class TasbeehScreen extends StatelessWidget {
       builder: (c) => Padding(
         padding: const EdgeInsets.all(22),
         child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-          Text('عدد الدورة', style: amiri(22, color: t.ink)),
+          Text(tr('عدد الدورة'), style: amiri(22, color: t.ink)),
           const SizedBox(height: 14),
           Segmented<int>(
-            options: const [(33, '٣٣'), (99, '٩٩'), (100, '١٠٠'), (0, 'بلا حد')],
+            options: [(33, tr('٣٣')), (99, tr('٩٩')), (100, tr('١٠٠')), (0, tr('بلا حد'))],
             value: w.target,
             onChanged: (v) {
               w.setTarget(v);
@@ -132,13 +133,13 @@ class TasbeehScreen extends StatelessWidget {
       builder: (c) => Padding(
         padding: const EdgeInsets.all(22),
         child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-          Text('سجل التسبيح', style: amiri(22, color: t.ink)),
+          Text(tr('سجل التسبيح'), style: amiri(22, color: t.ink)),
           const SizedBox(height: 10),
           GroupCard(children: [
             for (var i = 0; i < 7; i++)
               RowTile(
                 height: 44,
-                label: i == 0 ? 'اليوم' : (i == 1 ? 'أمس' : arWeekdays[now.subtract(Duration(days: i)).weekday - 1]),
+                label: i == 0 ? tr('اليوم') : (i == 1 ? tr('أمس') : arWeekdays[now.subtract(Duration(days: i)).weekday - 1]),
                 value: ar(w.history[dayKey(now.subtract(Duration(days: i)))] ?? 0),
               ),
           ]),

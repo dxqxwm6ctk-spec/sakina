@@ -17,6 +17,7 @@ import '../search_screen.dart';
 import '../settings_screen.dart';
 import '../shell.dart';
 import '../tafsir_screen.dart';
+import '../../l10n/tr.dart';
 
 /// Floating controls shown over the Mushaf when the middle of the page is tapped:
 /// index, title, search and settings on top; the prayer strip; surah, page progress,
@@ -144,10 +145,10 @@ class _TopBar extends StatelessWidget {
       child: Row(children: [
         GlassBox(
           radius: 28,
-          child: SizedBox(width: 56, height: 56, child: _IconBtn(icon: Icons.sort_rounded, label: 'الفهرس', size: 28, onTap: () => shell.go(AppTab.fihris))),
+          child: SizedBox(width: 56, height: 56, child: _IconBtn(icon: Icons.sort_rounded, label: tr('الفهرس'), size: 28, onTap: () => shell.go(AppTab.fihris))),
         ),
         Expanded(
-          child: Text('وضع التصفح',
+          child: Text(tr('وضع التصفح'),
               textAlign: TextAlign.center, maxLines: 1, overflow: TextOverflow.ellipsis, style: sans(19, w: FontWeight.w600, color: glassInk(context))),
         ),
         GlassBox(
@@ -156,10 +157,10 @@ class _TopBar extends StatelessWidget {
             height: 56,
             child: Row(mainAxisSize: MainAxisSize.min, children: [
               const SizedBox(width: 6),
-              _IconBtn(icon: Icons.more_horiz_rounded, label: 'المزيد', size: 28, onTap: () => _moreSheet(context, page)),
-              _IconBtn(icon: Icons.text_fields_rounded, label: 'خيارات القراءة', size: 26, onTap: () => _readingSheet(context)),
-              _IconBtn(icon: Icons.search_rounded, label: 'البحث', size: 28, onTap: () => _push(context, const SearchScreen())),
-              _IconBtn(icon: Icons.settings, label: 'الإعدادات', size: 28, onTap: () => _push(context, const SettingsScreen())),
+              _IconBtn(icon: Icons.more_horiz_rounded, label: tr('المزيد'), size: 28, onTap: () => _moreSheet(context, page)),
+              _IconBtn(icon: Icons.text_fields_rounded, label: tr('خيارات القراءة'), size: 26, onTap: () => _readingSheet(context)),
+              _IconBtn(icon: Icons.search_rounded, label: tr('البحث'), size: 28, onTap: () => _push(context, const SearchScreen())),
+              _IconBtn(icon: Icons.settings, label: tr('الإعدادات'), size: 28, onTap: () => _push(context, const SettingsScreen())),
               const SizedBox(width: 6),
             ]),
           ),
@@ -189,14 +190,14 @@ class _PrayerStrip extends StatelessWidget {
           const SizedBox(width: 8),
           Text(current.name, style: sans(15, w: FontWeight.w700, color: ink)),
           const SizedBox(width: 6),
-          Text('· منذ ${arCountdown(now.difference(current.time))}', style: sans(14, color: muted)),
+          Text(tr('· منذ {0}', [arCountdown(now.difference(current.time))]), style: sans(14, color: muted)),
         ],
         const Spacer(),
         Icon(Icons.wb_sunny_outlined, size: 18, color: gold),
         const SizedBox(width: 8),
         Text(next.name, style: sans(14, color: muted)),
         const SizedBox(width: 6),
-        Text('بعد ${arCountdown(next.time.difference(now))}', style: sans(15, w: FontWeight.w700, color: ink)),
+        Text(tr('بعد {0}', [arCountdown(next.time.difference(now))]), style: sans(15, w: FontWeight.w700, color: ink)),
       ]),
     );
   }
@@ -212,8 +213,8 @@ class _PlayerBar extends StatelessWidget {
     final loaded = audio.surah != null;
     final playing = loaded && audio.player.playing;
     final sub = loaded && audio.clipTitle == null
-        ? 'سورة ${Quran.I.surah(audio.surah!).name} · الآية ${ar(audio.currentAyah)}'
-        : 'تشغيل من الصفحة ${ar(page)}';
+        ? tr('سورة {0} · الآية {1}', [Quran.I.surah(audio.surah!).name, ar(audio.currentAyah)])
+        : tr('تشغيل من الصفحة {0}', [ar(page)]);
     return GlassBox(
       radius: 30,
       height: 68,
@@ -225,7 +226,7 @@ class _PlayerBar extends StatelessWidget {
             Text(sub, maxLines: 1, overflow: TextOverflow.ellipsis, style: sans(12, color: t.muted)),
           ]),
         ),
-        _IconBtn(icon: Icons.skip_next_rounded, label: 'الآية السابقة', onTap: loaded ? audio.prev : () {}),
+        _IconBtn(icon: Icons.skip_next_rounded, label: tr('الآية السابقة'), onTap: loaded ? audio.prev : () {}),
         GestureDetector(
           onTap: () => loaded ? audio.toggle() : audio.playFrom(Quran.I.firstAyahOnPage(page)),
           child: Container(
@@ -237,13 +238,13 @@ class _PlayerBar extends StatelessWidget {
                 : Icon(playing ? Icons.pause_rounded : Icons.play_arrow_rounded, color: Colors.white, size: 30),
           ),
         ),
-        _IconBtn(icon: Icons.skip_previous_rounded, label: 'الآية التالية', onTap: loaded ? audio.next : () {}),
+        _IconBtn(icon: Icons.skip_previous_rounded, label: tr('الآية التالية'), onTap: loaded ? audio.next : () {}),
         Stack(alignment: Alignment.center, children: [
-          _IconBtn(icon: Icons.repeat_rounded, label: 'تكرار الآية', size: 22, onTap: audio.cycleRepeat),
+          _IconBtn(icon: Icons.repeat_rounded, label: tr('تكرار الآية'), size: 22, onTap: audio.cycleRepeat),
           if (audio.repeatEach > 1)
             Positioned(bottom: 8, child: Text('×${ar(audio.repeatEach)}', style: sans(9, w: FontWeight.w600, color: t.gold))),
         ]),
-        if (loaded) _IconBtn(icon: Icons.stop_rounded, label: 'إيقاف', size: 22, onTap: audio.stop),
+        if (loaded) _IconBtn(icon: Icons.stop_rounded, label: tr('إيقاف'), size: 22, onTap: audio.stop),
       ]),
     );
   }
@@ -271,7 +272,7 @@ Future<void> _sheet(BuildContext context, String title, List<Widget> children) =
       },
     );
 
-void _readingSheet(BuildContext context) => _sheet(context, 'خيارات القراءة', [const _ReadingOptions()]);
+void _readingSheet(BuildContext context) => _sheet(context, tr('خيارات القراءة'), [const _ReadingOptions()]);
 
 class _ReadingOptions extends StatelessWidget {
   const _ReadingOptions();
@@ -281,24 +282,24 @@ class _ReadingOptions extends StatelessWidget {
     final app = context.watch<AppState>();
     final dark = app.appearance == Appearance.night;
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-      Text('طريقة القراءة', style: sans(13, color: t.muted)),
+      Text(tr('طريقة القراءة'), style: sans(13, color: t.muted)),
       const SizedBox(height: 8),
       Segmented<ReadingMode>(
         height: 38,
-        options: const [(ReadingMode.pages, 'صفحات'), (ReadingMode.flow, 'نص متدفق'), (ReadingMode.tafsir, 'مع التفسير')],
+        options: [(ReadingMode.pages, tr('صفحات')), (ReadingMode.flow, tr('نص متدفق')), (ReadingMode.tafsir, tr('مع التفسير'))],
         value: app.readingMode,
         onChanged: app.setReadingMode,
       ),
       const SizedBox(height: 18),
       Row(children: [
-        Text('حجم الخط', style: sans(13, color: t.muted)),
+        Text(tr('حجم الخط'), style: sans(13, color: t.muted)),
         const Spacer(),
         Text(ar(app.fontSize.round()), style: sans(13, color: t.muted)),
       ]),
       Slider(min: 18, max: 36, divisions: 18, value: app.fontSize, activeColor: t.gold, onChanged: app.setFontSize),
-      Text('لنص متدفق ومع التفسير؛ صفحات المصحف تتسع للشاشة تلقائياً.', style: sans(11, color: t.faint)),
+      Text(tr('لنص متدفق ومع التفسير؛ صفحات المصحف تتسع للشاشة تلقائياً.'), style: sans(11, color: t.faint)),
       const SizedBox(height: 16),
-      Text('لون الصفحة', style: sans(13, color: t.muted)),
+      Text(tr('لون الصفحة'), style: sans(13, color: t.muted)),
       const SizedBox(height: 10),
       Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
         for (var i = 0; i <= pageTints.length; i++)
@@ -347,15 +348,15 @@ void _moreSheet(BuildContext context, int page) {
           },
         ),
       );
-  _sheet(context, 'المزيد', [
+  _sheet(context, tr('المزيد'), [
     GroupCard(children: [
-      row(bookmarked ? Icons.bookmark_remove_rounded : Icons.bookmark_add_rounded, bookmarked ? 'إزالة علامة الصفحة' : 'علامة على هذه الصفحة',
+      row(bookmarked ? Icons.bookmark_remove_rounded : Icons.bookmark_add_rounded, bookmarked ? tr('إزالة علامة الصفحة') : tr('علامة على هذه الصفحة'),
           () => app.toggleBookmark(page)),
       if (stop != null)
-        row(Icons.flag_rounded, 'الانتقال إلى علامة التوقف', () => shell.openPage(context, stop.page, ayahId: stop.id),
-            sub: '${Quran.I.surah(stop.surah).name} · الآية ${ar(stop.number)}'),
-      row(Icons.menu_book_outlined, 'تفسير الصفحة', () => nav.push(MaterialPageRoute(builder: (_) => TafsirScreen(ayah: Quran.I.firstAyahOnPage(page))))),
-      row(Icons.track_changes_rounded, 'الختمة والورد', () => nav.push(MaterialPageRoute(builder: (_) => const KhatmaScreen()))),
+        row(Icons.flag_rounded, tr('الانتقال إلى علامة التوقف'), () => shell.openPage(context, stop.page, ayahId: stop.id),
+            sub: tr('{0} · الآية {1}', [Quran.I.surah(stop.surah).name, ar(stop.number)])),
+      row(Icons.menu_book_outlined, tr('تفسير الصفحة'), () => nav.push(MaterialPageRoute(builder: (_) => TafsirScreen(ayah: Quran.I.firstAyahOnPage(page))))),
+      row(Icons.track_changes_rounded, tr('الختمة والورد'), () => nav.push(MaterialPageRoute(builder: (_) => const KhatmaScreen()))),
     ]),
   ]);
 }
@@ -413,9 +414,9 @@ class _PageScrubberState extends State<_PageScrubber> {
             Expanded(child: Text(s.name, maxLines: 1, style: sans(16, w: FontWeight.w600, color: ink))),
             GestureDetector(
               onTap: widget.onJump,
-              child: Text('الصفحة ${ar(p)}', style: sans(22, w: FontWeight.w700, color: gold)),
+              child: Text(tr('الصفحة {0}', [ar(p)]), style: sans(22, w: FontWeight.w700, color: gold)),
             ),
-            Expanded(child: Text('الجزء ${ar(Quran.I.juzOfPage(p))}', textAlign: TextAlign.end, maxLines: 1, style: sans(15, color: muted))),
+            Expanded(child: Text(tr('الجزء {0}', [ar(Quran.I.juzOfPage(p))]), textAlign: TextAlign.end, maxLines: 1, style: sans(15, color: muted))),
           ]),
           const SizedBox(height: 12),
           SizedBox(

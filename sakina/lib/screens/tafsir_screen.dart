@@ -6,6 +6,7 @@ import '../services/tafsir.dart';
 import '../theme/tokens.dart';
 import '../util/arabic.dart';
 import '../widgets/common.dart';
+import '../l10n/tr.dart';
 
 /// «التفسير» (screen 05): ayah, tafsir book tabs, text, previous/next ayah.
 class TafsirScreen extends StatefulWidget {
@@ -28,9 +29,9 @@ class _TafsirScreenState extends State<TafsirScreen> {
     return SkScaffold(
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         Row(children: [
-          Text('${s.name} · الآية ${ar(a.number)}', style: sans(13, color: t.muted)),
+          Text(tr('{0} · الآية {1}', [s.name, ar(a.number)]), style: sans(13, color: t.muted)),
           const Spacer(),
-          GestureDetector(onTap: () => Navigator.maybePop(context), child: Text('إغلاق', style: sans(13, color: t.accent, w: FontWeight.w600))),
+          GestureDetector(onTap: () => Navigator.maybePop(context), child: Text(tr('إغلاق'), style: sans(13, color: t.accent, w: FontWeight.w600))),
         ]),
         const SizedBox(height: 18),
         Container(
@@ -60,24 +61,24 @@ class _TafsirScreenState extends State<TafsirScreen> {
                 }
                 if (snap.hasError) {
                   return Center(
-                    child: Text('تعذّر تحميل التفسير. تحقق من الاتصال، أو حمّله من «المزيد ← التحميلات» ليعمل دون اتصال.',
+                    child: Text(tr('تعذّر تحميل التفسير. تحقق من الاتصال، أو حمّله من «المزيد ← التحميلات» ليعمل دون اتصال.'),
                         textAlign: TextAlign.center, style: sans(14, color: t.muted, height: 1.8)),
                   );
                 }
                 final (text, range) = snap.data!;
                 return ListView(padding: const EdgeInsets.only(bottom: 20), children: [
                   if (range != null) Padding(padding: const EdgeInsets.only(bottom: 8), child: Text(range, style: sans(12, color: t.gold, w: FontWeight.w600))),
-                  SelectableText(text.isEmpty ? 'لا يوجد تفسير لهذه الآية في هذا الكتاب.' : text, style: sans(16, color: t.body, height: 2)),
+                  SelectableText(text.isEmpty ? tr('لا يوجد تفسير لهذه الآية في هذا الكتاب.') : text, style: sans(16, color: t.body, height: 2)),
                   const SizedBox(height: 14),
                   Align(
                     alignment: AlignmentDirectional.centerStart,
                     child: TextButton.icon(
                       onPressed: () {
-                        Clipboard.setData(ClipboardData(text: '${a.text}\n\n$text\n— تفسير ${tafsirBooks[book].name}'));
-                        toast(context, 'نُسخ التفسير');
+                        Clipboard.setData(ClipboardData(text: tr('{0}\n\n{1}\n— تفسير {2}', [a.text, text, tafsirBooks[book].name])));
+                        toast(context, tr('نُسخ التفسير'));
                       },
                       icon: Icon(Icons.copy_rounded, size: 16, color: t.muted),
-                      label: Text('نسخ', style: sans(13, color: t.muted)),
+                      label: Text(tr('نسخ'), style: sans(13, color: t.muted)),
                     ),
                   ),
                 ]);
@@ -88,9 +89,9 @@ class _TafsirScreenState extends State<TafsirScreen> {
         Padding(
           padding: EdgeInsets.only(bottom: 30 + MediaQuery.paddingOf(context).bottom * .5, top: 8),
           child: Row(children: [
-            Expanded(child: PrimaryButton('الآية السابقة', filled: false, height: 48, radius: 14, fontSize: 14, onTap: a.id > 1 ? () => _step(-1) : null)),
+            Expanded(child: PrimaryButton(tr('الآية السابقة'), filled: false, height: 48, radius: 14, fontSize: 14, onTap: a.id > 1 ? () => _step(-1) : null)),
             const SizedBox(width: 10),
-            Expanded(child: PrimaryButton('الآية التالية', height: 48, radius: 14, fontSize: 14, onTap: a.id < 6236 ? () => _step(1) : null)),
+            Expanded(child: PrimaryButton(tr('الآية التالية'), height: 48, radius: 14, fontSize: 14, onTap: a.id < 6236 ? () => _step(1) : null)),
           ]),
         ),
       ]),

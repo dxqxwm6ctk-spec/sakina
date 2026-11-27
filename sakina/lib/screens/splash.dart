@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter/scheduler.dart';
 
 import '../theme/tokens.dart';
+import '../l10n/tr.dart';
 
 /// Animated splash (≈4.5 s), a port of the prototype's CSS keyframes:
 /// star spin-in, rings, rising particles, moon → crescent cut, gold pulse,
@@ -191,7 +192,7 @@ class _SplashScreenState extends State<SplashScreen> with SingleTickerProviderSt
           return LinearGradient(colors: [sk.ink, sk.gold, sk.ink], stops: const [0, .5, 1])
               .createShader(Rect.fromLTWH(centre - band, 0, band * 2, r.height));
         },
-        child: Text('سَكِينة',
+        child: Text(tr('سَكِينة'),
             style: TextStyle(fontFamily: kAmiri, fontWeight: FontWeight.w700, fontSize: 60, height: 1.2, color: sk.ink, letterSpacing: 6 * (1 - pr))),
       ),
     );
@@ -218,7 +219,7 @@ class _SplashScreenState extends State<SplashScreen> with SingleTickerProviderSt
                 const SizedBox(height: 14),
                 Container(height: 1, width: 36 * seg(2.4, .8), color: sk.gold2),
                 const SizedBox(height: 14),
-                fade(2.6, .9, Text('مصحف · تلاوة · حفظ', style: sans(13, color: sk.muted).copyWith(letterSpacing: .5))),
+                fade(2.6, .9, Text(tr('مصحف · تلاوة · حفظ'), style: sans(13, color: sk.muted).copyWith(letterSpacing: .5))),
               ]),
             ),
           ),
@@ -230,7 +231,7 @@ class _SplashScreenState extends State<SplashScreen> with SingleTickerProviderSt
               child: Column(children: [
                 Text('هُوَ ٱلَّذِىٓ أَنزَلَ ٱلسَّكِينَةَ فِى قُلُوبِ ٱلْمُؤْمِنِينَ',
                     textAlign: TextAlign.center, style: TextStyle(fontFamily: kAmiriQuran, fontSize: 19, height: 2, color: sk.muted)),
-                Text('الفتح · ٤', style: sans(11, color: sk.muted.withValues(alpha: .7))),
+                Text(tr('الفتح · ٤'), style: sans(11, color: sk.muted.withValues(alpha: .7))),
               ]),
             ),
           ),

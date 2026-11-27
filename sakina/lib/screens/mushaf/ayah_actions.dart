@@ -18,6 +18,7 @@ import '../tafsir_screen.dart';
 import 'ayah_sheet.dart';
 import 'mushaf_overlay.dart';
 import 'share_screen.dart';
+import '../../l10n/tr.dart';
 
 /// Long-press on an ayah: a glass card with the ayah and its actions, and a
 /// tafsir sheet under it. [onAyah] follows the sheet's next/previous so the
@@ -25,7 +26,7 @@ import 'share_screen.dart';
 Future<void> showAyahActions(BuildContext context, Ayah a, {ValueChanged<Ayah>? onAyah}) => showGeneralDialog(
   context: context,
   barrierDismissible: true,
-  barrierLabel: 'إغلاق',
+  barrierLabel: tr('إغلاق'),
   barrierColor: Colors.black.withValues(alpha: .22),
   transitionDuration: const Duration(milliseconds: 240),
   pageBuilder: (_, _, _) => _AyahActions(ayah: a, onAyah: onAyah),
@@ -42,9 +43,9 @@ Future<void> showAyahActions(BuildContext context, Ayah a, {ValueChanged<Ayah>? 
 );
 
 /// (label, tafsir book id); -1 = English translation (Saheeh International).
-const _sources = <(String, int)>[('English', -1), ('التفسير الميسّر', 16), ('ابن كثير', 14), ('السعدي', 91), ('الطبري', 15)];
+final _sources = <(String, int)>[('English', -1), (tr('التفسير الميسّر'), 16), (tr('ابن كثير'), 14), (tr('السعدي'), 91), (tr('الطبري'), 15)];
 
-const _bmColors = <(String, int)>[('علامة حمراء', 0xFFC4525A), ('علامة بنفسجية', 0xFF6E62C9), ('علامة زرقاء', 0xFF3F8FB8), ('علامة خضراء', 0xFF2F8A62)];
+final _bmColors = <(String, int)>[(tr('علامة حمراء'), 0xFFC4525A), (tr('علامة بنفسجية'), 0xFF6E62C9), (tr('علامة زرقاء'), 0xFF3F8FB8), (tr('علامة خضراء'), 0xFF2F8A62)];
 
 final Map<String, String> _english = {};
 
@@ -104,7 +105,7 @@ class _AyahActionsState extends State<_AyahActions> {
     final mq = MediaQuery.of(context);
     final sheetH = (mq.size.height * .56).clamp(360.0, 620.0);
     return Directionality(
-      textDirection: TextDirection.rtl,
+      textDirection: L10n.dir,
       child: Material(
         type: MaterialType.transparency,
         child: Stack(
@@ -128,7 +129,7 @@ class _AyahActionsState extends State<_AyahActions> {
     final actions = <(IconData, String, VoidCallback, VoidCallback?)>[
       (
         Icons.ios_share_rounded,
-        'مشاركة',
+        tr('مشاركة'),
         () {
           final ctx = nav.context;
           nav.pop();
@@ -141,27 +142,27 @@ class _AyahActionsState extends State<_AyahActions> {
       ),
       (
         Icons.copy_rounded,
-        'نسخ',
+        tr('نسخ'),
         () {
           Clipboard.setData(ClipboardData(text: ayahShareText(a)));
-          _say('نُسخت الآية');
+          _say(tr('نُسخت الآية'));
         },
         null,
       ),
-      (Icons.bookmark_rounded, 'علامة', () => setState(() => _picking = !_picking), null),
+      (Icons.bookmark_rounded, tr('علامة'), () => setState(() => _picking = !_picking), null),
       (
         Icons.auto_stories_rounded,
-        'فاصل',
+        tr('فاصل'),
         () {
           final set = app.stopAyah != a.id;
           app.setStop(a.id);
-          _say(set ? 'وُضع الفاصل عند ${ayahRef(a)}' : 'أُزيل الفاصل');
+          _say(set ? tr('وُضع الفاصل عند {0}', [ayahRef(a)]) : tr('أُزيل الفاصل'));
         },
         null,
       ),
       (
         Icons.edit_note_rounded,
-        'ملاحظة',
+        tr('ملاحظة'),
         () {
           final ctx = nav.context;
           nav.pop();
@@ -171,7 +172,7 @@ class _AyahActionsState extends State<_AyahActions> {
       ),
       (
         Icons.play_arrow_rounded,
-        'تلاوة',
+        tr('تلاوة'),
         () {
           nav.pop();
           AudioService.I.playFrom(a);
@@ -207,7 +208,7 @@ class _AyahActionsState extends State<_AyahActions> {
                 Expanded(
                   child: Builder(builder: (context) {
                     // «علامة» is framed while its colour list is open, and takes the ayah's bookmark colour.
-                    final isMark = label == 'علامة';
+                    final isMark = label == tr('علامة');
                     final framed = isMark && _picking;
                     return InkResponse(
                       onTap: fn,
@@ -298,7 +299,7 @@ class _AyahActionsState extends State<_AyahActions> {
           () {
             app.setAyahBookmark(a.id, c);
             nav.pop();
-            toast(nav.context, 'أُضيفت $name على ${ayahRef(a)}');
+            toast(nav.context, tr('أُضيفت {0} على {1}', [name, ayahRef(a)]));
           },
           current?.color == c,
         ),
@@ -323,14 +324,14 @@ class _AyahActionsState extends State<_AyahActions> {
                 const SizedBox(width: 52),
                 Expanded(
                   child: Text(
-                    'علامة',
+                    tr('علامة'),
                     textAlign: TextAlign.center,
                     style: sans(19, w: FontWeight.w700, color: gold),
                   ),
                 ),
                 _round(
                   context,
-                  label: 'رجوع',
+                  label: tr('رجوع'),
                   onTap: () => setState(() => _picking = false),
                   child: Icon(Icons.close_rounded, size: 28, color: gold),
                 ),
@@ -385,7 +386,7 @@ class _AyahActionsState extends State<_AyahActions> {
                       onTap: () {
                         app.removeBookmark(current);
                         nav.pop();
-                        toast(nav.context, 'أُزيلت العلامة');
+                        toast(nav.context, tr('أُزيلت العلامة'));
                       },
                       child: SizedBox(
                         height: 60,
@@ -394,7 +395,7 @@ class _AyahActionsState extends State<_AyahActions> {
                           children: [
                             const Icon(Icons.delete_rounded, color: Color(0xFFE5675F), size: 26),
                             const SizedBox(width: 10),
-                            Text('إزالة العلامة', style: sans(19, w: FontWeight.w500, color: const Color(0xFFE5675F))),
+                            Text(tr('إزالة العلامة'), style: sans(19, w: FontWeight.w500, color: const Color(0xFFE5675F))),
                           ],
                         ),
                       ),
@@ -444,7 +445,7 @@ class _AyahActionsState extends State<_AyahActions> {
                     children: [
                       _round(
                         context,
-                        label: 'فتح التفسير كاملًا',
+                        label: tr('فتح التفسير كاملًا'),
                         onTap: () {
                           nav.pop();
                           nav.push(MaterialPageRoute(builder: (_) => TafsirScreen(ayah: a)));
@@ -453,7 +454,7 @@ class _AyahActionsState extends State<_AyahActions> {
                       ),
                       Expanded(
                         child: Text(
-                          'سورة ${s.name} · الآية ${ar(a.number)}',
+                          tr('سورة {0} · الآية {1}', [s.name, ar(a.number)]),
                           textAlign: TextAlign.center,
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
@@ -462,7 +463,7 @@ class _AyahActionsState extends State<_AyahActions> {
                       ),
                       _round(
                         context,
-                        label: 'إغلاق',
+                        label: tr('إغلاق'),
                         onTap: nav.pop,
                         child: Icon(Icons.close_rounded, size: 28, color: gold),
                       ),
@@ -484,7 +485,7 @@ class _AyahActionsState extends State<_AyahActions> {
                     child: Padding(
                       padding: const EdgeInsets.symmetric(horizontal: 8),
                       child: Text(
-                        'إضافة جديد',
+                        tr('إضافة جديد'),
                         style: sans(16, w: FontWeight.w600, color: gold),
                       ),
                     ),
@@ -525,8 +526,8 @@ class _AyahActionsState extends State<_AyahActions> {
                   );
                 }
                 final body = snap.hasError
-                    ? 'يحتاج هذا اتصالاً بالإنترنت، أو حمّل التفسير من «إدارة التحميلات» في الإعدادات ليعمل دون اتصال.'
-                    : (snap.data!.$1.isEmpty ? 'لا يوجد نص لهذه الآية في هذا المصدر.' : snap.data!.$1);
+                    ? tr('يحتاج هذا اتصالاً بالإنترنت، أو حمّل التفسير من «إدارة التحميلات» في الإعدادات ليعمل دون اتصال.')
+                    : (snap.data!.$1.isEmpty ? tr('لا يوجد نص لهذه الآية في هذا المصدر.') : snap.data!.$1);
                 final english = _sources[src].$2 < 0 && !snap.hasError;
                 return ListView(
                   padding: const EdgeInsets.fromLTRB(26, 18, 26, 20),
@@ -556,7 +557,7 @@ class _AyahActionsState extends State<_AyahActions> {
                 _round(
                   context,
                   size: 56,
-                  label: 'قراءة بالتفسير',
+                  label: tr('قراءة بالتفسير'),
                   onTap: () {
                     context.read<AppState>().setReadingMode(ReadingMode.tafsir);
                     nav.pop();
@@ -568,29 +569,29 @@ class _AyahActionsState extends State<_AyahActions> {
                   TextButton.icon(
                     onPressed: () => _step(1),
                     icon: Icon(Icons.keyboard_arrow_down_rounded, color: gold),
-                    label: Text('التالي', style: sans(15, color: gold)),
+                    label: Text(tr('التالي'), style: sans(15, color: gold)),
                     style: TextButton.styleFrom(padding: const EdgeInsets.symmetric(horizontal: 16)),
                   ),
                   TextButton.icon(
                     onPressed: () => _step(-1),
                     icon: Icon(Icons.keyboard_arrow_up_rounded, color: gold),
-                    label: Text('السابق', style: sans(15, color: gold)),
+                    label: Text(tr('السابق'), style: sans(15, color: gold)),
                     style: TextButton.styleFrom(padding: const EdgeInsets.symmetric(horizontal: 16)),
                   ),
                 ]),
                 const Spacer(),
                 _pill(context, [
                   IconButton(
-                    tooltip: 'مشاركة التفسير',
+                    tooltip: tr('مشاركة التفسير'),
                     onPressed: () => SharePlus.instance.share(ShareParams(text: '${ayahShareText(a)}\n\n${_sources[src].$1}:\n$_current')),
                     icon: Icon(Icons.ios_share_rounded, color: gold),
                     padding: const EdgeInsets.symmetric(horizontal: 14),
                   ),
                   IconButton(
-                    tooltip: 'نسخ التفسير',
+                    tooltip: tr('نسخ التفسير'),
                     onPressed: () {
                       Clipboard.setData(ClipboardData(text: '${ayahShareText(a)}\n\n${_sources[src].$1}:\n$_current'));
-                      _say('نُسخ التفسير');
+                      _say(tr('نُسخ التفسير'));
                     },
                     icon: Icon(Icons.copy_rounded, color: gold),
                     padding: const EdgeInsets.symmetric(horizontal: 14),

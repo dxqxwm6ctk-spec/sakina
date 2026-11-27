@@ -10,6 +10,7 @@ import '../theme/tokens.dart';
 import '../util/arabic.dart';
 import '../widgets/common.dart';
 import 'reciters_screen.dart';
+import '../l10n/tr.dart';
 
 /// Offline content: the Mushaf page fonts, tafsir books, recitations and azkar audio.
 class DownloadsScreen extends StatefulWidget {
@@ -54,9 +55,9 @@ class _DownloadsScreenState extends State<DownloadsScreen> {
       padding: const EdgeInsets.fromLTRB(22, 10, 22, 0),
       child: ListView(padding: const EdgeInsets.only(bottom: 30), children: [
         const BackHeader(title: ''),
-        PageTitle('التحميلات', action: formatBytes(total), onAction: _refresh),
+        PageTitle(tr('التحميلات'), action: formatBytes(total), onAction: _refresh),
         const SizedBox(height: 14),
-        Text('المصحف', style: sans(12, color: t.faint)),
+        Text(tr('المصحف'), style: sans(12, color: t.faint)),
         const SizedBox(height: 8),
         ListenableBuilder(
           listenable: MushafSource.I,
@@ -65,14 +66,14 @@ class _DownloadsScreenState extends State<DownloadsScreen> {
             final done = src.complete;
             return GroupCard(children: [
               RowTile(
-                label: 'خط مصحف المدينة (مجمع الملك فهد)',
+                label: tr('خط مصحف المدينة (مجمع الملك فهد)'),
                 sub: src.bundled
-                    ? 'مضمّن في التطبيق · لا يحتاج تحميلاً'
+                    ? tr('مضمّن في التطبيق · لا يحتاج تحميلاً')
                     : done
-                    ? 'محمّل على جهازك · ${formatBytes(mushafBytes)}'
+                    ? tr('محمّل على جهازك · {0}', [formatBytes(mushafBytes)])
                     : src.downloading
-                        ? 'يُحمَّل… ${ar(src.downloaded)} / ٦٠٤ صفحة'
-                        : (src.downloadError ?? '${ar(src.downloaded)} / ٦٠٤ صفحة · اضغط للمتابعة'),
+                        ? tr('يُحمَّل… {0} / ٦٠٤ صفحة', [ar(src.downloaded)])
+                        : (src.downloadError ?? tr('{0} / ٦٠٤ صفحة · اضغط للمتابعة', [ar(src.downloaded)])),
                 trailing: src.downloading
                     ? SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2, value: src.downloaded / 604, color: t.gold))
                     : Icon(done ? Icons.download_done_rounded : Icons.refresh_rounded, color: done ? t.accent : t.muted, size: 20),
@@ -82,15 +83,15 @@ class _DownloadsScreenState extends State<DownloadsScreen> {
           },
         ),
         const SizedBox(height: 22),
-        Text('التفسير', style: sans(12, color: t.faint)),
+        Text(tr('التفسير'), style: sans(12, color: t.faint)),
         const SizedBox(height: 8),
         GroupCard(children: [
           for (final b in tafsirBooks)
             RowTile(
-              label: 'تفسير ${b.name}',
+              label: tr('تفسير {0}', [b.name]),
               sub: taf.downloading == b.id
-                  ? 'يُحمَّل… ${ar(taf.progress)} / ١١٤'
-                  : ((tafsirDone[b.id] ?? 0) >= 114 ? 'محمّل للقراءة دون اتصال' : '${ar(tafsirDone[b.id] ?? 0)} / ١١٤ سورة'),
+                  ? tr('يُحمَّل… {0} / ١١٤', [ar(taf.progress)])
+                  : ((tafsirDone[b.id] ?? 0) >= 114 ? tr('محمّل للقراءة دون اتصال') : tr('{0} / ١١٤ سورة', [ar(tafsirDone[b.id] ?? 0)])),
               trailing: taf.downloading == b.id
                   ? SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2, value: taf.progress / 114, color: t.gold))
                   : Icon((tafsirDone[b.id] ?? 0) >= 114 ? Icons.download_done_rounded : Icons.download_rounded,
@@ -99,29 +100,29 @@ class _DownloadsScreenState extends State<DownloadsScreen> {
                   ? null
                   : () async {
                       final ok = await taf.download(b.id);
-                      if (!ok && context.mounted) toast(context, 'تعذّر تحميل بعض السور. أعد المحاولة عند توفر الاتصال.');
+                      if (!ok && context.mounted) toast(context, tr('تعذّر تحميل بعض السور. أعد المحاولة عند توفر الاتصال.'));
                       _refresh();
                     },
             ),
         ]),
         const SizedBox(height: 22),
-        Text('التلاوات', style: sans(12, color: t.faint)),
+        Text(tr('التلاوات'), style: sans(12, color: t.faint)),
         const SizedBox(height: 8),
         GroupCard(children: [
           RowTile(
-            label: 'القرّاء والتحميل',
+            label: tr('القرّاء والتحميل'),
             value: formatBytes(audioBytes),
             chevron: true,
             onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const RecitersScreen())).then((_) => _refresh()),
           ),
         ]),
         const SizedBox(height: 22),
-        Text('الأذكار الصوتية', style: sans(12, color: t.faint)),
+        Text(tr('الأذكار الصوتية'), style: sans(12, color: t.faint)),
         const SizedBox(height: 8),
         GroupCard(children: [
           RowTile(
-            label: 'أذكار الصباح والمساء والنوم والصلاة',
-            sub: azkarBusy ? 'يُحمَّل…' : (azkarBytes > 100000 ? 'محمّلة · ${formatBytes(azkarBytes)}' : 'من حصن المسلم'),
+            label: tr('أذكار الصباح والمساء والنوم والصلاة'),
+            sub: azkarBusy ? tr('يُحمَّل…') : (azkarBytes > 100000 ? tr('محمّلة · {0}', [formatBytes(azkarBytes)]) : tr('من حصن المسلم')),
             trailing: azkarBusy
                 ? SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2, color: t.gold))
                 : Icon(azkarBytes > 100000 ? Icons.download_done_rounded : Icons.download_rounded, color: azkarBytes > 100000 ? t.accent : t.muted, size: 20),
@@ -132,7 +133,7 @@ class _DownloadsScreenState extends State<DownloadsScreen> {
                     try {
                       await AzkarAudio.downloadMain();
                     } catch (_) {
-                      if (context.mounted) toast(context, 'تعذّر التحميل. أعد المحاولة عند توفر الاتصال.');
+                      if (context.mounted) toast(context, tr('تعذّر التحميل. أعد المحاولة عند توفر الاتصال.'));
                     }
                     if (mounted) setState(() => azkarBusy = false);
                     _refresh();
@@ -140,7 +141,7 @@ class _DownloadsScreenState extends State<DownloadsScreen> {
           ),
           if (azkarBytes > 100000 && !azkarBusy)
             RowTile(
-              label: 'حذف الأذكار الصوتية',
+              label: tr('حذف الأذكار الصوتية'),
               onTap: () async {
                 await Files.clear('azkar');
                 _refresh();

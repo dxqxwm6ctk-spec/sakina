@@ -5,6 +5,7 @@ import 'package:flutter/foundation.dart';
 import '../data/quran.dart';
 import '../util/arabic.dart';
 import 'files.dart';
+import '../l10n/tr.dart';
 
 class TafsirBook {
   const TafsirBook(this.id, this.name);
@@ -13,11 +14,11 @@ class TafsirBook {
 }
 
 /// Quran.com tafsir resources (Arabic).
-const tafsirBooks = [
-  TafsirBook(16, 'الميسّر'),
-  TafsirBook(14, 'ابن كثير'),
-  TafsirBook(91, 'السعدي'),
-  TafsirBook(15, 'الطبري'),
+final tafsirBooks = [
+  TafsirBook(16, tr('الميسّر')),
+  TafsirBook(14, tr('ابن كثير')),
+  TafsirBook(91, tr('السعدي')),
+  TafsirBook(15, tr('الطبري')),
 ];
 
 class TafsirService extends ChangeNotifier {
@@ -76,7 +77,7 @@ class TafsirService extends ChangeNotifier {
     if (own.isNotEmpty) return (own, null);
     for (var n = a.number - 1; n >= 1; n--) {
       final t = m[n] ?? '';
-      if (t.isNotEmpty) return (t, 'تفسير الآيات ${ar(n)}–${ar(a.number)}');
+      if (t.isNotEmpty) return (t, tr('تفسير الآيات {0}–{1}', [ar(n), ar(a.number)]));
     }
     return ('', null);
   }

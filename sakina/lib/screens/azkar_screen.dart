@@ -10,9 +10,10 @@ import '../state/worship_state.dart';
 import '../theme/tokens.dart';
 import '../util/arabic.dart';
 import '../widgets/common.dart';
+import '../l10n/tr.dart';
 
-String dhikrCount(int n) => arCount(n, 'ذكر واحد', 'ذكران', 'أذكار', 'ذكراً');
-String timesLabel(int n) => arCount(n, 'مرة واحدة', 'مرتان', 'مرات', 'مرة');
+String dhikrCount(int n) => arCount(n, tr('ذكر واحد'), tr('ذكران'), tr('أذكار'), tr('ذكراً'));
+String timesLabel(int n) => arCount(n, tr('مرة واحدة'), tr('مرتان'), tr('مرات'), tr('مرة'));
 
 /// «الأذكار» (screen 16).
 class AzkarScreen extends StatelessWidget {
@@ -29,16 +30,16 @@ class AzkarScreen extends StatelessWidget {
 
     // Morning adhkar: Fajr → Dhuhr; evening adhkar: Asr → Isha; then sleep.
     String? current;
-    var hint = 'اختر ورداً من الأذكار';
+    var hint = tr('اختر ورداً من الأذكار');
     if (now.isAfter(at('fajr')) && now.isBefore(at('dhuhr'))) {
       current = 'morning';
-      hint = 'وقت أذكار الصباح · يُستحب قبل الشروق ${arTime(at('sunrise'))}';
+      hint = tr('وقت أذكار الصباح · يُستحب قبل الشروق {0}', [arTime(at('sunrise'))]);
     } else if (now.isAfter(at('asr')) && now.isBefore(at('isha'))) {
       current = 'evening';
-      hint = now.isBefore(at('maghrib')) ? 'وقت أذكار المساء · تنتهي عند المغرب ${arTime(at('maghrib'))}' : 'وقت أذكار المساء';
+      hint = now.isBefore(at('maghrib')) ? tr('وقت أذكار المساء · تنتهي عند المغرب {0}', [arTime(at('maghrib'))]) : tr('وقت أذكار المساء');
     } else if (now.isAfter(at('isha')) || now.hour < 4) {
       current = 'sleep';
-      hint = 'قبل النوم';
+      hint = tr('قبل النوم');
     }
 
     final cats = [...Azkar.main];
@@ -50,8 +51,8 @@ class AzkarScreen extends StatelessWidget {
       final idx = w.azkarIndex(c.id), n = c.items.length;
       final doneAt = w.azkarDoneAt(c.id);
       final mins = (c.items.fold<int>(0, (a, d) => a + d.count.clamp(1, 10)) * 7 / 60).ceil();
-      final sub = doneAt != null ? '${dhikrCount(n)} · أنجزتها ${arTime(doneAt)}' : '${dhikrCount(n)}${hi ? ' · ${ar(mins)} دقائق' : ''}';
-      final right = doneAt != null ? 'تمت' : (idx > 0 ? '${ar(idx)} / ${ar(n)}' : '');
+      final sub = doneAt != null ? tr('{0} · أنجزتها {1}', [dhikrCount(n), arTime(doneAt)]) : '${dhikrCount(n)}${hi ? tr(' · {0} دقائق', [ar(mins)]) : ''}';
+      final right = doneAt != null ? tr('تمت') : (idx > 0 ? '${ar(idx)} / ${ar(n)}' : '');
       return Padding(
         padding: const EdgeInsets.only(bottom: 12),
         child: GestureDetector(
@@ -77,7 +78,7 @@ class AzkarScreen extends StatelessWidget {
       padding: const EdgeInsets.fromLTRB(22, 10, 22, 0),
       child: ListView(padding: const EdgeInsets.only(bottom: 30), children: [
         const BackHeader(title: ''),
-        PageTitle('الأذكار', action: 'حصن المسلم', onAction: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const MoreAzkarScreen()))),
+        PageTitle(tr('الأذكار'), action: tr('حصن المسلم'), onAction: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const MoreAzkarScreen()))),
         const SizedBox(height: 6),
         Text(hint, style: sans(13, color: t.muted)),
         const SizedBox(height: 16),
@@ -104,7 +105,7 @@ class _MoreAzkarScreenState extends State<MoreAzkarScreen> {
     return SkScaffold(
       padding: const EdgeInsets.fromLTRB(22, 10, 22, 0),
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-        const BackHeader(title: 'حصن المسلم'),
+        BackHeader(title: tr('حصن المسلم')),
         const SizedBox(height: 8),
         Container(
           height: 46,
@@ -113,7 +114,7 @@ class _MoreAzkarScreenState extends State<MoreAzkarScreen> {
           child: TextField(
             onChanged: (v) => setState(() => q = v),
             style: sans(14, color: t.ink),
-            decoration: InputDecoration(border: InputBorder.none, hintText: 'ابحث في الأدعية', hintStyle: sans(14, color: t.faint)),
+            decoration: InputDecoration(border: InputBorder.none, hintText: tr('ابحث في الأدعية'), hintStyle: sans(14, color: t.faint)),
           ),
         ),
         const SizedBox(height: 8),
@@ -159,13 +160,13 @@ class _DhikrReaderState extends State<DhikrReader> {
           const Spacer(),
           Center(child: Crescent(size: 56, color: t.gold)),
           const SizedBox(height: 18),
-          Text('أتممت ${c.title}', textAlign: TextAlign.center, style: amiri(26, color: t.ink)),
+          Text(tr('أتممت {0}', [c.title]), textAlign: TextAlign.center, style: amiri(26, color: t.ink)),
           const SizedBox(height: 6),
-          Text('تقبّل الله منك', textAlign: TextAlign.center, style: sans(14, color: t.muted)),
+          Text(tr('تقبّل الله منك'), textAlign: TextAlign.center, style: sans(14, color: t.muted)),
           const Spacer(),
-          PrimaryButton('إعادة من البداية', filled: false, onTap: () => w.azkarReset(c.id)),
+          PrimaryButton(tr('إعادة من البداية'), filled: false, onTap: () => w.azkarReset(c.id)),
           const SizedBox(height: 10),
-          PrimaryButton('رجوع', onTap: () => Navigator.maybePop(context)),
+          PrimaryButton(tr('رجوع'), onTap: () => Navigator.maybePop(context)),
           const SizedBox(height: 30),
         ]),
       );
@@ -173,7 +174,7 @@ class _DhikrReaderState extends State<DhikrReader> {
 
     final d = c.items[idx];
     final cnt = w.azkarCount(c.id);
-    final ref = d.ref.isEmpty ? '' : (d.quran || d.ref.startsWith('سورة') || d.ref.startsWith('آية') ? d.ref : 'رواه ${d.ref}');
+    final ref = d.ref.isEmpty ? '' : (d.quran || d.ref.startsWith(tr('سورة')) || d.ref.startsWith(tr('آية')) ? d.ref : tr('رواه {0}', [d.ref]));
 
     void tap() {
       final done = w.azkarTap(c.id, d.count, n);
@@ -214,7 +215,7 @@ class _DhikrReaderState extends State<DhikrReader> {
                     const SizedBox(height: 8),
                     GestureDetector(
                       onTap: () => setState(() => _showVirtue = !_showVirtue),
-                      child: Text(_showVirtue ? d.virtue : 'الفضل ‹', textAlign: TextAlign.center, style: sans(12, color: _showVirtue ? t.body2 : t.accent, height: 1.8)),
+                      child: Text(_showVirtue ? d.virtue : tr('الفضل ‹'), textAlign: TextAlign.center, style: sans(12, color: _showVirtue ? t.body2 : t.accent, height: 1.8)),
                     ),
                   ],
                 ]),
@@ -240,7 +241,7 @@ class _DhikrReaderState extends State<DhikrReader> {
           ),
         ),
         const SizedBox(height: 12),
-        Text('اضغط للعدّ · اهتزاز خفيف عند الإتمام', textAlign: TextAlign.center, style: sans(12, color: t.faint)),
+        Text(tr('اضغط للعدّ · اهتزاز خفيف عند الإتمام'), textAlign: TextAlign.center, style: sans(12, color: t.faint)),
       ]),
     );
   }
@@ -266,7 +267,7 @@ class _ListenButton extends StatelessWidget {
             : () async {
                 if (mine) return a.toggle();
                 final ok = await a.playAzkar(category);
-                if (!ok && context.mounted) toast(context, a.error ?? 'تعذّر تشغيل التسجيل');
+                if (!ok && context.mounted) toast(context, a.error ?? tr('تعذّر تشغيل التسجيل'));
               },
         child: Container(
           height: 36,
@@ -278,7 +279,7 @@ class _ListenButton extends StatelessWidget {
             else
               Icon(playing ? Icons.pause_rounded : Icons.play_arrow_rounded, size: 20, color: t.gold),
             const SizedBox(width: 6),
-            Text(playing ? 'إيقاف مؤقت' : 'استماع', style: sans(13, color: t.ink)),
+            Text(playing ? tr('إيقاف مؤقت') : tr('استماع'), style: sans(13, color: t.ink)),
           ]),
         ),
       ),

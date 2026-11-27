@@ -9,6 +9,7 @@ import '../data/quran.dart';
 import '../state/app_state.dart';
 import '../util/arabic.dart';
 import 'files.dart';
+import '../l10n/tr.dart';
 
 enum LineKind { header, basmala, text, empty }
 
@@ -148,7 +149,7 @@ class MushafSource extends ChangeNotifier {
     if (v1Complete) {
       prefs.setBool('qcf1Complete', true);
     } else {
-      v1Error = 'لم يكتمل تحميل طبعة ١٤٠٥. سيُستأنف عند الاتصال بالإنترنت.';
+      v1Error = tr('لم يكتمل تحميل طبعة ١٤٠٥. سيُستأنف عند الاتصال بالإنترنت.');
     }
     notifyListeners();
   }
@@ -333,7 +334,7 @@ class MushafSource extends ChangeNotifier {
     if (complete) {
       prefs.setBool('qcfComplete', true);
     } else {
-      downloadError = 'لم يكتمل تحميل خط المصحف. سيُستأنف عند الاتصال بالإنترنت.';
+      downloadError = tr('لم يكتمل تحميل خط المصحف. سيُستأنف عند الاتصال بالإنترنت.');
     }
     notifyListeners();
   }

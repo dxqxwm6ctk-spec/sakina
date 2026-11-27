@@ -5,6 +5,7 @@ import 'package:flutter/foundation.dart';
 import '../data/quran.dart';
 import '../util/arabic.dart';
 import 'app_state.dart';
+import '../l10n/tr.dart';
 
 List<int> _range(int a, int b) => [for (var i = a; i <= b; i++) i];
 
@@ -16,13 +17,13 @@ class HifzPreset {
 }
 
 final hifzPresets = [
-  const HifzPreset('full', 'القرآن الكريم كاملاً', '٣٠', '٦٠٤ صفحة · خطة طويلة بمراجعة ثابتة', full: true),
-  HifzPreset('amma', 'جزء عمّ', '٣٠', '٢٣ صفحة · البداية المعتادة للحفظ', pages: _range(582, 604)),
-  HifzPreset('tabarak', 'جزء تبارك', '٢٩', '٢٠ صفحة', pages: _range(562, 581)),
-  HifzPreset('munjiyat', 'سور مختارة', '٥', 'يس · السجدة · الدخان · الواقعة · الملك',
+  HifzPreset('full', tr('القرآن الكريم كاملاً'), tr('٣٠'), tr('٦٠٤ صفحة · خطة طويلة بمراجعة ثابتة'), full: true),
+  HifzPreset('amma', tr('جزء عمّ'), tr('٣٠'), tr('٢٣ صفحة · البداية المعتادة للحفظ'), pages: _range(582, 604)),
+  HifzPreset('tabarak', tr('جزء تبارك'), tr('٢٩'), tr('٢٠ صفحة'), pages: _range(562, 581)),
+  HifzPreset('munjiyat', tr('سور مختارة'), tr('٥'), tr('يس · السجدة · الدخان · الواقعة · الملك'),
       pages: [..._range(415, 417), ..._range(440, 445), ..._range(496, 498), ..._range(534, 537), ..._range(562, 564)]),
-  HifzPreset('kahf', 'سورة الكهف', '١٨', '١٢ صفحة · لقراءة الجمعة', pages: _range(293, 304)),
-  HifzPreset('baqara', 'سورة البقرة', '٢', '٤٨ صفحة · ٢٨٦ آية', pages: _range(2, 49)),
+  HifzPreset('kahf', tr('سورة الكهف'), tr('١٨'), tr('١٢ صفحة · لقراءة الجمعة'), pages: _range(293, 304)),
+  HifzPreset('baqara', tr('سورة البقرة'), tr('٢'), tr('٤٨ صفحة · ٢٨٦ آية'), pages: _range(2, 49)),
 ];
 
 class HifzDraft {
@@ -110,10 +111,10 @@ class HifzState extends ChangeNotifier {
     final d = (from ?? DateTime.now()).add(Duration(days: cal));
     final months = cal / 30.4;
     final span = cal < 60
-        ? '${ar((cal / 7).round().clamp(1, 99))} أسابيع'
+        ? tr('{0} أسابيع', [ar((cal / 7).round().clamp(1, 99))])
         : months < 24
-            ? '${ar(months.round())} شهراً'
-            : '${ar((months / 12).toStringAsFixed(1))} سنة';
+            ? tr('{0} شهراً', [ar(months.round())])
+            : tr('{0} سنة', [ar((months / 12).toStringAsFixed(1))]);
     return Estimate(span, '${arMonths[d.month - 1]} ${ar(d.year)}');
   }
 
@@ -169,9 +170,9 @@ class HifzState extends ChangeNotifier {
   bool get finished => plan != null && done >= total;
 
   String _surahAt(int p) => Quran.I.surahOfPage(p).name;
-  String pageLabel(int a, int b) => a == b ? '${_surahAt(a)} · ص ${ar(a)}' : '${_surahAt(a)} · ص ${ar(a)} – ${ar(b)}';
+  String pageLabel(int a, int b) => a == b ? tr('{0} · ص {1}', [_surahAt(a), ar(a)]) : tr('{0} · ص {1} – {2}', [_surahAt(a), ar(a), ar(b)]);
 
-  static String unitLabel(double n) => n == .25 ? 'ربع صفحة' : n == .5 ? 'نصف صفحة' : n == 1 ? 'صفحة' : n == 2 ? 'صفحتان' : '${ar(n)} صفحات';
+  static String unitLabel(double n) => n == .25 ? tr('ربع صفحة') : n == .5 ? tr('نصف صفحة') : n == 1 ? tr('صفحة') : n == 2 ? tr('صفحتان') : tr('{0} صفحات', [ar(n)]);
 
   List<HifzTask> get tasks {
     final p = plan;
@@ -184,26 +185,26 @@ class HifzState extends ChangeNotifier {
       if (p.per < 1) {
         final parts = (1 / p.per).round(), k = ((done - i0) / p.per).round() + 1;
         title = pageLabel(o[i0], o[i0]);
-        sub = '${parts == 2 ? (k == 1 ? 'النصف الأول' : 'النصف الثاني') : 'الربع ${ar(k)} من ٤'} · ${unitLabel(p.per)}';
+        sub = '${parts == 2 ? (k == 1 ? tr('النصف الأول') : tr('النصف الثاني')) : tr('الربع {0} من ٤', [ar(k)])} · ${unitLabel(p.per)}';
         to = o[i0];
       } else {
         final b = (i0 + p.per.round() - 1).clamp(0, total - 1);
         title = pageLabel(o[i0], o[b]);
-        sub = '${unitLabel(p.per)} جديدة';
+        sub = tr('{0} جديدة', [unitLabel(p.per)]);
         to = o[b];
       }
-      out.add(HifzTask('new', 'حفظ جديد', title, sub, o[i0], o[i0], to));
+      out.add(HifzTask('new', tr('حفظ جديد'), title, sub, o[i0], o[i0], to));
     }
     if (p.near && i0 > 0) {
       final a = (i0 - 5).clamp(0, total);
-      out.add(HifzTask('near', 'مراجعة قريبة', pageLabel(o[a], o[i0 - 1]), pagesLabelShort(i0 - a), o[a], o[a], o[i0 - 1]));
+      out.add(HifzTask('near', tr('مراجعة قريبة'), pageLabel(o[a], o[i0 - 1]), pagesLabelShort(i0 - a), o[a], o[a], o[i0 - 1]));
     }
     final pool = o.sublist(0, (i0 - 5).clamp(0, total));
     if (p.far && pool.isNotEmpty) {
       final ch = (pool.length / 7).ceil().clamp(1, pool.length);
       final s = ((p.day - 1) * ch) % pool.length;
       final e2 = (s + ch - 1).clamp(0, pool.length - 1);
-      out.add(HifzTask('far', 'مراجعة بعيدة', pageLabel(pool[s], pool[e2]), '${pagesLabelShort(e2 - s + 1)} من محفوظك القديم', pool[s],
+      out.add(HifzTask('far', tr('مراجعة بعيدة'), pageLabel(pool[s], pool[e2]), tr('{0} من محفوظك القديم', [pagesLabelShort(e2 - s + 1)]), pool[s],
           pool[s], pool[e2]));
     }
     return out;
@@ -211,8 +212,8 @@ class HifzState extends ChangeNotifier {
 
   static String pagesLabelShort(num n) {
     final v = (n * 4).round() / 4;
-    if (v == 1) return 'صفحة واحدة';
-    return '${ar(v == v.roundToDouble() ? v.round() : v)} صفحة';
+    if (v == 1) return tr('صفحة واحدة');
+    return tr('{0} صفحة', [ar(v == v.roundToDouble() ? v.round() : v)]);
   }
 
   bool isDone(String key) => plan?.today[key] ?? false;

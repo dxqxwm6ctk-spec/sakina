@@ -14,6 +14,7 @@ import '../state/app_state.dart';
 import '../theme/tokens.dart';
 import '../util/arabic.dart';
 import '../widgets/common.dart';
+import '../l10n/tr.dart';
 
 /// One day of the table.
 class _Day {
@@ -23,7 +24,7 @@ class _Day {
   final List<DateTime> times; // fajr, sunrise, dhuhr, asr, maghrib, isha
 }
 
-const _cols = ['الفجر', 'الشروق', 'الظهر', 'العصر', 'المغرب', 'العشاء'];
+final _cols = [tr('الفجر'), tr('الشروق'), tr('الظهر'), tr('العصر'), tr('المغرب'), tr('العشاء')];
 
 /// «جدول مواقيت الصلاة الشهري»: a Hijri month of prayer times, with share, PDF and print.
 class PrayerMonthScreen extends StatefulWidget {
@@ -88,7 +89,7 @@ class _PrayerMonthScreenState extends State<PrayerMonthScreen> {
     return '${f(days.first.date)} – ${f(days.last.date)}';
   }
 
-  static const _gMonths = ['يناير', 'فبراير', 'مارس', 'أبريل', 'مايو', 'يونيو', 'يوليو', 'أغسطس', 'سبتمبر', 'أكتوبر', 'نوفمبر', 'ديسمبر'];
+  static final _gMonths = [tr('يناير'), tr('فبراير'), tr('مارس'), tr('أبريل'), tr('مايو'), tr('يونيو'), tr('يوليو'), tr('أغسطس'), tr('سبتمبر'), tr('أكتوبر'), tr('نوفمبر'), tr('ديسمبر')];
 
   // ------------------------------------------------------------ export
 
@@ -103,7 +104,7 @@ class _PrayerMonthScreenState extends State<PrayerMonthScreen> {
           key: key,
           child: MediaQuery(
             data: const MediaQueryData(),
-            child: Material(type: MaterialType.transparency, child: Directionality(textDirection: TextDirection.rtl, child: _A4(days: days, title: title, range: range, place: place))),
+            child: Material(type: MaterialType.transparency, child: Directionality(textDirection: L10n.dir, child: _A4(days: days, title: title, range: range, place: place))),
           ),
         ),
       ),
@@ -133,7 +134,7 @@ class _PrayerMonthScreenState extends State<PrayerMonthScreen> {
               key: key,
               child: MediaQuery(
                 data: const MediaQueryData(),
-                child: Material(type: MaterialType.transparency, child: Directionality(textDirection: TextDirection.rtl, child: _A4(days: days, title: title, range: range, place: place))),
+                child: Material(type: MaterialType.transparency, child: Directionality(textDirection: L10n.dir, child: _A4(days: days, title: title, range: range, place: place))),
               ),
             ),
           ),
@@ -145,7 +146,7 @@ class _PrayerMonthScreenState extends State<PrayerMonthScreen> {
           final img = await b.toImage(pixelRatio: 2);
           final png = await img.toByteData(format: ui.ImageByteFormat.png);
           await SharePlus.instance.share(ShareParams(
-            files: [XFile.fromData(png!.buffer.asUint8List(), mimeType: 'image/png', name: 'مواقيت-الصلاة.png')],
+            files: [XFile.fromData(png!.buffer.asUint8List(), mimeType: 'image/png', name: tr('مواقيت-الصلاة.png'))],
             text: '$title · $place',
           ));
         } finally {
@@ -154,12 +155,12 @@ class _PrayerMonthScreenState extends State<PrayerMonthScreen> {
       } else {
         final pdf = await _renderA4(days, title, range, place);
         await SharePlus.instance.share(ShareParams(
-          files: [XFile.fromData(pdf!, mimeType: 'application/pdf', name: 'مواقيت-الصلاة.pdf')],
+          files: [XFile.fromData(pdf!, mimeType: 'application/pdf', name: tr('مواقيت-الصلاة.pdf'))],
           text: '$title · $place',
         ));
       }
     } catch (_) {
-      if (mounted) toast(context, 'تعذّر تجهيز الجدول');
+      if (mounted) toast(context, tr('تعذّر تجهيز الجدول'));
     } finally {
       if (mounted) setState(() => busy = false);
     }
@@ -194,14 +195,14 @@ class _PrayerMonthScreenState extends State<PrayerMonthScreen> {
     return Scaffold(
       backgroundColor: t.dark ? Colors.black : const Color(0xFFF2F2F7),
       body: Directionality(
-        textDirection: TextDirection.rtl,
+        textDirection: L10n.dir,
         child: SafeArea(
           bottom: false,
           child: Column(children: [
             SizedBox(
               height: 64,
               child: Stack(fit: StackFit.expand, children: [
-                Center(child: Text('جدول مواقيت الصلاة الشهري', style: sans(19, w: FontWeight.w700, color: gold))),
+                Center(child: Text(tr('جدول مواقيت الصلاة الشهري'), style: sans(19, w: FontWeight.w700, color: gold))),
                 PositionedDirectional(
                   start: 14,
                   top: 0,
@@ -240,8 +241,8 @@ class _PrayerMonthScreenState extends State<PrayerMonthScreen> {
                       height: 48,
                       color: headBg,
                       child: Row(children: [
-                        _cell('اليوم', dayW, sans(15, color: t.muted)),
-                        _cell('هـ/م', hW, sans(15, color: t.muted)),
+                        _cell(tr('اليوم'), dayW, sans(15, color: t.muted)),
+                        _cell(tr('هـ/م'), hW, sans(15, color: t.muted)),
                         for (final c in _cols) _cell(c, colW, sans(15, color: t.muted)),
                       ]),
                     ),
@@ -282,12 +283,12 @@ class _PrayerMonthScreenState extends State<PrayerMonthScreen> {
               padding: EdgeInsets.fromLTRB(14, 10, 14, 10 + MediaQuery.paddingOf(context).bottom),
               color: t.dark ? Colors.black : const Color(0xFFF2F2F7),
               child: Row(children: [
-                _action(context, Icons.ios_share_rounded, 'مشاركة', () => _export(days, 'جدول مواقيت الصلاة · $title', range, place, image: true)),
+                _action(context, Icons.ios_share_rounded, tr('مشاركة'), () => _export(days, tr('جدول مواقيت الصلاة · {0}', [title]), range, place, image: true)),
                 const SizedBox(width: 10),
                 _action(context, Icons.picture_as_pdf_outlined, 'PDF', () => _export(days, title, range, place, image: false)),
                 const SizedBox(width: 10),
                 // The share sheet's «Print» prints the PDF.
-                _action(context, Icons.print_rounded, 'طباعة', () => _export(days, title, range, place, image: false)),
+                _action(context, Icons.print_rounded, tr('طباعة'), () => _export(days, title, range, place, image: false)),
               ]),
             ),
           ]),
@@ -344,7 +345,7 @@ class _A4 extends StatelessWidget {
       color: Colors.white,
       padding: const EdgeInsets.fromLTRB(26, 26, 26, 20),
       child: Column(children: [
-        Text('جدول مواقيت الصلاة الشهري', style: st(17, w: FontWeight.w700, c: gold)),
+        Text(tr('جدول مواقيت الصلاة الشهري'), style: st(17, w: FontWeight.w700, c: gold)),
         Text(title, style: st(10, c: const Color(0xFF555555))),
         Text(range, style: st(10, c: const Color(0xFF555555))),
         Text(place, style: st(10, c: const Color(0xFF555555))),
@@ -353,8 +354,8 @@ class _A4 extends StatelessWidget {
           height: 22,
           color: gold,
           child: Row(children: [
-            cell('اليوم', st(9.5, w: FontWeight.w700, c: Colors.white)),
-            cell('هـ/م', st(9.5, w: FontWeight.w700, c: Colors.white)),
+            cell(tr('اليوم'), st(9.5, w: FontWeight.w700, c: Colors.white)),
+            cell(tr('هـ/م'), st(9.5, w: FontWeight.w700, c: Colors.white)),
             for (final c in _cols) cell(c, st(9.5, w: FontWeight.w700, c: Colors.white)),
           ]),
         ),
@@ -377,7 +378,7 @@ class _A4 extends StatelessWidget {
             );
           }),
         const Spacer(),
-        Text('سَكِينة', style: TextStyle(fontFamily: kAmiri, fontSize: 10, fontWeight: FontWeight.w700, color: gold)),
+        Text(tr('سَكِينة'), style: TextStyle(fontFamily: kAmiri, fontSize: 10, fontWeight: FontWeight.w700, color: gold)),
       ]),
     );
   }

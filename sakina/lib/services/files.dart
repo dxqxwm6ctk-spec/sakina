@@ -5,6 +5,7 @@ import 'package:http/http.dart' as http;
 import 'package:path_provider/path_provider.dart';
 
 import '../util/arabic.dart';
+import '../l10n/tr.dart';
 
 /// App-private storage for downloaded Mushaf pages, fonts, audio and tafsir.
 /// Returns null on web, where everything stays in memory.
@@ -93,7 +94,7 @@ Future<Uint8List> getFirst(List<String> urls, {Duration timeout = const Duration
 }
 
 String formatBytes(int b) {
-  if (b >= 1 << 30) return '${ar((b / (1 << 30)).toStringAsFixed(1))} غ.ب';
-  if (b >= 1 << 20) return '${ar((b / (1 << 20)).round())} م.ب';
-  return '${ar((b / 1024).round())} ك.ب';
+  if (b >= 1 << 30) return tr('{0} غ.ب', [ar((b / (1 << 30)).toStringAsFixed(1))]);
+  if (b >= 1 << 20) return tr('{0} م.ب', [ar((b / (1 << 20)).round())]);
+  return tr('{0} ك.ب', [ar((b / 1024).round())]);
 }

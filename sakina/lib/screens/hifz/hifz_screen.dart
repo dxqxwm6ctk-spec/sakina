@@ -8,6 +8,7 @@ import '../../util/arabic.dart';
 import '../../widgets/common.dart';
 import '../shell.dart';
 import 'tasmee_screen.dart';
+import '../../l10n/tr.dart';
 
 /// «الحفظ» tab (prototype): plan presets → setup → dashboard.
 class HifzScreen extends StatelessWidget {
@@ -31,9 +32,9 @@ class _Plans extends StatelessWidget {
     final t = context.sk;
     final h = context.read<HifzState>();
     return ListView(padding: const EdgeInsets.fromLTRB(22, 14, 22, 104), children: [
-      Text('خطط الحفظ', style: amiri(30, color: t.ink, height: 1.3)),
+      Text(tr('خطط الحفظ'), style: amiri(30, color: t.ink, height: 1.3)),
       const SizedBox(height: 4),
-      Text('اختر خطة ثم عدّل مقدارها على وقتك. تقدر تغيّرها أي وقت.', style: sans(13, color: t.muted, height: 1.7)),
+      Text(tr('اختر خطة ثم عدّل مقدارها على وقتك. تقدر تغيّرها أي وقت.'), style: sans(13, color: t.muted, height: 1.7)),
       const SizedBox(height: 18),
       for (final p in hifzPresets)
         Padding(
@@ -80,9 +81,9 @@ class _Setup extends StatelessWidget {
 
     return ListView(padding: const EdgeInsets.fromLTRB(22, 14, 22, 104), children: [
       Row(children: [
-        GestureDetector(onTap: h.cancelDraft, child: Text('رجوع', style: sans(13, color: t.accent))),
+        GestureDetector(onTap: h.cancelDraft, child: Text(tr('رجوع'), style: sans(13, color: t.accent))),
         const Spacer(),
-        Text('إعداد الخطة', style: sans(13, color: t.muted)),
+        Text(tr('إعداد الخطة'), style: sans(13, color: t.muted)),
         const Spacer(),
         const SizedBox(width: 30),
       ]),
@@ -90,39 +91,39 @@ class _Setup extends StatelessWidget {
       Text(pre.name, style: amiri(30, color: t.ink, height: 1.3)),
       Text(pagesLabel(total), style: sans(13, color: t.muted)),
       const SizedBox(height: 18),
-      label('المقدار اليومي'),
+      label(tr('المقدار اليومي')),
       Segmented<double>(
-        options: const [(.25, 'ربع صفحة'), (.5, 'نصف صفحة'), (1, 'صفحة'), (2, 'صفحتان')],
+        options: [(.25, tr('ربع صفحة')), (.5, tr('نصف صفحة')), (1, tr('صفحة')), (2, tr('صفحتان'))],
         value: d.per,
         onChanged: (v) => h.updateDraft((x) => x.per = v),
       ),
       const SizedBox(height: 18),
-      label('أيام الحفظ في الأسبوع'),
-      Segmented<int>(options: const [(5, '٥ أيام'), (6, '٦ أيام'), (7, 'كل يوم')], value: d.days, onChanged: (v) => h.updateDraft((x) => x.days = v)),
+      label(tr('أيام الحفظ في الأسبوع')),
+      Segmented<int>(options: [(5, tr('٥ أيام')), (6, tr('٦ أيام')), (7, tr('كل يوم'))], value: d.days, onChanged: (v) => h.updateDraft((x) => x.days = v)),
       if (pre.full) ...[
         const SizedBox(height: 18),
-        label('نقطة البداية'),
-        Segmented<String>(options: const [('amma', 'من جزء عمّ'), ('fatiha', 'من الفاتحة')], value: d.dir, onChanged: (v) => h.updateDraft((x) => x.dir = v)),
+        label(tr('نقطة البداية')),
+        Segmented<String>(options: [('amma', tr('من جزء عمّ')), ('fatiha', tr('من الفاتحة'))], value: d.dir, onChanged: (v) => h.updateDraft((x) => x.dir = v)),
       ],
       const SizedBox(height: 18),
       GroupCard(children: [
-        RowTile(label: 'مراجعة قريبة', sub: 'آخر ٥ صفحات حفظتها، كل يوم', trailing: SkSwitch(value: d.near, onChanged: (v) => h.updateDraft((x) => x.near = v))),
-        RowTile(label: 'مراجعة بعيدة', sub: 'تدور على كل محفوظك مرة في الأسبوع', trailing: SkSwitch(value: d.far, onChanged: (v) => h.updateDraft((x) => x.far = v))),
+        RowTile(label: tr('مراجعة قريبة'), sub: tr('آخر ٥ صفحات حفظتها، كل يوم'), trailing: SkSwitch(value: d.near, onChanged: (v) => h.updateDraft((x) => x.near = v))),
+        RowTile(label: tr('مراجعة بعيدة'), sub: tr('تدور على كل محفوظك مرة في الأسبوع'), trailing: SkSwitch(value: d.far, onChanged: (v) => h.updateDraft((x) => x.far = v))),
       ]),
       const SizedBox(height: 18),
       Container(
         padding: const EdgeInsets.all(18),
         decoration: BoxDecoration(color: t.soft, borderRadius: BorderRadius.circular(18)),
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Text('بهذا المعدّل تُتمّ الحفظ خلال', style: sans(12, color: t.muted)),
+          Text(tr('بهذا المعدّل تُتمّ الحفظ خلال'), style: sans(12, color: t.muted)),
           const SizedBox(height: 6),
           Text(e.span, style: sans(26, w: FontWeight.w600, color: t.gold)),
           const SizedBox(height: 6),
-          Text('تقريباً في ${e.date} · نحو ${ar(HifzState.dailyMinutes(d))} دقيقة يومياً', style: sans(12, color: t.muted)),
+          Text(tr('تقريباً في {0} · نحو {1} دقيقة يومياً', [e.date, ar(HifzState.dailyMinutes(d))]), style: sans(12, color: t.muted)),
         ]),
       ),
       const SizedBox(height: 18),
-      PrimaryButton('ابدأ الخطة', onTap: h.start),
+      PrimaryButton(tr('ابدأ الخطة'), onTap: h.start),
     ]);
   }
 }
@@ -152,11 +153,11 @@ class _Dashboard extends StatelessWidget {
       Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
         Expanded(
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text('خطتك · اليوم ${ar(p.day)}', style: sans(12, color: t.muted)),
+            Text(tr('خطتك · اليوم {0}', [ar(p.day)]), style: sans(12, color: t.muted)),
             Text(p.name, style: amiri(26, color: t.ink, height: 1.35)),
           ]),
         ),
-        GestureDetector(onTap: h.edit, child: Text('تعديل', style: sans(13, color: t.accent))),
+        GestureDetector(onTap: h.edit, child: Text(tr('تعديل'), style: sans(13, color: t.accent))),
       ]),
       const SizedBox(height: 18),
       Container(
@@ -169,20 +170,20 @@ class _Dashboard extends StatelessWidget {
             thickness: 6,
             color: t.gold,
             child: Column(mainAxisSize: MainAxisSize.min, children: [
-              Text('${ar(pct)}٪', style: sans(24, w: FontWeight.w600, color: t.ink, height: 1.1)),
-              Text('محفوظ', style: sans(10, color: t.muted)),
+              Text(tr('{0}٪', [ar(pct)]), style: sans(24, w: FontWeight.w600, color: t.ink, height: 1.1)),
+              Text(tr('محفوظ'), style: sans(10, color: t.muted)),
             ]),
           ),
           const SizedBox(width: 18),
           Expanded(
             child: Column(children: [
-              stat('المحفوظ', HifzState.pagesLabelShort(h.done)),
+              stat(tr('المحفوظ'), HifzState.pagesLabelShort(h.done)),
               const SizedBox(height: 8),
-              stat('المتبقي', HifzState.pagesLabelShort(h.total - h.done)),
+              stat(tr('المتبقي'), HifzState.pagesLabelShort(h.total - h.done)),
               const SizedBox(height: 8),
-              stat('الختم المتوقع', h.finished ? 'تمّت' : e.date),
+              stat(tr('الختم المتوقع'), h.finished ? tr('تمّت') : e.date),
               const SizedBox(height: 8),
-              stat('أيام متتالية', '${ar(p.streak)} يوم', c: t.gold),
+              stat(tr('أيام متتالية'), tr('{0} يوم', [ar(p.streak)]), c: t.gold),
             ]),
           ),
         ]),
@@ -192,14 +193,14 @@ class _Dashboard extends StatelessWidget {
         Container(
           padding: const EdgeInsets.all(18),
           decoration: BoxDecoration(color: t.accent, borderRadius: BorderRadius.circular(18)),
-          child: Text('أتممت الخطة، بارك الله فيك وفي حفظك', textAlign: TextAlign.center, style: amiri(20, color: t.onAccent)),
+          child: Text(tr('أتممت الخطة، بارك الله فيك وفي حفظك'), textAlign: TextAlign.center, style: amiri(20, color: t.onAccent)),
         ),
       ],
       const SizedBox(height: 18),
       Row(children: [
-        Text('مهام اليوم', style: sans(12, color: t.muted)),
+        Text(tr('مهام اليوم'), style: sans(12, color: t.muted)),
         const Spacer(),
-        Text('${ar(nDone)} من ${ar(tasks.length)}', style: sans(12, color: t.muted)),
+        Text(tr('{0} من {1}', [ar(nDone), ar(tasks.length)]), style: sans(12, color: t.muted)),
       ]),
       for (final x in tasks)
         Container(
@@ -239,14 +240,14 @@ class _Dashboard extends StatelessWidget {
                 padding: const EdgeInsets.symmetric(horizontal: 14),
                 alignment: Alignment.center,
                 decoration: BoxDecoration(border: Border.all(color: t.line), borderRadius: BorderRadius.circular(17)),
-                child: Text('افتح', style: sans(12, color: t.ink)),
+                child: Text(tr('افتح'), style: sans(12, color: t.ink)),
               ),
             ),
           ]),
         ),
       const SizedBox(height: 14),
       if (testTask != null) ...[
-        PrimaryButton('ابدأ التسميع', height: 50, radius: 14, fontSize: 15, onTap: () {
+        PrimaryButton(tr('ابدأ التسميع'), height: 50, radius: 14, fontSize: 15, onTap: () {
           final ayat = [for (var pg = testTask.fromPage; pg <= testTask.toPage; pg++) ...Quran.I.ayatOnPage(pg)];
           Navigator.of(context).push(MaterialPageRoute(builder: (_) => TasmeeScreen(ayat: ayat, title: testTask.title)));
         }),
@@ -259,11 +260,11 @@ class _Dashboard extends StatelessWidget {
           height: 48,
           alignment: Alignment.center,
           decoration: BoxDecoration(color: all ? t.accent : t.soft, borderRadius: BorderRadius.circular(14)),
-          child: Text(all ? 'أنهيت ورد اليوم · انتقل لليوم التالي' : 'انتقل لليوم التالي', style: sans(14, w: FontWeight.w600, color: all ? t.onAccent : t.muted)),
+          child: Text(all ? tr('أنهيت ورد اليوم · انتقل لليوم التالي') : tr('انتقل لليوم التالي'), style: sans(14, w: FontWeight.w600, color: all ? t.onAccent : t.muted)),
         ),
       ),
       const SizedBox(height: 18),
-      Text(p.id == 'full' ? 'الأجزاء' : 'الصفحات', style: sans(12, color: t.muted)),
+      Text(p.id == 'full' ? tr('الأجزاء') : tr('الصفحات'), style: sans(12, color: t.muted)),
       const SizedBox(height: 10),
       if (p.id == 'full')
         GridView.count(
@@ -298,7 +299,7 @@ class _Dashboard extends StatelessWidget {
             ),
         ]),
       const SizedBox(height: 10),
-      Center(child: TextButton(onPressed: h.reset, child: Text('اختيار خطة أخرى', style: sans(13, color: t.muted)))),
+      Center(child: TextButton(onPressed: h.reset, child: Text(tr('اختيار خطة أخرى'), style: sans(13, color: t.muted)))),
     ]);
   }
 }

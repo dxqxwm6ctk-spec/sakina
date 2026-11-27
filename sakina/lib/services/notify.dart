@@ -12,6 +12,7 @@ import '../data/quran.dart';
 import '../state/app_state.dart';
 import '../util/arabic.dart';
 import 'prayer.dart';
+import '../l10n/tr.dart';
 
 /// Adhan alerts and the daily wird reminder, scheduled locally.
 class Notify {
@@ -49,23 +50,23 @@ class Notify {
     return await ios?.requestPermissions(alert: true, sound: true, badge: false) ?? false;
   }
 
-  static const _adhanDetails = NotificationDetails(
-    android: AndroidNotificationDetails('adhan', 'تنبيه الأذان',
-        channelDescription: 'تنبيه عند دخول وقت الصلاة', importance: Importance.high, priority: Priority.high),
+  static NotificationDetails get _adhanDetails => NotificationDetails(
+    android: AndroidNotificationDetails('adhan', tr('تنبيه الأذان'),
+        channelDescription: tr('تنبيه عند دخول وقت الصلاة'), importance: Importance.high, priority: Priority.high),
     // Time Sensitive: the adhan alert still arrives during Focus / Do Not Disturb.
     iOS: DarwinNotificationDetails(presentSound: true, interruptionLevel: InterruptionLevel.timeSensitive),
   );
-  static const _remindDetails = NotificationDetails(
-    android: AndroidNotificationDetails('reminders', 'التذكيرات', channelDescription: 'الكهف وآية اليوم والأذكار'),
+  static NotificationDetails get _remindDetails => NotificationDetails(
+    android: AndroidNotificationDetails('reminders', tr('التذكيرات'), channelDescription: tr('الكهف وآية اليوم والأذكار')),
     iOS: DarwinNotificationDetails(),
   );
-  static const _wirdDetails = NotificationDetails(
-    android: AndroidNotificationDetails('wird', 'تذكير الورد', channelDescription: 'تذكير يومي بورد القراءة'),
+  static NotificationDetails get _wirdDetails => NotificationDetails(
+    android: AndroidNotificationDetails('wird', tr('تذكير الورد'), channelDescription: tr('تذكير يومي بورد القراءة')),
     iOS: DarwinNotificationDetails(),
   );
 
   /// Every notification is titled with the app name; the body says what is due.
-  static const _app = 'سَكِينة';
+  static final _app = tr('سَكِينة');
 
   /// Reschedules everything from the current settings (next 7 days of prayers).
   static Future<void> reschedule(AppState app, PrayerService prayer) async {
@@ -81,7 +82,7 @@ class Notify {
           await _p.zonedSchedule(
             id: id++,
             title: _app,
-            body: 'حان الآن موعد صلاة ${s.name}',
+            body: tr('حان الآن موعد صلاة {0}', [s.name]),
             scheduledDate: tz.TZDateTime.from(s.time, tz.local),
             notificationDetails: _adhanDetails,
             androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,
@@ -96,7 +97,7 @@ class Notify {
       await _p.zonedSchedule(
         id: 1,
         title: _app,
-        body: 'حان موعد وردك اليومي، بقي $left صفحة',
+        body: tr('حان موعد وردك اليومي، بقي {0} صفحة', [left]),
         scheduledDate: at,
         notificationDetails: _wirdDetails,
         androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,
@@ -118,14 +119,14 @@ class Notify {
       while (fri.weekday != DateTime.friday || fri.isBefore(now)) {
         fri = fri.add(const Duration(days: 1));
       }
-      await at(2, fri, 'جمعة مباركة، لا تنسَ قراءة سورة الكهف', repeat: DateTimeComponents.dayOfWeekAndTime);
+      await at(2, fri, tr('جمعة مباركة، لا تنسَ قراءة سورة الكهف'), repeat: DateTimeComponents.dayOfWeekAndTime);
     }
     for (var d = 0; d < 7; d++) {
       final day = DateTime(now.year, now.month, now.day).add(Duration(days: d));
       if (app.dailyAyahReminder) {
         final a = ayahOfDay(day);
         final when = day.add(const Duration(hours: 8));
-        if (when.isAfter(now)) await at(200 + d, when, 'آية اليوم من سورة ${Quran.I.surah(a.surah).name}: ${a.text}');
+        if (when.isAfter(now)) await at(200 + d, when, tr('آية اليوم من سورة {0}: {1}', [Quran.I.surah(a.surah).name, a.text]));
       }
       if (app.adhkarReminder) {
         final slots = prayer.slotsOn(day, sunrise: false);
@@ -133,8 +134,8 @@ class Notify {
         final evening = slots.firstWhere((x) => x.key == 'asr').time.add(const Duration(minutes: 30));
         final mLeft = d == 0 ? _adhkarLeft('morning') : null;
         final eLeft = d == 0 ? _adhkarLeft('evening') : null;
-        if (morning.isAfter(now) && mLeft != 0) await at(300 + d, morning, _adhkarText('الصباح', mLeft));
-        if (evening.isAfter(now) && eLeft != 0) await at(310 + d, evening, _adhkarText('المساء', eLeft));
+        if (morning.isAfter(now) && mLeft != 0) await at(300 + d, morning, _adhkarText(tr('الصباح'), mLeft));
+        if (evening.isAfter(now) && eLeft != 0) await at(310 + d, evening, _adhkarText(tr('المساء'), eLeft));
       }
     }
     if (app.quranDaily) {
@@ -166,10 +167,10 @@ class Notify {
   }
 
   static String _adhkarText(String when, int? left) {
-    if (left == null) return 'حان الآن موعد أذكار $when';
-    if (left == 1) return 'بقي ذكر واحد من أذكار $when، أكملها';
-    if (left == 2) return 'بقي ذكران من أذكار $when، أكملها';
-    return 'بقي ${ar(left)} أذكار من أذكار $when، أكملها';
+    if (left == null) return tr('حان الآن موعد أذكار {0}', [when]);
+    if (left == 1) return tr('بقي ذكر واحد من أذكار {0}، أكملها', [when]);
+    if (left == 2) return tr('بقي ذكران من أذكار {0}، أكملها', [when]);
+    return tr('بقي {0} أذكار من أذكار {1}، أكملها', [ar(left), when]);
   }
 
   /// Reminders worked out from what the reader is doing; rescheduled each time the
@@ -185,20 +186,20 @@ class Notify {
     final left = end - p + 1;
     if (left >= 1 && left <= 5 && app.pagesToday > 0) {
       final when = evening(0).isAfter(now.add(const Duration(minutes: 30))) ? evening(0) : evening(1);
-      final pages = left == 1 ? 'صفحة واحدة' : (left == 2 ? 'صفحتان' : '${ar(left)} صفحات');
-      await at(400, when, 'بقي لك $pages وتختم الجزء ${ar(j)}، أكمله الآن');
+      final pages = left == 1 ? tr('صفحة واحدة') : (left == 2 ? tr('صفحتان') : tr('{0} صفحات', [ar(left)]));
+      await at(400, when, tr('بقي لك {0} وتختم الجزء {1}، أكمله الآن', [pages, ar(j)]));
     }
 
     // 2) Two days without opening the Mushaf (pushed forward every time the app opens).
     final back = DateTime(now.year, now.month, now.day + 2, now.hour < 20 ? now.hour : 19, now.minute);
     final s = Quran.I.headerSurahOfPage(p).name;
-    await at(401, back, 'صار لك يومان لم تفتح المصحف، سورة $s بانتظارك في الصفحة ${ar(p)}');
-    await at(402, back.add(const Duration(days: 5)), 'اشتقنا لتلاوتك، ورد قليل كل يوم خير من كثير منقطع');
+    await at(401, back, tr('صار لك يومان لم تفتح المصحف، سورة {0} بانتظارك في الصفحة {1}', [s, ar(p)]));
+    await at(402, back.add(const Duration(days: 5)), tr('اشتقنا لتلاوتك، ورد قليل كل يوم خير من كثير منقطع'));
 
     // 3) Adhkar started but not finished: a nudge an hour after leaving them.
     final slots = prayer.slotsOn(now, sunrise: false);
     final t = {for (final x in slots) x.key: x.time};
-    for (final (cat, label, from, to, id) in [('morning', 'الصباح', t['fajr']!, t['dhuhr']!, 403), ('evening', 'المساء', t['asr']!, t['isha']!, 404)]) {
+    for (final (cat, label, from, to, id) in [('morning', tr('الصباح'), t['fajr']!, t['dhuhr']!, 403), ('evening', tr('المساء'), t['asr']!, t['isha']!, 404)]) {
       final l = _adhkarLeft(cat);
       final nudge = now.add(const Duration(hours: 1));
       if (l != null && l > 0 && now.isAfter(from) && nudge.isBefore(to)) await at(id, nudge, _adhkarText(label, l));
@@ -207,17 +208,17 @@ class Notify {
 }
 
 /// One a day, at 9 am: a verse or an authentic hadith on reading the Quran.
-const quranVirtues = [
-  '«اقرؤوا القرآن، فإنه يأتي يوم القيامة شفيعاً لأصحابه» رواه مسلم',
-  '«خيركم من تعلّم القرآن وعلّمه» رواه البخاري',
-  '«من قرأ حرفاً من كتاب الله فله به حسنة، والحسنة بعشر أمثالها» رواه الترمذي',
+final quranVirtues = [
+  tr('«اقرؤوا القرآن، فإنه يأتي يوم القيامة شفيعاً لأصحابه» رواه مسلم'),
+  tr('«خيركم من تعلّم القرآن وعلّمه» رواه البخاري'),
+  tr('«من قرأ حرفاً من كتاب الله فله به حسنة، والحسنة بعشر أمثالها» رواه الترمذي'),
   '﴿أَلَا بِذِكْرِ ٱللَّهِ تَطْمَئِنُّ ٱلْقُلُوبُ﴾ الرعد ٢٨',
-  '«الماهر بالقرآن مع السفرة الكرام البررة، والذي يقرؤه ويتتعتع فيه وهو عليه شاق له أجران» متفق عليه',
-  '«يُقال لصاحب القرآن: اقرأ وارتقِ ورتّل كما كنت ترتّل في الدنيا، فإن منزلتك عند آخر آية تقرؤها» رواه أبو داود والترمذي',
+  tr('«الماهر بالقرآن مع السفرة الكرام البررة، والذي يقرؤه ويتتعتع فيه وهو عليه شاق له أجران» متفق عليه'),
+  tr('«يُقال لصاحب القرآن: اقرأ وارتقِ ورتّل كما كنت ترتّل في الدنيا، فإن منزلتك عند آخر آية تقرؤها» رواه أبو داود والترمذي'),
   '﴿إِنَّ هَٰذَا ٱلْقُرْءَانَ يَهْدِى لِلَّتِى هِىَ أَقْوَمُ﴾ الإسراء ٩',
-  '«إن الله يرفع بهذا الكتاب أقواماً ويضع به آخرين» رواه مسلم',
-  '«مثل المؤمن الذي يقرأ القرآن كمثل الأترجّة، ريحها طيب وطعمها طيب» متفق عليه',
+  tr('«إن الله يرفع بهذا الكتاب أقواماً ويضع به آخرين» رواه مسلم'),
+  tr('«مثل المؤمن الذي يقرأ القرآن كمثل الأترجّة، ريحها طيب وطعمها طيب» متفق عليه'),
   '﴿وَرَتِّلِ ٱلْقُرْءَانَ تَرْتِيلًا﴾ المزمل ٤',
-  '«ما اجتمع قوم في بيت من بيوت الله يتلون كتاب الله ويتدارسونه بينهم إلا نزلت عليهم السكينة» رواه مسلم',
+  tr('«ما اجتمع قوم في بيت من بيوت الله يتلون كتاب الله ويتدارسونه بينهم إلا نزلت عليهم السكينة» رواه مسلم'),
   '﴿كِتَٰبٌ أَنزَلْنَٰهُ إِلَيْكَ مُبَٰرَكٌ لِّيَدَّبَّرُوٓا۟ ءَايَٰتِهِۦ﴾ ص ٢٩',
 ];

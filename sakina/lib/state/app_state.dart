@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../data/quran.dart';
+import '../l10n/tr.dart';
 
 late SharedPreferences prefs;
 
@@ -53,6 +54,7 @@ class AppState extends ChangeNotifier {
   late double fontSize;
   late double zoomSize; // pinch-zoomed Mushaf text size
   late int edition; // 2 = Madinah 1422 (shipped), 1 = Madinah 1405 (downloaded)
+  late String lang; // 'ar' or 'en'
   late bool keepAwake;
   late bool onboarded;
   late int reciterId;
@@ -87,13 +89,15 @@ class AppState extends ChangeNotifier {
     readingMode = ReadingMode.values[prefs.getInt('readingMode') ?? 0];
     fontSize = prefs.getDouble('fontSize') ?? 24;
     zoomSize = prefs.getDouble('zoomSize') ?? 34;
+    lang = prefs.getString('lang') ?? 'ar';
+    L10n.code = lang;
     edition = prefs.getInt('edition') ?? 2;
     if (edition == 1 && !(prefs.getBool('qcf1Complete') ?? false)) edition = 2;
     Quran.edition = edition;
     keepAwake = prefs.getBool('keepAwake') ?? true;
     onboarded = prefs.getBool('onboarded') ?? false;
     reciterId = prefs.getInt('reciterId') ?? 7;
-    reciterName = prefs.getString('reciterName') ?? 'مشاري راشد العفاسي';
+    reciterName = prefs.getString('reciterName') ?? tr('مشاري راشد العفاسي');
     wirdReminder = prefs.getBool('wirdReminder') ?? false;
     final wt = prefs.getInt('wirdTime') ?? (20 * 60);
     wirdTime = TimeOfDay(hour: wt ~/ 60, minute: wt % 60);
@@ -218,6 +222,14 @@ class AppState extends ChangeNotifier {
   void setFontSize(double v) {
     fontSize = v;
     prefs.setDouble('fontSize', v);
+    notifyListeners();
+  }
+
+  /// App language; the whole app rebuilds in it.
+  void setLang(String code) {
+    lang = code;
+    L10n.code = code;
+    prefs.setString('lang', code);
     notifyListeners();
   }
 

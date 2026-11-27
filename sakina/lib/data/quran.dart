@@ -2,6 +2,7 @@ import 'dart:convert';
 
 import 'package:flutter/services.dart';
 
+import '../l10n/tr.dart';
 import '../util/arabic.dart';
 
 /// One ayah from the bundled KFGQPC Uthmanic Hafs v18 data (Madinah Mushaf 1421H layout).
@@ -23,10 +24,13 @@ class Ayah {
 }
 
 class Surah {
-  Surah(this.n, this.name, this.uthmani, this.en, this.meccan, this.verses, this.start);
+  Surah(this.n, this.nameAr, this.uthmani, this.en, this.meccan, this.verses, this.start);
   final int n, verses, start;
   int get page => Quran.I.byId(start).page;
-  final String name, uthmani, en;
+  final String nameAr, uthmani, en;
+
+  /// Name in the app language (transliterated in English).
+  String get name => L10n.en ? en : nameAr;
   final bool meccan;
   int get end => start + verses - 1;
   String get typeLabel => meccan ? 'مكية' : 'مدنية';

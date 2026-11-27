@@ -11,9 +11,10 @@ import '../state/app_state.dart';
 import '../util/arabic.dart';
 import 'azkar_audio.dart';
 import 'files.dart';
+import '../l10n/tr.dart';
 
 class Reciter {
-  const Reciter(this.id, this.name, this.style, {this.riwaya = 'حفص', this.server, this.surahs});
+  Reciter(this.id, this.name, this.style, {this.riwaya = 'حفص', this.server, this.surahs});
   final int id;
   final String name, style, riwaya;
 
@@ -39,7 +40,7 @@ class Reciter {
         j['id'],
         j['name'],
         j['style'],
-        riwaya: j['riwaya'] ?? 'حفص',
+        riwaya: j['riwaya'] ?? tr('حفص'),
         server: j['server'],
         surahs: j['surahs'] == null ? null : parseSurahList(j['surahs']),
       );
@@ -63,20 +64,20 @@ List<Reciter> parseMp3QuranReciters(Map<String, dynamic> j, List<Reciter> existi
       final server = (m['server'] ?? '').toString();
       if (!server.startsWith('http')) continue;
       final mname = (m['name'] ?? '').toString();
-      final style = mname.contains('مجود') ? 'مجوّد' : (mname.contains('معلم') ? 'معلّم' : 'مرتّل');
-      var riwaya = mname.split(' - ').first.replaceFirst('رواية ', '').trim();
-      if (riwaya.isEmpty || riwaya.contains('مرتل') || riwaya.contains('مجود')) riwaya = 'حفص عن عاصم';
+      final style = mname.contains(tr('مجود')) ? tr('مجوّد') : (mname.contains(tr('معلم')) ? tr('معلّم') : tr('مرتّل'));
+      var riwaya = mname.split(' - ').first.replaceFirst(tr('رواية '), '').trim();
+      if (riwaya.isEmpty || riwaya.contains(tr('مرتل')) || riwaya.contains(tr('مجود'))) riwaya = tr('حفص عن عاصم');
       final key = '${normalizeArabic(name)}|$style';
-      if (riwaya.startsWith('حفص') && have.contains(key)) continue;
+      if (riwaya.startsWith(tr('حفص')) && have.contains(key)) continue;
       var id = 1000000 + (r['id'] as num).toInt() * 1000 + (m['id'] as num? ?? 0).toInt() % 1000;
       while (!ids.add(id)) {
         id++;
       }
       out.add(Reciter(id, name, style,
-          riwaya: riwaya.startsWith('حفص') ? 'حفص' : riwaya,
+          riwaya: riwaya.startsWith(tr('حفص')) ? tr('حفص') : riwaya,
           server: server.endsWith('/') ? server : '$server/',
           surahs: parseSurahList((m['surah_list'] ?? '').toString())));
-      if (riwaya.startsWith('حفص')) have.add(key);
+      if (riwaya.startsWith(tr('حفص'))) have.add(key);
     }
   }
   out.sort((a, b) => a.name.compareTo(b.name));
@@ -90,18 +91,18 @@ class VerseTiming {
 }
 
 /// Quran.com chapter reciters that are always offered; the full list is refreshed online.
-const defaultReciters = [
-  Reciter(7, 'مشاري راشد العفاسي', 'مرتّل'),
-  Reciter(6, 'محمود خليل الحصري', 'مرتّل'),
-  Reciter(1, 'عبد الباسط عبد الصمد', 'مجوّد'),
-  Reciter(2, 'عبد الباسط عبد الصمد', 'مرتّل'),
-  Reciter(3, 'عبد الرحمن السديس', 'مرتّل'),
-  Reciter(4, 'أبو بكر الشاطري', 'مرتّل'),
-  Reciter(5, 'هاني الرفاعي', 'مرتّل'),
-  Reciter(8, 'محمد صديق المنشاوي', 'مجوّد'),
-  Reciter(9, 'محمد صديق المنشاوي', 'مرتّل'),
-  Reciter(10, 'سعود الشريم', 'مرتّل'),
-  Reciter(12, 'محمود خليل الحصري', 'معلّم'),
+final defaultReciters = [
+  Reciter(7, tr('مشاري راشد العفاسي'), tr('مرتّل')),
+  Reciter(6, tr('محمود خليل الحصري'), tr('مرتّل')),
+  Reciter(1, tr('عبد الباسط عبد الصمد'), tr('مجوّد')),
+  Reciter(2, tr('عبد الباسط عبد الصمد'), tr('مرتّل')),
+  Reciter(3, tr('عبد الرحمن السديس'), tr('مرتّل')),
+  Reciter(4, tr('أبو بكر الشاطري'), tr('مرتّل')),
+  Reciter(5, tr('هاني الرفاعي'), tr('مرتّل')),
+  Reciter(8, tr('محمد صديق المنشاوي'), tr('مجوّد')),
+  Reciter(9, tr('محمد صديق المنشاوي'), tr('مرتّل')),
+  Reciter(10, tr('سعود الشريم'), tr('مرتّل')),
+  Reciter(12, tr('محمود خليل الحصري'), tr('معلّم')),
 ];
 
 class ReciterDownload {
@@ -195,7 +196,7 @@ class AudioService extends ChangeNotifier {
         var name = (tn is Map ? tn['name'] : null) ?? e['arabic_name'] ?? e['name'] ?? '';
         final known = defaultReciters.where((d) => d.id == e['id']);
         if (known.isNotEmpty) name = known.first.name;
-        final style = en.contains('Mujawwad') ? 'مجوّد' : (en.contains('Muallim') || en.contains('Teacher') ? 'معلّم' : 'مرتّل');
+        final style = en.contains('Mujawwad') ? tr('مجوّد') : (en.contains('Muallim') || en.contains('Teacher') ? tr('معلّم') : tr('مرتّل'));
         return Reciter(e['id'] as int, name.toString(), known.isNotEmpty ? known.first.style : style);
       }).toList();
       if (list.isNotEmpty) {
@@ -238,7 +239,7 @@ class AudioService extends ChangeNotifier {
         ];
     final mp3 = byId(rid);
     if (mp3 != null && mp3.isMp3Quran) {
-      if (!mp3.has(ch)) throw const NetError('هذه السورة غير متاحة بصوت هذا القارئ');
+      if (!mp3.has(ch)) throw NetError(tr('هذه السورة غير متاحة بصوت هذا القارئ'));
       final local = await isDownloaded(rid, ch) ? (await Files.file(_audioRel(rid, ch)))?.path : null;
       return ('${mp3.server}${ch.toString().padLeft(3, '0')}.mp3', <VerseTiming>[], local);
     }
@@ -278,7 +279,7 @@ class AudioService extends ChangeNotifier {
       final rid = rc.id;
       final (url, t, local) = await _chapter(rid, ch);
       final s = Quran.I.surah(ch);
-      final item = MediaItem(id: '$rid/$ch', title: 'سورة ${s.name}', artist: rc.name, album: 'سَكِينة');
+      final item = MediaItem(id: '$rid/$ch', title: tr('سورة {0}', [s.name]), artist: rc.name, album: tr('سَكِينة'));
       final src = local != null ? AudioSource.file(local, tag: item) : AudioSource.uri(Uri.parse(url), tag: item);
       surah = ch;
       clipTitle = null;
@@ -294,9 +295,9 @@ class AudioService extends ChangeNotifier {
       }
       await _seekAyah(fromAyah);
       player.play();
-      if (local == null) _offerDownload('سورة ${s.name} بصوت ${rc.name}', () => downloadReciter(rid, chapters: [ch]));
+      if (local == null) _offerDownload(tr('سورة {0} بصوت {1}', [s.name, rc.name]), () => downloadReciter(rid, chapters: [ch]));
     } catch (e) {
-      error = e is NetError && !e.message.startsWith('HTTP') ? e.message : 'تعذّر تشغيل التلاوة. تحقق من الاتصال أو حمّل السورة.';
+      error = e is NetError && !e.message.startsWith('HTTP') ? e.message : tr('تعذّر تشغيل التلاوة. تحقق من الاتصال أو حمّل السورة.');
       debugPrint('play failed: $e');
     }
     loading = false;
@@ -313,7 +314,7 @@ class AudioService extends ChangeNotifier {
       final rec = await AzkarAudio.find(c);
       if (rec == null) throw const NetError('no recording');
       final local = await AzkarAudio.localPath(rec);
-      final item = MediaItem(id: 'azkar/${rec.file}', title: c.title, artist: 'حصن المسلم', album: 'سَكِينة');
+      final item = MediaItem(id: 'azkar/${rec.file}', title: c.title, artist: tr('حصن المسلم'), album: tr('سَكِينة'));
       surah = null;
       timings = [];
       stopAfterAyah = null;
@@ -334,7 +335,7 @@ class AudioService extends ChangeNotifier {
       if (local == null) _offerDownload(c.title, () => AzkarAudio.download(rec).then((_) => notifyListeners()));
     } catch (e) {
       clipTitle = null;
-      error = 'تعذّر تشغيل التسجيل. تحقق من الاتصال.';
+      error = tr('تعذّر تشغيل التسجيل. تحقق من الاتصال.');
       debugPrint('azkar play failed: $e');
     }
     loading = false;
@@ -506,7 +507,7 @@ class AudioService extends ChangeNotifier {
         notifyListeners();
       }
     } catch (e) {
-      d.error = 'توقف التحميل';
+      d.error = tr('توقف التحميل');
     }
     d.running = false;
     notifyListeners();

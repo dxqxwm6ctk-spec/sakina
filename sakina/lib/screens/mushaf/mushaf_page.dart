@@ -8,6 +8,7 @@ import '../../data/quran.dart';
 import '../../services/mushaf_source.dart';
 import '../../theme/tokens.dart';
 import '../../util/arabic.dart';
+import '../../l10n/tr.dart';
 
 typedef AyahCallback = void Function(Ayah ayah);
 
@@ -340,7 +341,7 @@ class Basmala extends StatelessWidget {
         fit: BoxFit.contain,
         color: color ?? context.sk.ink,
         colorBlendMode: BlendMode.srcIn,
-        semanticLabel: 'بسم الله الرحمن الرحيم',
+        semanticLabel: tr('بسم الله الرحمن الرحيم'),
       );
 }
 

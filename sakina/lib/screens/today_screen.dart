@@ -17,6 +17,7 @@ import 'search_screen.dart';
 import 'shell.dart';
 import 'tafsir_screen.dart';
 import 'tasbeeh_screen.dart';
+import '../l10n/tr.dart';
 
 String hijriToday([DateTime? d]) {
   HijriCalendar.setLocal('ar');
@@ -61,16 +62,16 @@ class TodayScreen extends StatelessWidget {
         decoration: BoxDecoration(color: t.accent, borderRadius: BorderRadius.circular(material ? 28 : 22)),
         child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
           Row(children: [
-            Text(stop != null ? 'تابع من علامة التوقف' : 'تابع القراءة', style: sans(12, color: t.accentSub)),
+            Text(stop != null ? tr('تابع من علامة التوقف') : tr('تابع القراءة'), style: sans(12, color: t.accentSub)),
             const Spacer(),
-            Text('الجزء ${ar(q.juzOfPage(readPage))} · الحزب ${ar(q.hizbOfPage(readPage))}', style: sans(12, color: t.accentSub)),
+            Text(tr('الجزء {0} · الحزب {1}', [ar(q.juzOfPage(readPage)), ar(q.hizbOfPage(readPage))]), style: sans(12, color: t.accentSub)),
           ]),
           const SizedBox(height: 18),
           Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
             Expanded(
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Text('سورة ${s.name}', style: amiri(34, color: t.onAccent, height: 1.2)),
-                Text('الآية ${ar(a0.number)} · الصفحة ${ar(readPage)}', style: sans(13, color: t.accentSub)),
+                Text(tr('سورة {0}', [s.name]), style: amiri(34, color: t.onAccent, height: 1.2)),
+                Text(tr('الآية {0} · الصفحة {1}', [ar(a0.number), ar(readPage)]), style: sans(13, color: t.accentSub)),
               ]),
             ),
             Container(
@@ -78,7 +79,7 @@ class TodayScreen extends StatelessWidget {
               padding: EdgeInsets.symmetric(horizontal: material ? 24 : 20),
               alignment: Alignment.center,
               decoration: BoxDecoration(color: t.onAccent, borderRadius: BorderRadius.circular(22)),
-              child: Text('افتح', style: sans(14, w: FontWeight.w600, color: t.accent)),
+              child: Text(tr('افتح'), style: sans(14, w: FontWeight.w600, color: t.accent)),
             ),
           ]),
           const SizedBox(height: 18),
@@ -93,7 +94,7 @@ class TodayScreen extends StatelessWidget {
           ),
           const SizedBox(height: 8),
           Text(
-            wirdLeft == 0 ? 'أتممت ورد اليوم، تقبّل الله' : 'ورد اليوم ${ar((app.wirdProgress * 100).round())}٪ — بقي ${pagesLabel(wirdLeft)}',
+            wirdLeft == 0 ? tr('أتممت ورد اليوم، تقبّل الله') : tr('ورد اليوم {0}٪ — بقي {1}', [ar((app.wirdProgress * 100).round()), pagesLabel(wirdLeft)]),
             style: sans(11, color: t.accentSub),
           ),
         ]),
@@ -108,7 +109,7 @@ class TodayScreen extends StatelessWidget {
         child: Row(children: [
           Expanded(
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text('الصلاة القادمة · ${prayer.cityLabel}', style: sans(12, color: t.muted)),
+              Text(tr('الصلاة القادمة · {0}', [prayer.cityLabel]), style: sans(12, color: t.muted)),
               Text.rich(TextSpan(children: [
                 TextSpan(text: '${next.name} ', style: sans(18, w: FontWeight.w600, color: t.ink)),
                 TextSpan(text: arTime(next.time), style: sans(15, color: t.muted)),
@@ -118,7 +119,7 @@ class TodayScreen extends StatelessWidget {
           // «−١:٢٤» as in the design; under an hour the unit is Arabic text, so it reads «بعد ١٤ د».
           left.inHours > 0
               ? Text('−${arCountdown(left)}', textDirection: TextDirection.ltr, style: sans(22, w: FontWeight.w500, color: t.gold))
-              : Text('بعد ${arCountdown(left)}', style: sans(20, w: FontWeight.w500, color: t.gold)),
+              : Text(tr('بعد {0}', [arCountdown(left)]), style: sans(20, w: FontWeight.w500, color: t.gold)),
         ]),
       ),
     );
@@ -139,37 +140,37 @@ class TodayScreen extends StatelessWidget {
     final ic = t.accent;
     final grid = Column(children: [
       Row(children: [
-        tile('الفهرس', Diamond(size: 10, color: ic, outline: true), () => shell.go(AppTab.fihris)),
+        tile(tr('الفهرس'), Diamond(size: 10, color: ic, outline: true), () => shell.go(AppTab.fihris)),
         gap,
-        tile('استماع', Container(width: 10, height: 10, decoration: BoxDecoration(shape: BoxShape.circle, border: Border.all(color: ic, width: 1.5))),
+        tile(tr('استماع'), Container(width: 10, height: 10, decoration: BoxDecoration(shape: BoxShape.circle, border: Border.all(color: ic, width: 1.5))),
             () => push(const ListenScreen())),
         gap,
-        tile('التفسير', Container(width: 12, height: 9, decoration: BoxDecoration(border: Border.all(color: ic, width: 1.5))), () => push(TafsirScreen(ayah: a0))),
+        tile(tr('التفسير'), Container(width: 12, height: 9, decoration: BoxDecoration(border: Border.all(color: ic, width: 1.5))), () => push(TafsirScreen(ayah: a0))),
         gap,
-        tile('القبلة', Container(width: 2, height: 12, color: ic), () => push(const PrayerScreen())),
+        tile(tr('القبلة'), Container(width: 2, height: 12, color: ic), () => push(const PrayerScreen())),
       ]),
       const SizedBox(height: 10),
       Row(children: [
-        tile('الأذكار', Crescent(size: 12, color: ic), () => push(const AzkarScreen())),
+        tile(tr('الأذكار'), Crescent(size: 12, color: ic), () => push(const AzkarScreen())),
         gap,
         tile(
-            'المسبحة',
+            tr('المسبحة'),
             Row(mainAxisSize: MainAxisSize.min, children: [
               for (var i = 0; i < 3; i++)
                 Container(width: 4, height: 4, margin: const EdgeInsets.symmetric(horizontal: 1), decoration: BoxDecoration(color: ic, shape: BoxShape.circle))
             ]),
             () => push(const TasbeehScreen())),
         gap,
-        tile('الختمة', SizedBox(width: 12, height: 12, child: CircularProgressIndicator(value: .6, strokeWidth: 1.5, color: ic, backgroundColor: t.line)),
+        tile(tr('الختمة'), SizedBox(width: 12, height: 12, child: CircularProgressIndicator(value: .6, strokeWidth: 1.5, color: ic, backgroundColor: t.line)),
             () => push(const KhatmaScreen())),
         gap,
-        tile('البحث', Icon(Icons.search_rounded, size: 14, color: ic), () => push(const SearchScreen())),
+        tile(tr('البحث'), Icon(Icons.search_rounded, size: 14, color: ic), () => push(const SearchScreen())),
       ]),
     ]);
 
     final ayahBlock = Column(children: [
       Row(children: [
-        Text('آية اليوم', style: sans(12, color: t.muted)),
+        Text(tr('آية اليوم'), style: sans(12, color: t.muted)),
         const SizedBox(width: 10),
         Expanded(child: Container(height: 1, color: t.line)),
       ]),
@@ -201,7 +202,7 @@ class TodayScreen extends StatelessWidget {
                 height: 44,
                 alignment: Alignment.center,
                 decoration: BoxDecoration(shape: BoxShape.circle, border: Border.all(color: t.border)),
-                child: Text('بحث', style: sans(12, color: t.muted)),
+                child: Text(tr('بحث'), style: sans(12, color: t.muted)),
               ),
             ),
           ]),

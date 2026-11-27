@@ -10,8 +10,9 @@ import '../util/arabic.dart';
 import '../widgets/common.dart';
 import 'shell.dart';
 import 'today_screen.dart';
+import '../l10n/tr.dart';
 
-const _ordinals = ['الأولى', 'الثانية', 'الثالثة', 'الرابعة', 'الخامسة', 'السادسة', 'السابعة', 'الثامنة', 'التاسعة', 'العاشرة'];
+final _ordinals = [tr('الأولى'), tr('الثانية'), tr('الثالثة'), tr('الرابعة'), tr('الخامسة'), tr('السادسة'), tr('السابعة'), tr('الثامنة'), tr('التاسعة'), tr('العاشرة')];
 
 /// «الورد اليومي والختمة» (screen 08).
 class KhatmaScreen extends StatelessWidget {
@@ -53,7 +54,7 @@ class KhatmaScreen extends StatelessWidget {
       return Column(children: [
         circle,
         const SizedBox(height: 6),
-        Text(isToday ? 'اليوم' : arWeekdaysShort[d.weekday - 1], style: sans(11, color: isToday ? t.ink : t.faint, w: isToday ? FontWeight.w600 : FontWeight.w400)),
+        Text(isToday ? tr('اليوم') : arWeekdaysShort[d.weekday - 1], style: sans(11, color: isToday ? t.ink : t.faint, w: isToday ? FontWeight.w600 : FontWeight.w400)),
       ]);
     }
 
@@ -67,10 +68,10 @@ class KhatmaScreen extends StatelessWidget {
       child: ListView(padding: const EdgeInsets.only(bottom: 30), children: [
         const BackHeader(title: ''),
         Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
-          Expanded(child: Text('الختمة', style: amiri(30, color: t.ink, height: 1.3))),
+          Expanded(child: Text(tr('الختمة'), style: amiri(30, color: t.ink, height: 1.3))),
           Padding(
             padding: const EdgeInsets.only(bottom: 6),
-            child: Text('الختمة ${app.khatmaNo <= 10 ? _ordinals[app.khatmaNo - 1] : ar(app.khatmaNo)}', style: sans(13, color: t.muted)),
+            child: Text(tr('الختمة {0}', [app.khatmaNo <= 10 ? _ordinals[app.khatmaNo - 1] : ar(app.khatmaNo)]), style: sans(13, color: t.muted)),
           ),
         ]),
         const SizedBox(height: 22),
@@ -80,9 +81,9 @@ class KhatmaScreen extends StatelessWidget {
             size: 220,
             thickness: 8,
             child: Column(mainAxisSize: MainAxisSize.min, children: [
-              Text('${ar((pct * 100).floor())}٪', style: sans(48, w: FontWeight.w600, color: t.ink, height: 1)),
+              Text(tr('{0}٪', [ar((pct * 100).floor())]), style: sans(48, w: FontWeight.w600, color: t.ink, height: 1)),
               const SizedBox(height: 4),
-              Text('الجزء ${ar(app.khatmaJuz)} من ٣٠', style: sans(13, color: t.muted)),
+              Text(tr('الجزء {0} من ٣٠', [ar(app.khatmaJuz)]), style: sans(13, color: t.muted)),
             ]),
           ),
         ),
@@ -92,40 +93,40 @@ class KhatmaScreen extends StatelessWidget {
           decoration: BoxDecoration(border: Border.all(color: t.line), borderRadius: BorderRadius.circular(20)),
           child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
             Row(children: [
-              Text('ورد اليوم', style: sans(12, color: t.muted)),
+              Text(tr('ورد اليوم'), style: sans(12, color: t.muted)),
               const Spacer(),
-              Text('${pagesLabel(app.khatmaDaily)} · قرأت ${ar(app.pagesToday)}', style: sans(12, color: t.muted)),
+              Text(tr('{0} · قرأت {1}', [pagesLabel(app.khatmaDaily), ar(app.pagesToday)]), style: sans(12, color: t.muted)),
             ]),
             const SizedBox(height: 14),
             Row(children: [
               Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Text('من', style: sans(11, color: t.faint)),
-                Text('${q.surahOfPage(from).name} · ص ${ar(from)}', style: amiri(19, color: t.ink)),
+                Text(tr('من'), style: sans(11, color: t.faint)),
+                Text(tr('{0} · ص {1}', [q.surahOfPage(from).name, ar(from)]), style: amiri(19, color: t.ink)),
               ]),
               Expanded(child: Container(height: 1, color: t.border, margin: const EdgeInsets.symmetric(horizontal: 14))),
               Column(crossAxisAlignment: CrossAxisAlignment.end, children: [
-                Text('إلى', style: sans(11, color: t.faint)),
-                Text('${q.surahOfPage(to).name} · ص ${ar(to)}', style: amiri(19, color: t.ink)),
+                Text(tr('إلى'), style: sans(11, color: t.faint)),
+                Text(tr('{0} · ص {1}', [q.surahOfPage(to).name, ar(to)]), style: amiri(19, color: t.ink)),
               ]),
             ]),
             const SizedBox(height: 14),
             finished
-                ? PrimaryButton('أتممت الختمة · ابدأ ختمة جديدة', height: 48, radius: 14, fontSize: 14, onTap: app.completeKhatma)
-                : PrimaryButton('ابدأ الورد', height: 48, radius: 14, fontSize: 14, onTap: () => context.read<ShellController>().openPage(context, from)),
+                ? PrimaryButton(tr('أتممت الختمة · ابدأ ختمة جديدة'), height: 48, radius: 14, fontSize: 14, onTap: app.completeKhatma)
+                : PrimaryButton(tr('ابدأ الورد'), height: 48, radius: 14, fontSize: 14, onTap: () => context.read<ShellController>().openPage(context, from)),
           ]),
         ),
         const SizedBox(height: 22),
-        Text('هذا الأسبوع', style: sans(12, color: t.muted)),
+        Text(tr('هذا الأسبوع'), style: sans(12, color: t.muted)),
         const SizedBox(height: 12),
         Row(children: [for (final d in days) Expanded(child: dayCell(d))]),
         const SizedBox(height: 22),
-        Text(finished ? 'تقبّل الله منك' : 'بهذا المعدل تختم يوم ${hijriToday(now.add(Duration(days: daysLeft)))}',
+        Text(finished ? tr('تقبّل الله منك') : tr('بهذا المعدل تختم يوم {0}', [hijriToday(now.add(Duration(days: daysLeft)))]),
             textAlign: TextAlign.center, style: sans(12, color: t.faint)),
         const SizedBox(height: 22),
-        Text('مقدار الورد اليومي', style: sans(12, color: t.muted)),
+        Text(tr('مقدار الورد اليومي'), style: sans(12, color: t.muted)),
         const SizedBox(height: 10),
         Segmented<int>(
-          options: const [(5, '٥ صفحات'), (10, '١٠ صفحات'), (20, 'جزء'), (40, 'جزءان')],
+          options: [(5, tr('٥ صفحات')), (10, tr('١٠ صفحات')), (20, tr('جزء')), (40, tr('جزءان'))],
           value: app.khatmaDaily,
           onChanged: app.setKhatmaDaily,
         ),

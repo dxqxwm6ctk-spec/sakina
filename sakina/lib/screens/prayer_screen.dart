@@ -12,9 +12,10 @@ import '../state/app_state.dart';
 import '../theme/tokens.dart';
 import '../util/arabic.dart';
 import '../widgets/common.dart';
+import '../l10n/tr.dart';
 
 String compassName(double deg) {
-  const n = ['شمال', 'شمال شرق', 'شرق', 'جنوب شرق', 'جنوب', 'جنوب غرب', 'غرب', 'شمال غرب'];
+  final n = [tr('شمال'), tr('شمال شرق'), tr('شرق'), tr('جنوب شرق'), tr('جنوب'), tr('جنوب غرب'), tr('غرب'), tr('شمال غرب')];
   return n[((deg % 360) / 45).round() % 8];
 }
 
@@ -48,7 +49,7 @@ class PrayerScreen extends StatelessWidget {
           Text(s.name, style: sans(isNext ? 16 : 15, w: isNext ? FontWeight.w600 : FontWeight.w400, color: c)),
           const Spacer(),
           if (isNext) ...[
-            Text('بعد ${arCountdown(s.time.difference(now))}', style: sans(12, color: t.dark ? t.accentSub : t.accentHi)),
+            Text(tr('بعد {0}', [arCountdown(s.time.difference(now))]), style: sans(12, color: t.dark ? t.accentSub : t.accentHi)),
             const SizedBox(width: 10),
           ],
           Text(arTime(s.time), style: sans(isNext ? 16 : 15, w: isNext ? FontWeight.w600 : FontWeight.w400, color: c)),
@@ -64,18 +65,18 @@ class PrayerScreen extends StatelessWidget {
           Expanded(
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
               Text(prayer.cityLabel, style: amiri(30, color: t.ink, height: 1.3)),
-              Text('${calcMethods[app.calcMethod]} · ${prayer.hasLocation ? 'تحديد تلقائي' : 'اضغط «تغيير» لتحديد موقعك'}', style: sans(12, color: t.muted)),
+              Text('${calcMethods[app.calcMethod]} · ${prayer.hasLocation ? tr('تحديد تلقائي') : tr('اضغط «تغيير» لتحديد موقعك')}', style: sans(12, color: t.muted)),
             ]),
           ),
           GestureDetector(
             onTap: () => showModalBottomSheet(context: context, backgroundColor: t.bg, isScrollControlled: true, builder: (_) => const PrayerSettingsSheet()),
-            child: Padding(padding: const EdgeInsets.only(bottom: 6), child: Text('تغيير', style: sans(13, color: t.accent))),
+            child: Padding(padding: const EdgeInsets.only(bottom: 6), child: Text(tr('تغيير'), style: sans(13, color: t.accent))),
           ),
         ]),
         const SizedBox(height: 18),
         Center(child: QiblaCompass(qibla: q)),
         const SizedBox(height: 12),
-        Text('اتجاه القبلة ${ar(q.round())}° · ${compassName(q)}', textAlign: TextAlign.center, style: sans(13, color: t.muted)),
+        Text(tr('اتجاه القبلة {0}° · {1}', [ar(q.round()), compassName(q)]), textAlign: TextAlign.center, style: sans(13, color: t.muted)),
         const SizedBox(height: 18),
         Container(
           clipBehavior: Clip.antiAlias,
@@ -85,12 +86,12 @@ class PrayerScreen extends StatelessWidget {
         const SizedBox(height: 16),
         GroupCard(children: [
           RowTile(
-            label: 'جدول مواقيت الشهر',
+            label: tr('جدول مواقيت الشهر'),
             chevron: true,
             onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const PrayerMonthScreen())),
           ),
           RowTile(
-            label: 'تنبيه الأذان',
+            label: tr('تنبيه الأذان'),
             trailing: SkSwitch(
               value: app.adhanAlerts,
               onChanged: (v) async {
@@ -127,8 +128,8 @@ class QiblaCompass extends StatelessWidget {
             child: Stack(alignment: Alignment.center, children: [
               Container(decoration: BoxDecoration(shape: BoxShape.circle, border: Border.all(color: aligned ? t.accent : t.border, width: aligned ? 2 : 1))),
               Positioned.fill(child: Padding(padding: const EdgeInsets.all(14), child: CustomPaint(painter: _DashedCircle(t.line)))),
-              Positioned(top: 8, child: Transform.rotate(angle: -rot, child: Text('ش', style: sans(11, color: t.faint)))),
-              Positioned(bottom: 8, child: Transform.rotate(angle: -rot, child: Text('ج', style: sans(11, color: t.faint)))),
+              Positioned(top: 8, child: Transform.rotate(angle: -rot, child: Text(tr('ش'), style: sans(11, color: t.faint)))),
+              Positioned(bottom: 8, child: Transform.rotate(angle: -rot, child: Text(tr('ج'), style: sans(11, color: t.faint)))),
               Transform.rotate(
                 angle: qibla * math.pi / 180,
                 child: SizedBox(
@@ -180,11 +181,11 @@ class PrayerSettingsSheet extends StatelessWidget {
       builder: (context, sc) => ListView(controller: sc, padding: const EdgeInsets.fromLTRB(22, 16, 22, 30), children: [
         Center(child: Container(width: 40, height: 4, decoration: BoxDecoration(color: t.line, borderRadius: BorderRadius.circular(2)))),
         const SizedBox(height: 16),
-        Text('الموقع', style: sans(12, color: t.faint)),
+        Text(tr('الموقع'), style: sans(12, color: t.faint)),
         const SizedBox(height: 8),
         GroupCard(children: [
           RowTile(
-            label: 'تحديد موقعي تلقائياً',
+            label: tr('تحديد موقعي تلقائياً'),
             sub: prayer.error,
             trailing: prayer.locating
                 ? SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2, color: t.accent))
@@ -204,7 +205,7 @@ class PrayerSettingsSheet extends StatelessWidget {
             }),
         ]),
         const SizedBox(height: 20),
-        Text('طريقة الحساب', style: sans(12, color: t.faint)),
+        Text(tr('طريقة الحساب'), style: sans(12, color: t.faint)),
         const SizedBox(height: 8),
         GroupCard(children: [
           for (final e in calcMethods.entries)
@@ -220,7 +221,7 @@ class PrayerSettingsSheet extends StatelessWidget {
         ]),
         const SizedBox(height: 12),
         GroupCard(children: [
-          RowTile(label: 'العصر على المذهب الحنفي', trailing: SkSwitch(value: app.hanafiAsr, onChanged: (v) => app.setCalc(app.calcMethod, v))),
+          RowTile(label: tr('العصر على المذهب الحنفي'), trailing: SkSwitch(value: app.hanafiAsr, onChanged: (v) => app.setCalc(app.calcMethod, v))),
         ]),
       ]),
     );

@@ -2,6 +2,7 @@ import 'dart:math' as math;
 
 import '../data/quran.dart';
 import '../util/arabic.dart';
+import '../l10n/tr.dart';
 
 enum WordState { hidden, correct, wrong, hinted }
 
@@ -34,8 +35,8 @@ class TasmeeMatcher {
 
   static String skeleton(String n) {
     var s = n.replaceAll(' ', '');
-    if (s.startsWith('ال')) s = s.substring(2);
-    return s.replaceAll(RegExp('[اويىه]'), '');
+    if (s.startsWith(tr('ال'))) s = s.substring(2);
+    return s.replaceAll(RegExp(tr('[اويىه]')), '');
   }
 
   static int _dist(String a, String b) {

@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../theme/tokens.dart';
 import '../util/arabic.dart';
+import '../l10n/tr.dart';
 
 /// Rotated-square number badge (index rows, plan presets).
 class DiamondNumber extends StatelessWidget {
@@ -318,7 +319,7 @@ class BackHeader extends StatelessWidget {
       child: Row(children: [
         GestureDetector(
           onTap: onBack ?? () => Navigator.of(context).maybePop(),
-          child: SizedBox(width: 72, child: Text(back, style: sans(13, color: t.accent))),
+          child: SizedBox(width: 72, child: Text(tr(back), style: sans(13, color: t.accent))),
         ),
         Expanded(child: Text(title, textAlign: TextAlign.center, style: sans(13, color: t.ink, w: FontWeight.w600))),
         SizedBox(width: 72, child: Align(alignment: AlignmentDirectional.centerEnd, child: trailing)),
@@ -469,14 +470,14 @@ class SkScaffold extends StatelessWidget {
 void toast(BuildContext context, String msg) {
   ScaffoldMessenger.of(context)
     ..hideCurrentSnackBar()
-    ..showSnackBar(SnackBar(content: Text(msg, textDirection: TextDirection.rtl), duration: const Duration(seconds: 2)));
+    ..showSnackBar(SnackBar(content: Text(msg, textDirection: L10n.dir), duration: const Duration(seconds: 2)));
 }
 
-String greeting(DateTime now) => now.hour < 12 ? 'صباح الخير' : (now.hour < 17 ? 'طاب يومك' : 'مساء النور');
+String greeting(DateTime now) => now.hour < 12 ? tr('صباح الخير') : (now.hour < 17 ? tr('طاب يومك') : tr('مساء النور'));
 
 String pagesLabel(num n) {
   final v = (n * 4).round() / 4;
-  if (v == 1) return 'صفحة واحدة';
+  if (v == 1) return tr('صفحة واحدة');
   final s = v == v.roundToDouble() ? v.round().toString() : v.toString();
-  return '${ar(s)} صفحة';
+  return tr('{0} صفحة', [ar(s)]);
 }

@@ -29,6 +29,7 @@ import 'shell.dart';
 import 'tasbeeh_screen.dart';
 import 'today_screen.dart';
 import 'widgets_screen.dart';
+import '../l10n/tr.dart';
 
 /// «أدوات المسلم» (the «الأدوات» tab): today's worship up front (khatma, adhkar,
 /// prayer times with a live countdown, qibla), the week's reading in a chart,
@@ -66,9 +67,9 @@ class MoreScreen extends StatelessWidget {
     }
 
     final tools = <_Tool>[
-      _Tool('المسبحة', Icons.apps_rounded, const Color(0xFF7A8B3C), '${ar(w.today)} اليوم · ${ar(w.cycles)} دورة', () => push(const TasbeehScreen())),
+      _Tool(tr('المسبحة'), Icons.apps_rounded, const Color(0xFF7A8B3C), tr('{0} اليوم · {1} دورة', [ar(w.today), ar(w.cycles)]), () => push(const TasbeehScreen())),
       _Tool(
-        'التقويم الهجري',
+        tr('التقويم الهجري'),
         Icons.calendar_month_rounded,
         const Color(0xFF4E6A9A),
         _hijriLine(app),
@@ -76,39 +77,39 @@ class MoreScreen extends StatelessWidget {
         big: hijriToday().replaceAll(RegExp(r' [٠-٩]+$'), ''),
       ),
       _Tool(
-        'العلامات والمحفوظات',
+        tr('العلامات والمحفوظات'),
         Icons.bookmarks_rounded,
         const Color(0xFF8C4A55),
-        '${ar(app.bookmarks.length + app.favorites.length + app.notes.length)} محفوظة',
+        tr('{0} محفوظة', [ar(app.bookmarks.length + app.favorites.length + app.notes.length)]),
         () => push(const BookmarksScreen()),
       ),
       _Tool(
-        'الختمة والورد',
+        tr('الختمة والورد'),
         Icons.auto_stories_rounded,
         const Color(0xFFB0654A),
-        'ورد اليوم ${ar(app.pagesToday)} من ${ar(app.khatmaDaily)}',
+        tr('ورد اليوم {0} من {1}', [ar(app.pagesToday), ar(app.khatmaDaily)]),
         () => push(const KhatmaScreen()),
       ),
-      _Tool('جدول المواقيت', Icons.table_rows_rounded, const Color(0xFF6B7889), 'شهر هجري كامل', () => push(const PrayerMonthScreen())),
-      _Tool('الاستماع', Icons.headphones_rounded, const Color(0xFF7A69A8), 'التلاوات والقرّاء', () => push(const ListenScreen())),
-      _Tool('البحث في القرآن', Icons.manage_search_rounded, const Color(0xFF4C5F8C), 'بالكلمة أو المعنى', () => push(const SearchScreen())),
-      _Tool('التحميلات', Icons.download_rounded, const Color(0xFF6F8A4A), 'للقراءة دون اتصال', () => push(const DownloadsScreen())),
-      _Tool('أدوات الشاشة', Icons.widgets_rounded, const Color(0xFF9A7A3A), 'الويدجت على الشاشة الرئيسية', () => push(const WidgetsScreen())),
+      _Tool(tr('جدول المواقيت'), Icons.table_rows_rounded, const Color(0xFF6B7889), tr('شهر هجري كامل'), () => push(const PrayerMonthScreen())),
+      _Tool(tr('الاستماع'), Icons.headphones_rounded, const Color(0xFF7A69A8), tr('التلاوات والقرّاء'), () => push(const ListenScreen())),
+      _Tool(tr('البحث في القرآن'), Icons.manage_search_rounded, const Color(0xFF4C5F8C), tr('بالكلمة أو المعنى'), () => push(const SearchScreen())),
+      _Tool(tr('التحميلات'), Icons.download_rounded, const Color(0xFF6F8A4A), tr('للقراءة دون اتصال'), () => push(const DownloadsScreen())),
+      _Tool(tr('أدوات الشاشة'), Icons.widgets_rounded, const Color(0xFF9A7A3A), tr('الويدجت على الشاشة الرئيسية'), () => push(const WidgetsScreen())),
       _Tool(
-        'النسخ والنقل',
+        tr('النسخ والنقل'),
         Icons.sync_rounded,
         const Color(0xFF5B7A8C),
-        'نقل بياناتك لجهاز آخر',
+        tr('نقل بياناتك لجهاز آخر'),
         () => showModalBottomSheet(context: context, backgroundColor: t.bg, builder: (_) => const BackupSheet()),
       ),
       _Tool(
-        'الأجر بالنشر',
+        tr('الأجر بالنشر'),
         Icons.ios_share_rounded,
         const Color(0xFF7A8B3C),
-        'ادعُ الأصدقاء',
-        () => SharePlus.instance.share(ShareParams(text: 'سَكِينة — مصحف · تلاوة · حفظ\nمصحف المدينة بصفحاته الـ٦٠٤، مع التلاوة والتفسير وخطط الحفظ.')),
+        tr('ادعُ الأصدقاء'),
+        () => SharePlus.instance.share(ShareParams(text: tr('سَكِينة — مصحف · تلاوة · حفظ\nمصحف المدينة بصفحاته الـ٦٠٤، مع التلاوة والتفسير وخطط الحفظ.'))),
       ),
-      _Tool('عن التطبيق', Icons.info_outline_rounded, const Color(0xFF6B7889), 'الإصدار ١٫٠', () => _about(context)),
+      _Tool(tr('عن التطبيق'), Icons.info_outline_rounded, const Color(0xFF6B7889), tr('الإصدار ١٫٠'), () => _about(context)),
     ];
 
     return Stack(
@@ -119,11 +120,11 @@ class MoreScreen extends StatelessWidget {
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: 4),
               child: Text(
-                'أدوات المسلم',
+                tr('أدوات المسلم'),
                 style: sans(36, w: FontWeight.w700, color: t.ink, height: 1.2),
               ),
             ),
-            heading('عبادات اليوم'),
+            heading(tr('عبادات اليوم')),
             SizedBox(
               height: 230,
               child: Row(
@@ -154,7 +155,7 @@ class MoreScreen extends StatelessWidget {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(
-                          'القبلة',
+                          tr('القبلة'),
                           style: sans(19, w: FontWeight.w700, color: t.ink),
                         ),
                         const SizedBox(height: 6),
@@ -168,7 +169,7 @@ class MoreScreen extends StatelessWidget {
                 ],
               ),
             ),
-            heading('الإحصائيات'),
+            heading(tr('الإحصائيات')),
             SizedBox(
               height: 330,
               child: PageView(
@@ -176,23 +177,23 @@ class MoreScreen extends StatelessWidget {
                 padEnds: false,
                 children: [
                   _WeekChart(
-                    title: 'القراءة',
+                    title: tr('القراءة'),
                     icon: Icons.menu_book_rounded,
-                    unit: 'معدل الصفحات اليومي',
+                    unit: tr('معدل الصفحات اليومي'),
                     values: [for (var i = 6; i >= 0; i--) app.pagesReadOn(now.subtract(Duration(days: i)))],
                     previous: [for (var i = 13; i >= 7; i--) app.pagesReadOn(now.subtract(Duration(days: i)))],
                   ),
                   _WeekChart(
-                    title: 'التسبيح',
+                    title: tr('التسبيح'),
                     icon: Icons.apps_rounded,
-                    unit: 'معدل التسبيح اليومي',
+                    unit: tr('معدل التسبيح اليومي'),
                     values: [for (var i = 6; i >= 0; i--) w.history[dayKey(now.subtract(Duration(days: i)))] ?? 0],
                     previous: [for (var i = 13; i >= 7; i--) w.history[dayKey(now.subtract(Duration(days: i)))] ?? 0],
                   ),
                 ],
               ),
             ),
-            heading('استكشف'),
+            heading(tr('استكشف')),
             GridView.count(
               crossAxisCount: 2,
               shrinkWrap: true,
@@ -243,7 +244,7 @@ class MoreScreen extends StatelessWidget {
                   width: 56,
                   height: 56,
                   child: IconButton(
-                    tooltip: 'المصحف',
+                    tooltip: tr('المصحف'),
                     onPressed: () => context.read<ShellController>().go(AppTab.mushaf),
                     icon: Icon(Icons.chrome_reader_mode_rounded, color: glassInk(context), size: 26),
                   ),
@@ -258,12 +259,12 @@ class MoreScreen extends StatelessWidget {
                     mainAxisSize: MainAxisSize.min,
                     children: [
                       IconButton(
-                        tooltip: 'البحث',
+                        tooltip: tr('البحث'),
                         onPressed: () => push(const SearchScreen()),
                         icon: Icon(Icons.search_rounded, color: glassInk(context), size: 28),
                       ),
                       IconButton(
-                        tooltip: 'الإعدادات',
+                        tooltip: tr('الإعدادات'),
                         onPressed: () => push(const SettingsScreen()),
                         icon: Icon(Icons.settings, color: glassInk(context), size: 26),
                       ),
@@ -284,8 +285,8 @@ class MoreScreen extends StatelessWidget {
     final today = DateTime.now();
     for (var d = 0; d < 360; d++) {
       final h = HijriCalendar.fromDate(today.add(Duration(days: d + app.hijriOffset)));
-      if (h.hMonth == 9 && h.hDay == 1) return d == 0 ? 'أول أيام رمضان' : 'بداية رمضان بعد ${ar(d)} يوم';
-      if (h.hMonth == 9 && d == 0) return 'رمضان مبارك';
+      if (h.hMonth == 9 && h.hDay == 1) return d == 0 ? tr('أول أيام رمضان') : tr('بداية رمضان بعد {0} يوم', [ar(d)]);
+      if (h.hMonth == 9 && d == 0) return tr('رمضان مبارك');
     }
     return '';
   }
@@ -294,8 +295,8 @@ class MoreScreen extends StatelessWidget {
     final t = context.sk;
     showAboutDialog(
       context: context,
-      applicationName: 'سَكِينة',
-      applicationVersion: '١٫٠',
+      applicationName: tr('سَكِينة'),
+      applicationVersion: tr('١٫٠'),
       applicationIcon: Container(
         width: 52,
         height: 52,
@@ -305,9 +306,9 @@ class MoreScreen extends StatelessWidget {
       ),
       children: [
         Text(
-          'نص المصحف وبيانات صفحاته وخط الحفص العثماني من مجمع الملك فهد لطباعة المصحف الشريف. '
-          'خطوط صفحات المصحف (QCF) وبيانات الأسطر والتلاوات والتفاسير من Quran.com. '
-          'الأذكار من «حصن المسلم».',
+          tr('نص المصحف وبيانات صفحاته وخط الحفص العثماني من مجمع الملك فهد لطباعة المصحف الشريف. ') +
+          tr('خطوط صفحات المصحف (QCF) وبيانات الأسطر والتلاوات والتفاسير من Quran.com. ') +
+          tr('الأذكار من «حصن المسلم».'),
           style: sans(13, color: t.body2, height: 1.8),
         ),
       ],
@@ -328,12 +329,12 @@ class BackupSheet extends StatelessWidget {
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Text('نسخ بياناتك ونقلها', style: amiri(22, color: t.ink)),
+          Text(tr('نسخ بياناتك ونقلها'), style: amiri(22, color: t.ink)),
           const SizedBox(height: 6),
-          Text('صدّر العلامات والملاحظات والختمة وخطة الحفظ في ملف، ثم استوردها على جهازك الآخر.', style: sans(13, color: t.muted, height: 1.8)),
+          Text(tr('صدّر العلامات والملاحظات والختمة وخطة الحفظ في ملف، ثم استوردها على جهازك الآخر.'), style: sans(13, color: t.muted, height: 1.8)),
           const SizedBox(height: 18),
           PrimaryButton(
-            'تصدير نسخة',
+            tr('تصدير نسخة'),
             height: 48,
             radius: 14,
             fontSize: 14,
@@ -348,7 +349,7 @@ class BackupSheet extends StatelessWidget {
           ),
           const SizedBox(height: 10),
           PrimaryButton(
-            'استيراد من الحافظة',
+            tr('استيراد من الحافظة'),
             filled: false,
             height: 48,
             radius: 14,
@@ -359,10 +360,10 @@ class BackupSheet extends StatelessWidget {
                 await app.importBackup(clip?.text ?? '');
                 if (context.mounted) {
                   Navigator.pop(context);
-                  toast(context, 'تم استيراد بياناتك');
+                  toast(context, tr('تم استيراد بياناتك'));
                 }
               } catch (_) {
-                if (context.mounted) toast(context, 'انسخ محتوى ملف النسخة أولاً ثم أعد المحاولة');
+                if (context.mounted) toast(context, tr('انسخ محتوى ملف النسخة أولاً ثم أعد المحاولة'));
               }
             },
           ),
@@ -471,18 +472,18 @@ class _AdhkarCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final t = context.sk;
     const blue = Color(0xFF8E9CF0);
-    final names = {'morning': 'الصباح', 'evening': 'المساء', 'sleep': 'النوم'};
+    final names = {'morning': tr('الصباح'), 'evening': tr('المساء'), 'sleep': tr('النوم')};
     final done = cat != null && w.azkarDoneAt(cat!) != null;
     final due = cat != null && !done;
     final total = cat == null ? 0 : Azkar.byId(cat!).items.length;
     final idx = cat == null ? 0 : w.azkarIndex(cat!);
     final label = cat == null
-        ? 'اختر ورداً من الأذكار'
+        ? tr('اختر ورداً من الأذكار')
         : done
-        ? 'تمت أذكار ${names[cat]} ✓'
+        ? tr('تمت أذكار {0} ✓', [names[cat]])
         : idx > 0
-        ? 'أكمل أذكار ${names[cat]} · ${ar(total - idx)} باقية'
-        : 'اقرأ أذكار ${names[cat]}';
+        ? tr('أكمل أذكار {0} · {1} باقية', [names[cat], ar(total - idx)])
+        : tr('اقرأ أذكار {0}', [names[cat]]);
     return _Card(
       onTap: () => onOpen(done ? null : cat),
       gradient: due
@@ -529,7 +530,7 @@ class _AdhkarCard extends StatelessWidget {
           ),
           const Spacer(),
           Text(
-            'الأذكار',
+            tr('الأذكار'),
             style: sans(24, w: FontWeight.w700, color: t.ink),
           ),
           const SizedBox(height: 6),
@@ -574,7 +575,7 @@ class _KhatmaCard extends StatelessWidget {
                   ),
                 ),
                 Text(
-                  started ? '${ar((pct * 100).floor())}٪' : '—',
+                  started ? tr('{0}٪', [ar((pct * 100).floor())]) : '—',
                   style: sans(20, w: FontWeight.w700, color: started ? t.ink : t.muted),
                 ),
               ],
@@ -583,12 +584,12 @@ class _KhatmaCard extends StatelessWidget {
           const Spacer(),
           Icon(Icons.auto_stories_rounded, color: gold, size: 26),
           Text(
-            'الختمة',
+            tr('الختمة'),
             style: sans(24, w: FontWeight.w700, color: t.ink),
           ),
           const SizedBox(height: 4),
           Text(
-            started ? 'الجزء ${ar(app.khatmaJuz)} · ورد اليوم ${ar(app.pagesToday)}/${ar(app.khatmaDaily)}' : 'ابدأ ختمة',
+            started ? tr('الجزء {0} · ورد اليوم {1}/{2}', [ar(app.khatmaJuz), ar(app.pagesToday), ar(app.khatmaDaily)]) : tr('ابدأ ختمة'),
             textAlign: TextAlign.center,
             maxLines: 2,
             style: sans(14, w: FontWeight.w600, color: gold),
@@ -648,9 +649,12 @@ class _PrayerCardState extends State<_PrayerCard> {
               Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(
+                  FittedBox(
+                        fit: BoxFit.scaleDown,
+                        child: Text(
                     next.name,
-                    style: sans(24, w: FontWeight.w700, color: gold),
+                    style: sans(24, w: FontWeight.w700, color: gold)),
+
                   ),
                   Text(arTime(next.time), style: sans(17, color: t.ink)),
                 ],
@@ -670,7 +674,7 @@ class _PrayerCardState extends State<_PrayerCard> {
               Column(
                 crossAxisAlignment: CrossAxisAlignment.end,
                 children: [
-                  Text('بعد', style: sans(15, color: t.ink)),
+                  Text(tr('بعد'), style: sans(15, color: t.ink)),
                   Text(
                     countdown,
                     textDirection: TextDirection.ltr,
@@ -698,13 +702,16 @@ class _PrayerCardState extends State<_PrayerCard> {
                     ),
                     child: Column(
                       children: [
-                        Text(
-                          s.name,
-                          maxLines: 1,
-                          style: sans(
-                            15,
-                            w: s.key == current || s.key == next.key ? FontWeight.w700 : FontWeight.w500,
-                            color: s.key == next.key ? gold : t.ink,
+                        FittedBox(
+                          fit: BoxFit.scaleDown,
+                          child: Text(
+                            s.name,
+                            maxLines: 1,
+                            style: sans(
+                              15,
+                              w: s.key == current || s.key == next.key ? FontWeight.w700 : FontWeight.w500,
+                              color: s.key == next.key ? gold : t.ink,
+                            ),
                           ),
                         ),
                         const SizedBox(height: 2),
@@ -742,7 +749,7 @@ class _WeekChart extends StatelessWidget {
     final maxV = [...values, avg.ceil(), 5].reduce((a, b) => a > b ? a : b).toDouble();
     final now = DateTime.now();
     final from = now.subtract(const Duration(days: 6));
-    const months = ['يناير', 'فبراير', 'مارس', 'أبريل', 'مايو', 'يونيو', 'يوليو', 'أغسطس', 'سبتمبر', 'أكتوبر', 'نوفمبر', 'ديسمبر'];
+    final months = [tr('يناير'), tr('فبراير'), tr('مارس'), tr('أبريل'), tr('مايو'), tr('يونيو'), tr('يوليو'), tr('أغسطس'), tr('سبتمبر'), tr('أكتوبر'), tr('نوفمبر'), tr('ديسمبر')];
     String fmt(double v) => v == v.roundToDouble() ? ar(v.round()) : ar(v.toStringAsFixed(1));
     return Padding(
       padding: const EdgeInsetsDirectional.only(end: 12),
@@ -793,7 +800,7 @@ class _WeekChart extends StatelessWidget {
                       textDirection: TextDirection.ltr,
                       style: sans(22, w: FontWeight.w700, color: diff < 0 ? red : (diff > 0 ? green : t.muted)),
                     ),
-                    Text('عن الأسبوع السابق', style: sans(12, color: t.muted)),
+                    Text(tr('عن الأسبوع السابق'), style: sans(12, color: t.muted)),
                   ],
                 ),
               ],

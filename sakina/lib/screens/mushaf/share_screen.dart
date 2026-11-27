@@ -11,6 +11,7 @@ import '../../theme/tokens.dart';
 import '../../util/arabic.dart';
 import '../../widgets/common.dart';
 import 'mushaf_overlay.dart';
+import '../../l10n/tr.dart';
 
 void openShare(BuildContext context, Ayah a) =>
     Navigator.of(context, rootNavigator: true).push(MaterialPageRoute(fullscreenDialog: true, builder: (_) => ShareScreen(ayah: a)));
@@ -25,16 +26,16 @@ class _Design {
   final bool dark, pattern;
 }
 
-const _designs = [
-  _Design('سماوي', [Color(0xFFEDEBF3), Color(0xFFD9DEEC), Color(0xFFBFC9E0)], Color(0xFF1C1C24), Color(0xFF9A6F2E)),
-  _Design('ورقي', [Color(0xFFFBF6EC), Color(0xFFF3EAD8)], Color(0xFF2A2116), Color(0xFFA67C3D), pattern: true),
-  _Design('رملي', [Color(0xFFF6E7CC), Color(0xFFE6C99A)], Color(0xFF3A2A14), Color(0xFF8A5A1E)),
-  _Design('ليلي ذهبي', [Color(0xFF16302A), Color(0xFF0B1714)], Color(0xFFF4EDE0), Color(0xFFD9B26F), dark: true, pattern: true),
-  _Design('أسود', [Color(0xFF151515), Color(0xFF000000)], Color(0xFFF4F4F4), Color(0xFFD9B26F), dark: true),
-  _Design('فجر', [Color(0xFF2B2350), Color(0xFF6A4E7C), Color(0xFFE2A77A)], Color(0xFFFFF8EE), Color(0xFFFFD79A), dark: true),
+final _designs = [
+  _Design(tr('سماوي'), [Color(0xFFEDEBF3), Color(0xFFD9DEEC), Color(0xFFBFC9E0)], Color(0xFF1C1C24), Color(0xFF9A6F2E)),
+  _Design(tr('ورقي'), [Color(0xFFFBF6EC), Color(0xFFF3EAD8)], Color(0xFF2A2116), Color(0xFFA67C3D), pattern: true),
+  _Design(tr('رملي'), [Color(0xFFF6E7CC), Color(0xFFE6C99A)], Color(0xFF3A2A14), Color(0xFF8A5A1E)),
+  _Design(tr('ليلي ذهبي'), [Color(0xFF16302A), Color(0xFF0B1714)], Color(0xFFF4EDE0), Color(0xFFD9B26F), dark: true, pattern: true),
+  _Design(tr('أسود'), [Color(0xFF151515), Color(0xFF000000)], Color(0xFFF4F4F4), Color(0xFFD9B26F), dark: true),
+  _Design(tr('فجر'), [Color(0xFF2B2350), Color(0xFF6A4E7C), Color(0xFFE2A77A)], Color(0xFFFFF8EE), Color(0xFFFFD79A), dark: true),
 ];
 
-const _print = _Design('طباعة', [Colors.white, Colors.white], Color(0xFF111111), Color(0xFF8A6A2E));
+final _print = _Design(tr('طباعة'), [Colors.white, Colors.white], Color(0xFF111111), Color(0xFF8A6A2E));
 
 class ShareScreen extends StatefulWidget {
   const ShareScreen({super.key, required this.ayah});
@@ -56,12 +57,12 @@ class _ShareScreenState extends State<ShareScreen> {
   Surah get surah => Quran.I.surah(widget.ayah.surah);
   List<Ayah> get ayat => [for (var n = from; n <= to; n++) Quran.I.at(widget.ayah.surah, n)];
   String get rangeLabel => from == to ? ar(from) : '${ar(from)}–${ar(to)}';
-  static const _sizes = ['صغير', 'متوسط', 'كبير'];
+  static final _sizes = [tr('صغير'), tr('متوسط'), tr('كبير')];
   static const _maxAyat = 20;
 
   String get _text {
     final body = ayat.map((a) => '${a.text} ﴿${ar(a.number)}﴾').join(' ');
-    return '$body\n[سورة ${surah.name}: $rangeLabel]';
+    return tr('{0}\n[سورة {1}: {2}]', [body, surah.name, rangeLabel]);
   }
 
   Size get _card => switch (mode) {
@@ -87,7 +88,7 @@ class _ShareScreenState extends State<ShareScreen> {
           await SharePlus.instance.share(
             ShareParams(
               files: [XFile.fromData(data!.buffer.asUint8List(), mimeType: 'image/png', name: 'sakina-${surah.n}-$from-$to.png')],
-              text: 'سورة ${surah.name} · $rangeLabel',
+              text: tr('سورة {0} · {1}', [surah.name, rangeLabel]),
             ),
           );
         case _Mode.audio:
@@ -100,10 +101,10 @@ class _ShareScreenState extends State<ShareScreen> {
             final bytes = (await getOk(full, timeout: const Duration(seconds: 40))).bodyBytes;
             files.add(XFile.fromData(bytes, mimeType: 'audio/mpeg', name: '${surah.name}-${a.number}.mp3'));
           }
-          await SharePlus.instance.share(ShareParams(files: files, text: 'سورة ${surah.name} · $rangeLabel · مشاري العفاسي'));
+          await SharePlus.instance.share(ShareParams(files: files, text: tr('سورة {0} · {1} · مشاري العفاسي', [surah.name, rangeLabel])));
       }
     } catch (_) {
-      if (mounted) toast(context, mode == _Mode.audio ? 'تعذّر تحميل التلاوة، تأكد من الاتصال' : 'تعذّرت المشاركة');
+      if (mounted) toast(context, mode == _Mode.audio ? tr('تعذّر تحميل التلاوة، تأكد من الاتصال') : tr('تعذّرت المشاركة'));
     } finally {
       if (mounted) setState(() => busy = false);
     }
@@ -118,7 +119,7 @@ class _ShareScreenState extends State<ShareScreen> {
     return Scaffold(
       backgroundColor: bg,
       body: Directionality(
-        textDirection: TextDirection.rtl,
+        textDirection: L10n.dir,
         child: SafeArea(
           bottom: false,
           child: Column(
@@ -128,12 +129,12 @@ class _ShareScreenState extends State<ShareScreen> {
                 child: Stack(
                   fit: StackFit.expand,
                   children: [
-                    Center(child: Text('مشاركة', style: sans(20, w: FontWeight.w700, color: gold))),
+                    Center(child: Text(tr('مشاركة'), style: sans(20, w: FontWeight.w700, color: gold))),
                     PositionedDirectional(
                       end: 16,
                       top: 0,
                       bottom: 0,
-                      child: Center(child: _pillButton(context, 'إغلاق', () => Navigator.pop(context))),
+                      child: Center(child: _pillButton(context, tr('إغلاق'), () => Navigator.pop(context))),
                     ),
                   ],
                 ),
@@ -163,8 +164,8 @@ class _ShareScreenState extends State<ShareScreen> {
                             border: Border.all(color: ink.withValues(alpha: .15)),
                           ),
                         ),
-                        title: 'التصميم',
-                        subtitle: 'صورة · ${_d.name} · ${square ? 'مربع' : 'عمودي'}',
+                        title: tr('التصميم'),
+                        subtitle: tr('صورة · {0} · {1}', [_d.name, square ? tr('مربع') : tr('عمودي')]),
                         body: _designPicker(context),
                       ),
                       const SizedBox(height: 10),
@@ -173,8 +174,8 @@ class _ShareScreenState extends State<ShareScreen> {
                       context,
                       id: 1,
                       leading: Icon(Icons.menu_book_rounded, color: gold, size: 30),
-                      title: 'النطاق',
-                      subtitle: 'سورة ${surah.name} $rangeLabel${mode == _Mode.image || mode == _Mode.print ? ' · ${_sizes[size]}' : ''}',
+                      title: tr('النطاق'),
+                      subtitle: tr('سورة {0} {1}{2}', [surah.name, rangeLabel, mode == _Mode.image || mode == _Mode.print ? ' · ${_sizes[size]}' : '']),
                       body: _rangePicker(context),
                     ),
                   ],
@@ -200,7 +201,7 @@ class _ShareScreenState extends State<ShareScreen> {
                             mainAxisSize: MainAxisSize.min,
                             children: [
                               Text(
-                                mode == _Mode.print ? 'طباعة أو حفظ' : 'مشاركة',
+                                mode == _Mode.print ? tr('طباعة أو حفظ') : tr('مشاركة'),
                                 style: sans(18, w: FontWeight.w700, color: const Color(0xFF1A1407)),
                               ),
                               const SizedBox(width: 10),
@@ -253,11 +254,11 @@ class _ShareScreenState extends State<ShareScreen> {
                 Icon(Icons.graphic_eq_rounded, size: 48, color: glassGold(context)),
                 const SizedBox(height: 8),
                 Text(
-                  'تلاوة مشاري العفاسي',
+                  tr('تلاوة مشاري العفاسي'),
                   style: sans(17, w: FontWeight.w600, color: ink),
                 ),
                 Text(
-                  '${ayat.length == 1 ? 'ملف صوتي واحد' : '${ar(ayat.length)} ملفات صوتية'} · سورة ${surah.name} $rangeLabel',
+                  tr('{0} · سورة {1} {2}', [ayat.length == 1 ? tr('ملف صوتي واحد') : tr('{0} ملفات صوتية', [ar(ayat.length)]), surah.name, rangeLabel]),
                   style: sans(14, color: glassMuted(context)),
                 ),
               ] else
@@ -296,7 +297,7 @@ class _ShareScreenState extends State<ShareScreen> {
             color: Colors.black.withValues(alpha: .45),
             shape: const CircleBorder(),
             child: IconButton(
-              tooltip: 'تكبير',
+              tooltip: tr('تكبير'),
               onPressed: () => showDialog(
                 context: context,
                 barrierColor: Colors.black.withValues(alpha: .9),
@@ -329,10 +330,10 @@ class _ShareScreenState extends State<ShareScreen> {
     final ink = glassInk(context);
     final gold = glassGold(context);
     final items = [
-      (_Mode.image, Icons.image_rounded, 'صورة'),
-      (_Mode.audio, Icons.graphic_eq_rounded, 'صوت'),
-      (_Mode.print, Icons.print_rounded, 'طباعة'),
-      (_Mode.text, Icons.description_rounded, 'نص'),
+      (_Mode.image, Icons.image_rounded, tr('صورة')),
+      (_Mode.audio, Icons.graphic_eq_rounded, tr('صوت')),
+      (_Mode.print, Icons.print_rounded, tr('طباعة')),
+      (_Mode.text, Icons.description_rounded, tr('نص')),
     ];
     return Container(
       height: 72,
@@ -459,7 +460,7 @@ class _ShareScreenState extends State<ShareScreen> {
           ),
         ),
         const SizedBox(height: 8),
-        _segmented(context, ['عمودي', 'مربع'], square ? 1 : 0, (i) => setState(() => square = i == 1)),
+        _segmented(context, [tr('عمودي'), tr('مربع')], square ? 1 : 0, (i) => setState(() => square = i == 1)),
       ],
     );
   }
@@ -470,7 +471,7 @@ class _ShareScreenState extends State<ShareScreen> {
       children: [
         _stepper(
           context,
-          'من الآية',
+          tr('من الآية'),
           from,
           () {
             if (from > 1) setState(() => from--);
@@ -487,7 +488,7 @@ class _ShareScreenState extends State<ShareScreen> {
         const SizedBox(height: 8),
         _stepper(
           context,
-          'إلى الآية',
+          tr('إلى الآية'),
           to,
           () {
             if (to > from) setState(() => to--);
@@ -589,7 +590,7 @@ class _ShareCard extends StatelessWidget {
                 child: Column(
                   children: [
                     Text(
-                      'سورة ${surah.name}',
+                      tr('سورة {0}', [surah.name]),
                       style: TextStyle(fontFamily: 'Amiri', fontSize: 22, fontWeight: FontWeight.w700, color: d.ink, height: 1.3),
                     ),
                     Container(width: 70, height: 1.2, margin: const EdgeInsets.symmetric(vertical: 4), color: d.accent),
@@ -625,7 +626,7 @@ class _ShareCard extends StatelessWidget {
                     ),
                     const SizedBox(height: 10),
                     Text(
-                      'سَكِينة',
+                      tr('سَكِينة'),
                       style: TextStyle(fontFamily: 'Amiri', fontSize: 15, fontWeight: FontWeight.w700, color: d.accent),
                     ),
                   ],

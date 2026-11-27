@@ -8,14 +8,15 @@ import '../util/arabic.dart';
 import '../widgets/common.dart';
 import 'mushaf/ayah_sheet.dart';
 import 'shell.dart';
+import '../l10n/tr.dart';
 
 String whenLabel(DateTime at) {
   final now = DateTime.now();
   final d = DateTime(now.year, now.month, now.day).difference(DateTime(at.year, at.month, at.day)).inDays;
-  if (d == 0) return now.difference(at).inMinutes < 5 ? 'الآن' : arTime(at);
-  if (d == 1) return 'أمس';
-  if (d < 7) return arWeekdays[at.weekday - 1].replaceFirst('ال', '');
-  return '${ar(d)} يوماً';
+  if (d == 0) return now.difference(at).inMinutes < 5 ? tr('الآن') : arTime(at);
+  if (d == 1) return tr('أمس');
+  if (d < 7) return arWeekdays[at.weekday - 1].replaceFirst(tr('ال'), '');
+  return tr('{0} يوماً', [ar(d)]);
 }
 
 /// «محفوظاتي» (screen 07): bookmarks, favourite ayat and notes.
@@ -45,7 +46,7 @@ class _BookmarksScreenState extends State<BookmarksScreen> {
             alignment: AlignmentDirectional.centerEnd,
             padding: const EdgeInsets.symmetric(horizontal: 20),
             color: t.errBg,
-            child: Text('حذف', style: sans(13, color: t.errInk)),
+            child: Text(tr('حذف'), style: sans(13, color: t.errInk)),
           ),
           onDismissed: (_) => onDelete(),
           child: child,
@@ -67,7 +68,7 @@ class _BookmarksScreenState extends State<BookmarksScreen> {
                 Expanded(
                   child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                     Text(q.surah(b.surah).name, style: amiri(19, color: t.ink, height: 1.3)),
-                    Text('الآية ${ar(b.ayah)} · ص ${ar(b.page)}${b.label.isNotEmpty ? ' · ${b.label}' : ''}', style: sans(12, color: t.faint)),
+                    Text(tr('الآية {0} · ص {1}{2}', [ar(b.ayah), ar(b.page), b.label.isNotEmpty ? ' · ${b.label}' : '']), style: sans(12, color: t.faint)),
                   ]),
                 ),
                 Text(whenLabel(b.at), style: sans(12, color: t.muted)),
@@ -100,8 +101,8 @@ class _BookmarksScreenState extends State<BookmarksScreen> {
                   const SizedBox(width: 14),
                   Expanded(
                     child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                      Text('علامة التوقف · ${q.surah(stop.surah).name}', style: amiri(19, color: t.ink, height: 1.3)),
-                      Text('الآية ${ar(stop.number)} · ص ${ar(stop.page)}', style: sans(12, color: t.faint)),
+                      Text(tr('علامة التوقف · {0}', [q.surah(stop.surah).name]), style: amiri(19, color: t.ink, height: 1.3)),
+                      Text(tr('الآية {0} · ص {1}', [ar(stop.number), ar(stop.page)]), style: sans(12, color: t.faint)),
                     ]),
                   ),
                 ]),
@@ -113,12 +114,12 @@ class _BookmarksScreenState extends State<BookmarksScreen> {
       0 => [
           ?stopRow,
           if (app.bookmarks.isEmpty)
-            empty(stopRow == null ? 'لا توجد علامات بعد.\nاضغط الشريط أعلى صفحة المصحف، أو اضغط مطوّلاً على آية.' : 'لا توجد علامات أخرى.')
+            empty(stopRow == null ? tr('لا توجد علامات بعد.\nاضغط الشريط أعلى صفحة المصحف، أو اضغط مطوّلاً على آية.') : tr('لا توجد علامات أخرى.'))
           else
             ...bookmarkRows,
         ],
       1 => app.favorites.isEmpty
-          ? [empty('لا توجد آيات مفضلة.\nأضفها من نجمة لوحة خيارات الآية.')]
+          ? [empty(tr('لا توجد آيات مفضلة.\nأضفها من نجمة لوحة خيارات الآية.'))]
           : [
               for (final id in app.favorites.toList().reversed)
                 dismiss(
@@ -138,7 +139,7 @@ class _BookmarksScreenState extends State<BookmarksScreen> {
                 ),
             ],
       _ => app.notes.isEmpty
-          ? [empty('لا توجد ملاحظات.\nاضغط مطوّلاً على آية ثم «ملاحظة».')]
+          ? [empty(tr('لا توجد ملاحظات.\nاضغط مطوّلاً على آية ثم «ملاحظة».'))]
           : [
               for (final n in (app.notes.values.toList()..sort((a, b) => b.at.compareTo(a.at))))
                 Padding(
@@ -153,7 +154,7 @@ class _BookmarksScreenState extends State<BookmarksScreen> {
                         decoration: BoxDecoration(color: t.soft, borderRadius: BorderRadius.circular(16)),
                         child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
                           Row(children: [
-                            Text('ملاحظة · ${ayahRef(q.byId(n.ayahId))}', style: sans(12, color: t.muted)),
+                            Text(tr('ملاحظة · {0}', [ayahRef(q.byId(n.ayahId))]), style: sans(12, color: t.muted)),
                             const Spacer(),
                             Text(whenLabel(n.at), style: sans(12, color: t.muted)),
                           ]),
@@ -173,9 +174,9 @@ class _BookmarksScreenState extends State<BookmarksScreen> {
       padding: const EdgeInsets.fromLTRB(22, 10, 22, 0),
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         const BackHeader(title: ''),
-        const PageTitle('محفوظاتي'),
+        PageTitle(tr('محفوظاتي')),
         const SizedBox(height: 18),
-        UnderlineTabs(labels: const ['العلامات', 'الآيات المفضلة', 'ملاحظاتي'], index: tab, onChanged: (i) => setState(() => tab = i)),
+        UnderlineTabs(labels: [tr('العلامات'), tr('الآيات المفضلة'), tr('ملاحظاتي')], index: tab, onChanged: (i) => setState(() => tab = i)),
         const SizedBox(height: 6),
         Expanded(child: ListView(padding: const EdgeInsets.only(top: 6, bottom: 30), children: items)),
       ]),

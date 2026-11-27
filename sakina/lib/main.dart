@@ -20,6 +20,7 @@ import 'state/hifz_state.dart';
 import 'state/worship_state.dart';
 import 'services/push.dart';
 import 'theme/tokens.dart';
+import 'l10n/tr.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -30,7 +31,7 @@ Future<void> main() async {
     try {
       await JustAudioBackground.init(
         androidNotificationChannelId: 'app.sakina.audio',
-        androidNotificationChannelName: 'التلاوة',
+        androidNotificationChannelName: tr('التلاوة'),
         androidNotificationOngoing: true,
       );
     } catch (e) {
@@ -97,10 +98,11 @@ class _SakinaAppState extends State<SakinaApp> with WidgetsBindingObserver {
       ],
       child: Consumer<AppState>(
         builder: (context, a, _) => MaterialApp(
-          title: 'سَكِينة',
+          key: ValueKey(a.lang), // rebuild every screen in the new language
+          title: tr('سَكِينة'),
           debugShowCheckedModeBanner: false,
-          locale: const Locale('ar'),
-          supportedLocales: const [Locale('ar')],
+          locale: Locale(a.lang),
+          supportedLocales: const [Locale('ar'), Locale('en')],
           localizationsDelegates: GlobalMaterialLocalizations.delegates,
           theme: buildTheme(Sk.light.withPage(pageTints[a.pageTint.clamp(0, pageTints.length - 1)])),
           darkTheme: buildTheme(Sk.darkGold),
@@ -120,8 +122,10 @@ class RootGate extends StatefulWidget {
 }
 
 class _RootGateState extends State<RootGate> {
-  bool splash = true;
-  int _tick = 0;
+  // Static: a language change rebuilds the app, but the splash plays once per launch.
+  static bool _splashDone = false;
+  bool splash = !_splashDone;
+  late int _tick = context.read<ShellController>().splashTick;
 
   @override
   Widget build(BuildContext context) {
@@ -133,7 +137,10 @@ class _RootGateState extends State<RootGate> {
     }
     return Stack(children: [
       Positioned.fill(child: app.onboarded ? const Shell() : const Onboarding()),
-      if (splash) Positioned.fill(child: SplashScreen(key: ValueKey(_tick), onDone: () => setState(() => splash = false))),
+      if (splash) Positioned.fill(child: SplashScreen(key: ValueKey(_tick), onDone: () => setState(() {
+                splash = false;
+                _splashDone = true;
+              }))),
     ]);
   }
 }

@@ -9,6 +9,7 @@ import '../theme/tokens.dart';
 import '../util/arabic.dart';
 import '../widgets/common.dart';
 import 'shell.dart';
+import '../l10n/tr.dart';
 
 enum SearchMode { ayat, surahs, tafsir, root }
 
@@ -109,11 +110,11 @@ class _SearchScreenState extends State<SearchScreen> {
     final shell = context.read<ShellController>();
     final q = normalizeArabic(ctrl.text);
     final label = switch (mode) {
-      SearchMode.root when q.isNotEmpty => 'نتائج مطابقة لجذر «${q.replaceAll(' ', '').split('').join(' ')}» · ${ar(ayat.length)}',
-      SearchMode.ayat when q.isNotEmpty => '${ar(ayat.length)}${ayat.length >= 300 ? '+' : ''} آية',
-      SearchMode.surahs when q.isNotEmpty => '${ar(surahs.length)} سورة',
-      SearchMode.tafsir when q.isNotEmpty => busy ? 'يبحث…' : '${ar(tafsir.length)} نتيجة في التفسير الميسّر المحمّل',
-      _ => 'ابحث بكلمة من الآية، أو باسم سورة، أو بجذر ثلاثي',
+      SearchMode.root when q.isNotEmpty => tr('نتائج مطابقة لجذر «{0}» · {1}', [q.replaceAll(' ', '').split('').join(' '), ar(ayat.length)]),
+      SearchMode.ayat when q.isNotEmpty => tr('{0}{1} آية', [ar(ayat.length), ayat.length >= 300 ? '+' : '']),
+      SearchMode.surahs when q.isNotEmpty => tr('{0} سورة', [ar(surahs.length)]),
+      SearchMode.tafsir when q.isNotEmpty => busy ? tr('يبحث…') : tr('{0} نتيجة في التفسير الميسّر المحمّل', [ar(tafsir.length)]),
+      _ => tr('ابحث بكلمة من الآية، أو باسم سورة، أو بجذر ثلاثي'),
     };
 
     final Widget results = switch (mode) {
@@ -132,7 +133,7 @@ class _SearchScreenState extends State<SearchScreen> {
                   Row(children: [
                     Text('${Quran.I.surah(a.surah).name} · ${ar(a.number)}', style: sans(12, color: t.faint)),
                     const Spacer(),
-                    Text('ص ${ar(a.page)}', style: sans(12, color: t.faint)),
+                    Text(tr('ص {0}', [ar(a.page)]), style: sans(12, color: t.faint)),
                   ]),
                 ]),
               ),
@@ -147,8 +148,8 @@ class _SearchScreenState extends State<SearchScreen> {
               contentPadding: EdgeInsets.zero,
               leading: DiamondNumber(ar(s.n)),
               title: Text(s.name, style: amiri(20, color: t.ink)),
-              subtitle: Text('${s.typeLabel} · ${ar(s.verses)} آية', style: sans(11, color: t.faint)),
-              trailing: Text('ص ${ar(s.page)}', style: sans(12, color: t.muted)),
+              subtitle: Text(tr('{0} · {1} آية', [s.typeLabel, ar(s.verses)]), style: sans(11, color: t.faint)),
+              trailing: Text(tr('ص {0}', [ar(s.page)]), style: sans(12, color: t.muted)),
               onTap: () => shell.openPage(context, s.page),
             );
           },
@@ -193,20 +194,20 @@ class _SearchScreenState extends State<SearchScreen> {
                     onSubmitted: (_) => _run(),
                     cursorColor: t.accent,
                     style: sans(16, color: t.ink),
-                    decoration: InputDecoration(border: InputBorder.none, isCollapsed: true, hintText: 'رحمة', hintStyle: sans(16, color: t.faint)),
+                    decoration: InputDecoration(border: InputBorder.none, isCollapsed: true, hintText: tr('رحمة'), hintStyle: sans(16, color: t.faint)),
                   ),
                 ),
               ]),
             ),
           ),
           const SizedBox(width: 12),
-          GestureDetector(onTap: () => Navigator.maybePop(context), child: Text('إلغاء', style: sans(14, color: t.accent))),
+          GestureDetector(onTap: () => Navigator.maybePop(context), child: Text(tr('إلغاء'), style: sans(14, color: t.accent))),
         ]),
         const SizedBox(height: 16),
         SingleChildScrollView(
           scrollDirection: Axis.horizontal,
           child: Row(children: [
-            for (final (m, l) in [(SearchMode.ayat, 'الآيات'), (SearchMode.surahs, 'السور'), (SearchMode.tafsir, 'التفسير'), (SearchMode.root, 'مطابقة الجذر')]) ...[
+            for (final (m, l) in [(SearchMode.ayat, tr('الآيات')), (SearchMode.surahs, tr('السور')), (SearchMode.tafsir, tr('التفسير')), (SearchMode.root, tr('مطابقة الجذر'))]) ...[
               SkChip(l, selected: mode == m, onTap: () {
                 setState(() => mode = m);
                 _run();

@@ -5,6 +5,7 @@ import '../../services/mushaf_source.dart';
 import '../../state/app_state.dart';
 import '../../theme/tokens.dart';
 import '../../util/arabic.dart';
+import '../../l10n/tr.dart';
 
 const _gold = Color(0xFFE2B33C);
 
@@ -15,9 +16,9 @@ class MushafEdition {
   final Color cover;
 }
 
-const editions = [
-  MushafEdition(2, 'رواية حفص عن عاصم طبعة المدينة الثانية ١٤٢٢ هـ - ٢٠٠١', 'طبعة المدينة ١٤٢٢ هـ', Color(0xFF14204A)),
-  MushafEdition(1, 'رواية حفص عن عاصم طبعة المدينة الأولى ١٤٠٥ هـ - ١٩٨٥', 'طبعة المدينة ١٤٠٥ هـ', Color(0xFF1E4A2A)),
+final editions = [
+  MushafEdition(2, tr('رواية حفص عن عاصم طبعة المدينة الثانية ١٤٢٢ هـ - ٢٠٠١'), tr('طبعة المدينة ١٤٢٢ هـ'), Color(0xFF14204A)),
+  MushafEdition(1, tr('رواية حفص عن عاصم طبعة المدينة الأولى ١٤٠٥ هـ - ١٩٨٥'), tr('طبعة المدينة ١٤٠٥ هـ'), Color(0xFF1E4A2A)),
 ];
 
 MushafEdition editionOf(int id) => editions.firstWhere((e) => e.id == id);
@@ -59,7 +60,7 @@ Future<void> _sheet(BuildContext context, Widget child) => showModalBottomSheet(
       isScrollControlled: true,
       backgroundColor: context.sk.dark ? const Color(0xFF1C1C1E) : const Color(0xFFF2F2F7),
       shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(34))),
-      builder: (_) => Directionality(textDirection: TextDirection.rtl, child: child),
+      builder: (_) => Directionality(textDirection: L10n.dir, child: child),
     );
 
 Widget _header(BuildContext context, String title) => SizedBox(
@@ -80,7 +81,7 @@ Widget _header(BuildContext context, String title) => SizedBox(
               child: InkWell(
                 customBorder: const StadiumBorder(),
                 onTap: () => Navigator.pop(context),
-                child: Padding(padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 10), child: Text('إلغاء', style: sans(18, w: FontWeight.w600, color: _gold))),
+                child: Padding(padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 10), child: Text(tr('إلغاء'), style: sans(18, w: FontWeight.w600, color: _gold))),
               ),
             ),
           ),
@@ -103,7 +104,7 @@ class _EditionsSheet extends StatelessWidget {
       child: Padding(
         padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
         child: Column(mainAxisSize: MainAxisSize.min, children: [
-          _header(context, 'مصحف التلاوة'),
+          _header(context, tr('مصحف التلاوة')),
           Container(
             clipBehavior: Clip.antiAlias,
             decoration: BoxDecoration(color: ink.withValues(alpha: .07), borderRadius: BorderRadius.circular(28)),
@@ -143,7 +144,7 @@ class _EditionsSheet extends StatelessWidget {
                 child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
                   const Icon(Icons.add_circle_rounded, color: _gold),
                   const SizedBox(width: 10),
-                  Text('أضف نسخة مصحف جديدة', style: sans(18, w: FontWeight.w600, color: _gold)),
+                  Text(tr('أضف نسخة مصحف جديدة'), style: sans(18, w: FontWeight.w600, color: _gold)),
                 ]),
               ),
             ),
@@ -199,13 +200,13 @@ class _AddSheetState extends State<_AddSheet> {
         child: Padding(
           padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
           child: Column(children: [
-            _header(context, 'أضف نسخة مصحف جديدة'),
+            _header(context, tr('أضف نسخة مصحف جديدة')),
             Container(
               height: 44,
               padding: const EdgeInsets.all(3),
               decoration: BoxDecoration(color: ink.withValues(alpha: .07), borderRadius: BorderRadius.circular(22)),
               child: Row(children: [
-                for (final (i, label) in ['طبعات رواية حفص', 'روايات أخرى'].indexed)
+                for (final (i, label) in [tr('طبعات رواية حفص'), tr('روايات أخرى')].indexed)
                   Expanded(
                     child: GestureDetector(
                       onTap: () => setState(() => tab = i),
@@ -236,10 +237,10 @@ class _AddSheetState extends State<_AddSheet> {
                           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                             Text(e.title, style: sans(17, w: FontWeight.w500, color: ink, height: 1.5)),
                             if (e.id == 1 && src.v1Downloading)
-                              Text('يُحمَّل… ${ar(src.v1Downloaded)} من ٦٠٤ صفحة', style: sans(13, color: ink.withValues(alpha: .55))),
+                              Text(tr('يُحمَّل… {0} من ٦٠٤ صفحة', [ar(src.v1Downloaded)]), style: sans(13, color: ink.withValues(alpha: .55))),
                             if (e.id == 1 && !src.v1Downloading && !src.v1Complete)
-                              Text(src.v1Error ?? 'تحميل حوالي ٩٠ ميغابايت', style: sans(13, color: ink.withValues(alpha: .55))),
-                            if (e.id == 2) Text('مضمّنة في التطبيق', style: sans(13, color: ink.withValues(alpha: .55))),
+                              Text(src.v1Error ?? tr('تحميل حوالي ٩٠ ميغابايت'), style: sans(13, color: ink.withValues(alpha: .55))),
+                            if (e.id == 2) Text(tr('مضمّنة في التطبيق'), style: sans(13, color: ink.withValues(alpha: .55))),
                           ]),
                         ),
                         const SizedBox(width: 10),
@@ -257,9 +258,9 @@ class _AddSheetState extends State<_AddSheet> {
                 child: Column(children: [
                   const Icon(Icons.menu_book_rounded, color: _gold, size: 40),
                   const SizedBox(height: 10),
-                  Text('روايتا قالون وورش قريباً', style: sans(18, w: FontWeight.w700, color: ink)),
+                  Text(tr('روايتا قالون وورش قريباً'), style: sans(18, w: FontWeight.w700, color: ink)),
                   const SizedBox(height: 4),
-                  Text('نعمل على إضافتهما بمصادر موثوقة من مجمع الملك فهد.', textAlign: TextAlign.center, style: sans(14, color: ink.withValues(alpha: .55))),
+                  Text(tr('نعمل على إضافتهما بمصادر موثوقة من مجمع الملك فهد.'), textAlign: TextAlign.center, style: sans(14, color: ink.withValues(alpha: .55))),
                 ]),
               ),
           ]),

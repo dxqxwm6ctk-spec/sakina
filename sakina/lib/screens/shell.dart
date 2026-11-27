@@ -17,15 +17,16 @@ import 'listen_screen.dart';
 import 'more_screen.dart';
 import 'mushaf/mushaf_screen.dart';
 import 'today_screen.dart';
+import '../l10n/tr.dart';
 
 enum AppTab { mushaf, fihris, hifz, today, more }
 
-const tabLabels = {
-  AppTab.mushaf: 'المصحف',
-  AppTab.fihris: 'الفهرس',
-  AppTab.hifz: 'الحفظ',
-  AppTab.today: 'اليوم',
-  AppTab.more: 'الأدوات',
+final tabLabels = {
+  AppTab.mushaf: tr('المصحف'),
+  AppTab.fihris: tr('الفهرس'),
+  AppTab.hifz: tr('الحفظ'),
+  AppTab.today: tr('اليوم'),
+  AppTab.more: tr('الأدوات'),
 };
 
 class ShellController extends ChangeNotifier {
@@ -263,7 +264,7 @@ class MiniPlayer extends StatelessWidget {
     final a = context.watch<AudioService>();
     if (a.surah == null && a.clipTitle == null) return const SizedBox.shrink();
     final t = context.sk;
-    final title = a.clipTitle ?? 'سورة ${Quran.I.surah(a.surah!).name}';
+    final title = a.clipTitle ?? tr('سورة {0}', [Quran.I.surah(a.surah!).name]);
     return GestureDetector(
       onTap: a.clipTitle != null ? null : () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const ListenScreen())),
       child: Container(
@@ -280,7 +281,7 @@ class MiniPlayer extends StatelessWidget {
           Expanded(
             child: Column(mainAxisAlignment: MainAxisAlignment.center, crossAxisAlignment: CrossAxisAlignment.start, children: [
               Text(title, style: amiri(16, color: t.ink, height: 1.2)),
-              Text(a.clipTitle != null ? 'حصن المسلم' : (a.playingReciter ?? a.reciter).name, style: sans(11, color: t.muted)),
+              Text(a.clipTitle != null ? tr('حصن المسلم') : (a.playingReciter ?? a.reciter).name, style: sans(11, color: t.muted)),
             ]),
           ),
           IconButton(onPressed: a.toggle, icon: Icon(a.player.playing ? Icons.pause_rounded : Icons.play_arrow_rounded, color: t.accent)),
@@ -300,19 +301,19 @@ Future<bool?> askDownloadDialog(BuildContext context, String label) {
     builder: (c) => AlertDialog(
       backgroundColor: t.bg,
       icon: Icon(Icons.download_rounded, color: t.gold, size: 30),
-      title: Text('تحميل التسجيل؟', textAlign: TextAlign.center, style: amiri(22, color: t.ink)),
+      title: Text(tr('تحميل التسجيل؟'), textAlign: TextAlign.center, style: amiri(22, color: t.ink)),
       content: Text(
-        'تشغيل «$label» يحتاج اتصالاً.\nهل تريد تحميل التسجيلات اللي تشغّلها لتسمعها دون اتصال؟\n\nيمكنك تغيير هذا لاحقاً من الإعدادات.',
+        tr('تشغيل «{0}» يحتاج اتصالاً.\nهل تريد تحميل التسجيلات اللي تشغّلها لتسمعها دون اتصال؟\n\nيمكنك تغيير هذا لاحقاً من الإعدادات.', [label]),
         textAlign: TextAlign.center,
         style: sans(13, color: t.body2, height: 1.9),
       ),
       actionsAlignment: MainAxisAlignment.spaceBetween,
       actions: [
-        TextButton(onPressed: () => Navigator.pop(c, false), child: Text('استماع فقط', style: sans(14, color: t.muted))),
+        TextButton(onPressed: () => Navigator.pop(c, false), child: Text(tr('استماع فقط'), style: sans(14, color: t.muted))),
         FilledButton(
           style: FilledButton.styleFrom(backgroundColor: t.accent, foregroundColor: t.onAccent),
           onPressed: () => Navigator.pop(c, true),
-          child: Text('نعم، حمّل', style: sans(14, w: FontWeight.w600, color: t.onAccent)),
+          child: Text(tr('نعم، حمّل'), style: sans(14, w: FontWeight.w600, color: t.onAccent)),
         ),
       ],
     ),
