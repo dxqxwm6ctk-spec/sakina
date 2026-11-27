@@ -60,15 +60,37 @@ class MushafSource extends ChangeNotifier {
   final Map<int, Future<PageLayout?>> _pending = {};
   final Set<String> _fonts = {};
 
-  /// Hafs-font layout, built synchronously.
-  PageLayout page(int p) => _pages[p] ??= PageLayout(p, _withHeaders(p, _balance(p)));
+  /// QCF v2 word layout shipped with the app (assets/mushaf/layout.json), page → line → words.
+  /// Its page fonts are declared in pubspec as «QCF2_N», so pages render at once.
+  Map<String, dynamic>? _bundled;
+  bool get bundled => _bundled != null;
+
+  /// Reads the bundled layout at launch; without it the app falls back to downloading.
+  Future<void> loadBundled() async {
+    try {
+      final text = await rootBundle.loadString('assets/mushaf/layout.json');
+      _bundled = await compute((String t) => jsonDecode(t) as Map<String, dynamic>, text);
+      downloaded = 604;
+    } catch (_) {
+      _bundled = null;
+    }
+  }
+
+  PageLayout? _fromBundle(int p) {
+    final lines = _bundled?['$p'];
+    if (lines == null) return null;
+    return _qcf[p] ??= _decode(p, {'lines': lines}, 'QCF2_$p');
+  }
+
+  /// The page to show: the bundled King Fahd page, else the Hafs-font layout.
+  PageLayout page(int p) => _fromBundle(p) ?? (_pages[p] ??= PageLayout(p, _withHeaders(p, _balance(p))));
 
   /// The QCF page if it is already loaded in memory.
-  PageLayout? cached(int p) => _qcf[p];
+  PageLayout? cached(int p) => _fromBundle(p) ?? _qcf[p];
 
   /// The QCF page from disk, or null if it is not downloaded yet.
   Future<PageLayout?> load(int p) {
-    final c = _qcf[p];
+    final c = cached(p);
     if (c != null) return SynchronousFuture(c);
     return _pending[p] ??= _fromDisk(p).whenComplete(() => _pending.remove(p));
   }
@@ -154,12 +176,13 @@ class MushafSource extends ChangeNotifier {
   bool downloading = false;
   int downloaded = 0;
   String? downloadError;
-  bool get complete => downloaded >= 604;
+  bool get complete => bundled || downloaded >= 604;
   final List<int> _queue = [];
 
   /// Starts (or resumes) downloading every page not on the device yet, nearest to
   /// [around] first. Called at launch and when the Mushaf opens; a no-op once complete.
   Future<void> ensureDownloaded({int around = 1}) async {
+    if (bundled) return; // shipped with the app
     if (kIsWeb || downloading) return;
     if (prefs.getBool('qcfComplete') ?? false) {
       downloaded = 604;

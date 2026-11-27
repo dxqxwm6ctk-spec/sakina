@@ -24,6 +24,7 @@ Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   await initPrefs();
   await Future.wait([Quran.load(), Azkar.load()]);
+  await MushafSource.I.loadBundled();
   if (!kIsWeb) {
     try {
       await JustAudioBackground.init(
