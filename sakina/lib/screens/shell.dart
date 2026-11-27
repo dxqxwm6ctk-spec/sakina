@@ -1,4 +1,5 @@
 import 'dart:math' as math;
+import 'dart:ui' as ui;
 
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
@@ -103,34 +104,74 @@ class Shell extends StatelessWidget {
   }
 }
 
-/// iOS tab bar from the design: labels with a gold diamond dot above the active one.
+/// Height the floating tab bar takes from the bottom of the screen (bar + gap below it).
+double tabBarExtent(BuildContext context) {
+  final bottom = MediaQuery.paddingOf(context).bottom;
+  return context.isMaterial ? 80 + bottom : 66 + math.max(bottom, 12.0) + 4;
+}
+
+const _tabIcons = {
+  AppTab.mushaf: (Icons.menu_book_outlined, Icons.menu_book_rounded),
+  AppTab.fihris: (Icons.format_list_bulleted_rounded, Icons.format_list_bulleted_rounded),
+  AppTab.hifz: (Icons.school_outlined, Icons.school_rounded),
+  AppTab.today: (Icons.wb_twilight_outlined, Icons.wb_twilight_rounded),
+  AppTab.more: (Icons.grid_view_outlined, Icons.grid_view_rounded),
+};
+
+/// Floating, frosted tab bar: an icon and label per section, the active one on a gold pill.
 class _TabBar extends StatelessWidget {
   const _TabBar({required this.shell});
   final ShellController shell;
   @override
   Widget build(BuildContext context) {
     final t = context.sk;
-    final bottom = MediaQuery.paddingOf(context).bottom;
-    return Container(
-      height: math.max(84, 50 + bottom),
-      padding: const EdgeInsets.only(top: 12),
-      decoration: BoxDecoration(color: t.bg, border: Border(top: BorderSide(color: t.line))),
-      child: Row(mainAxisAlignment: MainAxisAlignment.spaceAround, crossAxisAlignment: CrossAxisAlignment.start, children: [
-        for (final tab in AppTab.values)
-          GestureDetector(
-            behavior: HitTestBehavior.opaque,
-            onTap: () => shell.go(tab),
-            child: SizedBox(
-              width: 64,
-              child: Column(children: [
-                Diamond(size: 6, color: shell.tab == tab ? t.gold : Colors.transparent),
-                const SizedBox(height: 7),
-                Text(tabLabels[tab]!,
-                    style: sans(11, color: shell.tab == tab ? t.accent : t.faint, w: shell.tab == tab ? FontWeight.w600 : FontWeight.w400)),
-              ]),
+    final bottom = math.max(MediaQuery.paddingOf(context).bottom, 12.0);
+    final bg = t.dark ? const Color(0xFF1B1A17) : t.bg;
+    return Padding(
+      padding: EdgeInsets.fromLTRB(16, 4, 16, bottom),
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(33),
+        child: BackdropFilter(
+          filter: ui.ImageFilter.blur(sigmaX: 18, sigmaY: 18),
+          child: Container(
+            height: 66,
+            padding: const EdgeInsets.all(5),
+            decoration: BoxDecoration(
+              color: bg.withValues(alpha: .88),
+              borderRadius: BorderRadius.circular(33),
+              border: Border.all(color: t.dark ? const Color(0x33D9B26F) : t.line),
             ),
+            child: Row(children: [
+              for (final tab in AppTab.values)
+                Expanded(
+                  child: Semantics(
+                    button: true,
+                    selected: shell.tab == tab,
+                    label: tabLabels[tab],
+                    child: GestureDetector(
+                      behavior: HitTestBehavior.opaque,
+                      onTap: () => shell.go(tab),
+                      child: AnimatedContainer(
+                        duration: const Duration(milliseconds: 200),
+                        decoration: BoxDecoration(
+                          color: shell.tab == tab ? t.gold.withValues(alpha: t.dark ? .18 : .14) : Colors.transparent,
+                          borderRadius: BorderRadius.circular(28),
+                        ),
+                        child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
+                          Icon(shell.tab == tab ? _tabIcons[tab]!.$2 : _tabIcons[tab]!.$1, size: 24, color: shell.tab == tab ? t.gold : t.ink),
+                          const SizedBox(height: 3),
+                          Text(tabLabels[tab]!,
+                              maxLines: 1,
+                              style: sans(11, color: shell.tab == tab ? t.gold : t.ink, w: shell.tab == tab ? FontWeight.w600 : FontWeight.w400)),
+                        ]),
+                      ),
+                    ),
+                  ),
+                ),
+            ]),
           ),
-      ]),
+        ),
+      ),
     );
   }
 }

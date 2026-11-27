@@ -1,4 +1,3 @@
-import 'dart:math' as math;
 import 'dart:ui' as ui;
 
 import 'package:material_ui/material_ui.dart';
@@ -32,7 +31,7 @@ class MushafOverlay extends StatelessWidget {
   Widget build(BuildContext context) {
     final t = context.sk;
     final mq = MediaQuery.of(context);
-    final tabBarH = context.isMaterial ? 80 + mq.padding.bottom : math.max(84.0, 50 + mq.padding.bottom);
+    final tabBarH = tabBarExtent(context);
     return IgnorePointer(
       ignoring: !visible,
       child: AnimatedOpacity(

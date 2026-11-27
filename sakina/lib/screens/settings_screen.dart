@@ -2,7 +2,13 @@ import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 import 'package:share_plus/share_plus.dart';
 
+import 'package:flutter/foundation.dart';
+
 import '../services/audio.dart';
+import '../services/azkar_audio.dart';
+import '../services/files.dart';
+import '../services/mushaf_source.dart';
+import '../services/tafsir.dart';
 import '../services/notify.dart';
 import '../services/prayer.dart';
 import '../services/push.dart';
@@ -256,14 +262,14 @@ class SettingsScreen extends StatelessWidget {
           ),
         ]),
         section(Icons.download_outlined, 'إدارة التحميلات', [
+          const _DownloadsPanel(),
           RowTile(
             label: 'تحميل التسجيلات عند تشغيلها',
             sub: 'التلاوات والأذكار تُحفظ لتعمل دون اتصال',
             trailing: SkSwitch(value: app.autoDownloadAudio ?? false, onChanged: app.setAutoDownloadAudio),
           ),
           RowTile(
-            label: 'التحميلات',
-            value: 'المصحف · التفسير · التلاوات',
+            label: 'كل التحميلات والحذف',
             chevron: true,
             onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const DownloadsScreen())),
           ),
@@ -279,5 +285,172 @@ class SettingsScreen extends StatelessWidget {
         ]),
       ]),
     );
+  }
+}
+
+/// «إدارة التحميلات» in Settings: the Mushaf font, the default reciter, each tafsir
+/// book and the adhkar audio, each with what is left and a tap to download or resume.
+class _DownloadsPanel extends StatefulWidget {
+  const _DownloadsPanel();
+  @override
+  State<_DownloadsPanel> createState() => _DownloadsPanelState();
+}
+
+class _DownloadsPanelState extends State<_DownloadsPanel> {
+  final Map<int, int> _tafsir = {};
+  int _reciterDone = 0, _reciterId = -1, _mushafBytes = 0, _azkarBytes = 0;
+  bool _azkarBusy = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _refresh();
+  }
+
+  Future<void> _refresh() async {
+    final audio = AudioService.I;
+    final rid = audio.reciter.id;
+    final done = await audio.downloadedCount(rid);
+    final m = await Files.usage('mushaf'), az = await Files.usage('azkar');
+    final taf = <int, int>{for (final b in tafsirBooks) b.id: await TafsirService.I.downloadedSurahs(b.id)};
+    if (!mounted) return;
+    setState(() {
+      _reciterId = rid;
+      _reciterDone = done;
+      _mushafBytes = m;
+      _azkarBytes = az;
+      _tafsir
+        ..clear()
+        ..addAll(taf);
+    });
+  }
+
+  Widget _row({required String label, required String sub, required double? progress, required bool done, required bool busy, VoidCallback? onTap}) {
+    final t = context.sk;
+    return InkWell(
+      onTap: done || busy || kIsWeb ? null : onTap,
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          Row(children: [
+            Expanded(
+              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Text(label, style: sans(15, color: t.ink)),
+                const SizedBox(height: 2),
+                Text(sub, style: sans(12, color: done ? t.accent : t.muted)),
+              ]),
+            ),
+            if (busy)
+              SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2, value: progress, color: t.gold))
+            else
+              Icon(done ? Icons.download_done_rounded : Icons.download_rounded, size: 22, color: done ? t.accent : t.gold),
+          ]),
+          if (progress != null && !done) ...[
+            const SizedBox(height: 10),
+            ClipRRect(
+              borderRadius: BorderRadius.circular(2),
+              child: LinearProgressIndicator(value: progress, minHeight: 3, backgroundColor: t.line, valueColor: AlwaysStoppedAnimation(t.gold)),
+            ),
+          ],
+        ]),
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final t = context.sk;
+    final app = context.watch<AppState>();
+    final audio = context.watch<AudioService>();
+    final taf = context.watch<TafsirService>();
+    final reciter = audio.reciter;
+    if (reciter.id != _reciterId && _reciterId != -1) _refresh();
+    final rd = audio.downloads[reciter.id];
+    final reciterBusy = rd != null && rd.running;
+    final reciterDone = !reciterBusy && _reciterDone >= reciter.total;
+
+    return Column(children: [
+      // Mushaf page fonts
+      ListenableBuilder(
+        listenable: MushafSource.I,
+        builder: (context, _) {
+          final src = MushafSource.I;
+          final left = 604 - src.downloaded;
+          return _row(
+            label: 'خط المصحف (مجمع الملك فهد)',
+            sub: src.complete
+                ? 'مكتمل · ${formatBytes(_mushafBytes)}'
+                : src.downloading
+                    ? 'يُحمَّل… ${ar(src.downloaded)} من ٦٠٤ · باقي ${ar(left)} صفحة'
+                    : '${src.downloadError ?? 'متوقف'} · باقي ${ar(left)} صفحة، اضغط للمتابعة',
+            progress: src.downloaded / 604,
+            done: src.complete,
+            busy: src.downloading,
+            onTap: () => src.ensureDownloaded(around: app.page).then((_) => _refresh()),
+          );
+        },
+      ),
+      Divider(height: 1, color: t.lineSoft),
+      // Default reciter
+      _row(
+        label: 'تلاوات ${reciter.name}',
+        sub: reciterBusy
+            ? 'يُحمَّل… ${ar(rd.done)} من ${ar(rd.total)} · باقي ${ar(rd.total - rd.done)} سورة'
+            : reciterDone
+                ? 'مكتمل · ${ar(reciter.total)} سورة'
+                : '${ar(_reciterDone)} من ${ar(reciter.total)} سورة · باقي ${ar(reciter.total - _reciterDone)}',
+        progress: reciterBusy ? rd.progress : _reciterDone / reciter.total,
+        done: reciterDone,
+        busy: reciterBusy,
+        onTap: () => audio.downloadReciter(reciter.id).then((_) => _refresh()),
+      ),
+      Divider(height: 1, color: t.lineSoft),
+      RowTile(
+        label: 'قارئ آخر',
+        sub: 'اختر القارئ وحمّل تلاواته',
+        chevron: true,
+        onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const RecitersScreen())).then((_) => _refresh()),
+      ),
+      // Tafsir books
+      for (final b in tafsirBooks) ...[
+        Divider(height: 1, color: t.lineSoft),
+        Builder(builder: (context) {
+          final busy = taf.downloading == b.id;
+          final n = busy ? taf.progress : (_tafsir[b.id] ?? 0);
+          return _row(
+            label: 'تفسير ${b.name}',
+            sub: n >= 114 && !busy
+                ? 'مكتمل للقراءة دون اتصال'
+                : busy
+                    ? 'يُحمَّل… ${ar(n)} من ١١٤ · باقي ${ar(114 - n)} سورة'
+                    : '${ar(n)} من ١١٤ سورة · باقي ${ar(114 - n)}',
+            progress: n / 114,
+            done: n >= 114 && !busy,
+            busy: busy,
+            onTap: taf.downloading != 0 ? null : () => taf.download(b.id).then((_) => _refresh()),
+          );
+        }),
+      ],
+      Divider(height: 1, color: t.lineSoft),
+      // Adhkar audio
+      _row(
+        label: 'الأذكار الصوتية',
+        sub: _azkarBusy ? 'يُحمَّل…' : (_azkarBytes > 100000 ? 'مكتمل · ${formatBytes(_azkarBytes)}' : 'الصباح والمساء والنوم والصلاة · غير محمّلة'),
+        progress: null,
+        done: _azkarBytes > 100000 && !_azkarBusy,
+        busy: _azkarBusy,
+        onTap: () async {
+          setState(() => _azkarBusy = true);
+          try {
+            await AzkarAudio.downloadMain();
+          } catch (_) {
+            if (context.mounted) toast(context, 'تعذّر التحميل. أعد المحاولة عند توفر الاتصال.');
+          }
+          if (mounted) setState(() => _azkarBusy = false);
+          _refresh();
+        },
+      ),
+      Divider(height: 1, color: t.lineSoft),
+    ]);
   }
 }
