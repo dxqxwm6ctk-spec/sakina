@@ -23,6 +23,8 @@ jobs:
       - name: Convert to ggml
         run: |
           mkdir out
+          # The converter takes n_text_ctx from max_length; this model's config says 1024, the decoder has 448.
+          python3 -c "import json;p='hf/config.json';c=json.load(open(p));c['max_length']=c.get('max_target_positions',448);json.dump(c,open(p,'w'))"
           python3 whisper.cpp/models/convert-h5-to-ggml.py hf openai-whisper out
           ls -la out
       - name: Quantise
