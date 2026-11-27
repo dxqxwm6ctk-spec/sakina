@@ -84,6 +84,7 @@ flutter:
   uses-material-design: true
   assets:
     - assets/data/
+    - assets/mushaf/layout.json
     - assets/images/
   fonts:
     - family: Amiri
@@ -94,6 +95,1819 @@ flutter:
     - family: AmiriQuran
       fonts:
         - asset: assets/fonts/AmiriQuran-Regular.ttf
+    # King Fahd Complex QCF v2 page fonts (one per Mushaf page), shipped with the app.
+    - family: QCF2_1
+      fonts:
+        - asset: assets/mushaf/p1.ttf
+    - family: QCF2_2
+      fonts:
+        - asset: assets/mushaf/p2.ttf
+    - family: QCF2_3
+      fonts:
+        - asset: assets/mushaf/p3.ttf
+    - family: QCF2_4
+      fonts:
+        - asset: assets/mushaf/p4.ttf
+    - family: QCF2_5
+      fonts:
+        - asset: assets/mushaf/p5.ttf
+    - family: QCF2_6
+      fonts:
+        - asset: assets/mushaf/p6.ttf
+    - family: QCF2_7
+      fonts:
+        - asset: assets/mushaf/p7.ttf
+    - family: QCF2_8
+      fonts:
+        - asset: assets/mushaf/p8.ttf
+    - family: QCF2_9
+      fonts:
+        - asset: assets/mushaf/p9.ttf
+    - family: QCF2_10
+      fonts:
+        - asset: assets/mushaf/p10.ttf
+    - family: QCF2_11
+      fonts:
+        - asset: assets/mushaf/p11.ttf
+    - family: QCF2_12
+      fonts:
+        - asset: assets/mushaf/p12.ttf
+    - family: QCF2_13
+      fonts:
+        - asset: assets/mushaf/p13.ttf
+    - family: QCF2_14
+      fonts:
+        - asset: assets/mushaf/p14.ttf
+    - family: QCF2_15
+      fonts:
+        - asset: assets/mushaf/p15.ttf
+    - family: QCF2_16
+      fonts:
+        - asset: assets/mushaf/p16.ttf
+    - family: QCF2_17
+      fonts:
+        - asset: assets/mushaf/p17.ttf
+    - family: QCF2_18
+      fonts:
+        - asset: assets/mushaf/p18.ttf
+    - family: QCF2_19
+      fonts:
+        - asset: assets/mushaf/p19.ttf
+    - family: QCF2_20
+      fonts:
+        - asset: assets/mushaf/p20.ttf
+    - family: QCF2_21
+      fonts:
+        - asset: assets/mushaf/p21.ttf
+    - family: QCF2_22
+      fonts:
+        - asset: assets/mushaf/p22.ttf
+    - family: QCF2_23
+      fonts:
+        - asset: assets/mushaf/p23.ttf
+    - family: QCF2_24
+      fonts:
+        - asset: assets/mushaf/p24.ttf
+    - family: QCF2_25
+      fonts:
+        - asset: assets/mushaf/p25.ttf
+    - family: QCF2_26
+      fonts:
+        - asset: assets/mushaf/p26.ttf
+    - family: QCF2_27
+      fonts:
+        - asset: assets/mushaf/p27.ttf
+    - family: QCF2_28
+      fonts:
+        - asset: assets/mushaf/p28.ttf
+    - family: QCF2_29
+      fonts:
+        - asset: assets/mushaf/p29.ttf
+    - family: QCF2_30
+      fonts:
+        - asset: assets/mushaf/p30.ttf
+    - family: QCF2_31
+      fonts:
+        - asset: assets/mushaf/p31.ttf
+    - family: QCF2_32
+      fonts:
+        - asset: assets/mushaf/p32.ttf
+    - family: QCF2_33
+      fonts:
+        - asset: assets/mushaf/p33.ttf
+    - family: QCF2_34
+      fonts:
+        - asset: assets/mushaf/p34.ttf
+    - family: QCF2_35
+      fonts:
+        - asset: assets/mushaf/p35.ttf
+    - family: QCF2_36
+      fonts:
+        - asset: assets/mushaf/p36.ttf
+    - family: QCF2_37
+      fonts:
+        - asset: assets/mushaf/p37.ttf
+    - family: QCF2_38
+      fonts:
+        - asset: assets/mushaf/p38.ttf
+    - family: QCF2_39
+      fonts:
+        - asset: assets/mushaf/p39.ttf
+    - family: QCF2_40
+      fonts:
+        - asset: assets/mushaf/p40.ttf
+    - family: QCF2_41
+      fonts:
+        - asset: assets/mushaf/p41.ttf
+    - family: QCF2_42
+      fonts:
+        - asset: assets/mushaf/p42.ttf
+    - family: QCF2_43
+      fonts:
+        - asset: assets/mushaf/p43.ttf
+    - family: QCF2_44
+      fonts:
+        - asset: assets/mushaf/p44.ttf
+    - family: QCF2_45
+      fonts:
+        - asset: assets/mushaf/p45.ttf
+    - family: QCF2_46
+      fonts:
+        - asset: assets/mushaf/p46.ttf
+    - family: QCF2_47
+      fonts:
+        - asset: assets/mushaf/p47.ttf
+    - family: QCF2_48
+      fonts:
+        - asset: assets/mushaf/p48.ttf
+    - family: QCF2_49
+      fonts:
+        - asset: assets/mushaf/p49.ttf
+    - family: QCF2_50
+      fonts:
+        - asset: assets/mushaf/p50.ttf
+    - family: QCF2_51
+      fonts:
+        - asset: assets/mushaf/p51.ttf
+    - family: QCF2_52
+      fonts:
+        - asset: assets/mushaf/p52.ttf
+    - family: QCF2_53
+      fonts:
+        - asset: assets/mushaf/p53.ttf
+    - family: QCF2_54
+      fonts:
+        - asset: assets/mushaf/p54.ttf
+    - family: QCF2_55
+      fonts:
+        - asset: assets/mushaf/p55.ttf
+    - family: QCF2_56
+      fonts:
+        - asset: assets/mushaf/p56.ttf
+    - family: QCF2_57
+      fonts:
+        - asset: assets/mushaf/p57.ttf
+    - family: QCF2_58
+      fonts:
+        - asset: assets/mushaf/p58.ttf
+    - family: QCF2_59
+      fonts:
+        - asset: assets/mushaf/p59.ttf
+    - family: QCF2_60
+      fonts:
+        - asset: assets/mushaf/p60.ttf
+    - family: QCF2_61
+      fonts:
+        - asset: assets/mushaf/p61.ttf
+    - family: QCF2_62
+      fonts:
+        - asset: assets/mushaf/p62.ttf
+    - family: QCF2_63
+      fonts:
+        - asset: assets/mushaf/p63.ttf
+    - family: QCF2_64
+      fonts:
+        - asset: assets/mushaf/p64.ttf
+    - family: QCF2_65
+      fonts:
+        - asset: assets/mushaf/p65.ttf
+    - family: QCF2_66
+      fonts:
+        - asset: assets/mushaf/p66.ttf
+    - family: QCF2_67
+      fonts:
+        - asset: assets/mushaf/p67.ttf
+    - family: QCF2_68
+      fonts:
+        - asset: assets/mushaf/p68.ttf
+    - family: QCF2_69
+      fonts:
+        - asset: assets/mushaf/p69.ttf
+    - family: QCF2_70
+      fonts:
+        - asset: assets/mushaf/p70.ttf
+    - family: QCF2_71
+      fonts:
+        - asset: assets/mushaf/p71.ttf
+    - family: QCF2_72
+      fonts:
+        - asset: assets/mushaf/p72.ttf
+    - family: QCF2_73
+      fonts:
+        - asset: assets/mushaf/p73.ttf
+    - family: QCF2_74
+      fonts:
+        - asset: assets/mushaf/p74.ttf
+    - family: QCF2_75
+      fonts:
+        - asset: assets/mushaf/p75.ttf
+    - family: QCF2_76
+      fonts:
+        - asset: assets/mushaf/p76.ttf
+    - family: QCF2_77
+      fonts:
+        - asset: assets/mushaf/p77.ttf
+    - family: QCF2_78
+      fonts:
+        - asset: assets/mushaf/p78.ttf
+    - family: QCF2_79
+      fonts:
+        - asset: assets/mushaf/p79.ttf
+    - family: QCF2_80
+      fonts:
+        - asset: assets/mushaf/p80.ttf
+    - family: QCF2_81
+      fonts:
+        - asset: assets/mushaf/p81.ttf
+    - family: QCF2_82
+      fonts:
+        - asset: assets/mushaf/p82.ttf
+    - family: QCF2_83
+      fonts:
+        - asset: assets/mushaf/p83.ttf
+    - family: QCF2_84
+      fonts:
+        - asset: assets/mushaf/p84.ttf
+    - family: QCF2_85
+      fonts:
+        - asset: assets/mushaf/p85.ttf
+    - family: QCF2_86
+      fonts:
+        - asset: assets/mushaf/p86.ttf
+    - family: QCF2_87
+      fonts:
+        - asset: assets/mushaf/p87.ttf
+    - family: QCF2_88
+      fonts:
+        - asset: assets/mushaf/p88.ttf
+    - family: QCF2_89
+      fonts:
+        - asset: assets/mushaf/p89.ttf
+    - family: QCF2_90
+      fonts:
+        - asset: assets/mushaf/p90.ttf
+    - family: QCF2_91
+      fonts:
+        - asset: assets/mushaf/p91.ttf
+    - family: QCF2_92
+      fonts:
+        - asset: assets/mushaf/p92.ttf
+    - family: QCF2_93
+      fonts:
+        - asset: assets/mushaf/p93.ttf
+    - family: QCF2_94
+      fonts:
+        - asset: assets/mushaf/p94.ttf
+    - family: QCF2_95
+      fonts:
+        - asset: assets/mushaf/p95.ttf
+    - family: QCF2_96
+      fonts:
+        - asset: assets/mushaf/p96.ttf
+    - family: QCF2_97
+      fonts:
+        - asset: assets/mushaf/p97.ttf
+    - family: QCF2_98
+      fonts:
+        - asset: assets/mushaf/p98.ttf
+    - family: QCF2_99
+      fonts:
+        - asset: assets/mushaf/p99.ttf
+    - family: QCF2_100
+      fonts:
+        - asset: assets/mushaf/p100.ttf
+    - family: QCF2_101
+      fonts:
+        - asset: assets/mushaf/p101.ttf
+    - family: QCF2_102
+      fonts:
+        - asset: assets/mushaf/p102.ttf
+    - family: QCF2_103
+      fonts:
+        - asset: assets/mushaf/p103.ttf
+    - family: QCF2_104
+      fonts:
+        - asset: assets/mushaf/p104.ttf
+    - family: QCF2_105
+      fonts:
+        - asset: assets/mushaf/p105.ttf
+    - family: QCF2_106
+      fonts:
+        - asset: assets/mushaf/p106.ttf
+    - family: QCF2_107
+      fonts:
+        - asset: assets/mushaf/p107.ttf
+    - family: QCF2_108
+      fonts:
+        - asset: assets/mushaf/p108.ttf
+    - family: QCF2_109
+      fonts:
+        - asset: assets/mushaf/p109.ttf
+    - family: QCF2_110
+      fonts:
+        - asset: assets/mushaf/p110.ttf
+    - family: QCF2_111
+      fonts:
+        - asset: assets/mushaf/p111.ttf
+    - family: QCF2_112
+      fonts:
+        - asset: assets/mushaf/p112.ttf
+    - family: QCF2_113
+      fonts:
+        - asset: assets/mushaf/p113.ttf
+    - family: QCF2_114
+      fonts:
+        - asset: assets/mushaf/p114.ttf
+    - family: QCF2_115
+      fonts:
+        - asset: assets/mushaf/p115.ttf
+    - family: QCF2_116
+      fonts:
+        - asset: assets/mushaf/p116.ttf
+    - family: QCF2_117
+      fonts:
+        - asset: assets/mushaf/p117.ttf
+    - family: QCF2_118
+      fonts:
+        - asset: assets/mushaf/p118.ttf
+    - family: QCF2_119
+      fonts:
+        - asset: assets/mushaf/p119.ttf
+    - family: QCF2_120
+      fonts:
+        - asset: assets/mushaf/p120.ttf
+    - family: QCF2_121
+      fonts:
+        - asset: assets/mushaf/p121.ttf
+    - family: QCF2_122
+      fonts:
+        - asset: assets/mushaf/p122.ttf
+    - family: QCF2_123
+      fonts:
+        - asset: assets/mushaf/p123.ttf
+    - family: QCF2_124
+      fonts:
+        - asset: assets/mushaf/p124.ttf
+    - family: QCF2_125
+      fonts:
+        - asset: assets/mushaf/p125.ttf
+    - family: QCF2_126
+      fonts:
+        - asset: assets/mushaf/p126.ttf
+    - family: QCF2_127
+      fonts:
+        - asset: assets/mushaf/p127.ttf
+    - family: QCF2_128
+      fonts:
+        - asset: assets/mushaf/p128.ttf
+    - family: QCF2_129
+      fonts:
+        - asset: assets/mushaf/p129.ttf
+    - family: QCF2_130
+      fonts:
+        - asset: assets/mushaf/p130.ttf
+    - family: QCF2_131
+      fonts:
+        - asset: assets/mushaf/p131.ttf
+    - family: QCF2_132
+      fonts:
+        - asset: assets/mushaf/p132.ttf
+    - family: QCF2_133
+      fonts:
+        - asset: assets/mushaf/p133.ttf
+    - family: QCF2_134
+      fonts:
+        - asset: assets/mushaf/p134.ttf
+    - family: QCF2_135
+      fonts:
+        - asset: assets/mushaf/p135.ttf
+    - family: QCF2_136
+      fonts:
+        - asset: assets/mushaf/p136.ttf
+    - family: QCF2_137
+      fonts:
+        - asset: assets/mushaf/p137.ttf
+    - family: QCF2_138
+      fonts:
+        - asset: assets/mushaf/p138.ttf
+    - family: QCF2_139
+      fonts:
+        - asset: assets/mushaf/p139.ttf
+    - family: QCF2_140
+      fonts:
+        - asset: assets/mushaf/p140.ttf
+    - family: QCF2_141
+      fonts:
+        - asset: assets/mushaf/p141.ttf
+    - family: QCF2_142
+      fonts:
+        - asset: assets/mushaf/p142.ttf
+    - family: QCF2_143
+      fonts:
+        - asset: assets/mushaf/p143.ttf
+    - family: QCF2_144
+      fonts:
+        - asset: assets/mushaf/p144.ttf
+    - family: QCF2_145
+      fonts:
+        - asset: assets/mushaf/p145.ttf
+    - family: QCF2_146
+      fonts:
+        - asset: assets/mushaf/p146.ttf
+    - family: QCF2_147
+      fonts:
+        - asset: assets/mushaf/p147.ttf
+    - family: QCF2_148
+      fonts:
+        - asset: assets/mushaf/p148.ttf
+    - family: QCF2_149
+      fonts:
+        - asset: assets/mushaf/p149.ttf
+    - family: QCF2_150
+      fonts:
+        - asset: assets/mushaf/p150.ttf
+    - family: QCF2_151
+      fonts:
+        - asset: assets/mushaf/p151.ttf
+    - family: QCF2_152
+      fonts:
+        - asset: assets/mushaf/p152.ttf
+    - family: QCF2_153
+      fonts:
+        - asset: assets/mushaf/p153.ttf
+    - family: QCF2_154
+      fonts:
+        - asset: assets/mushaf/p154.ttf
+    - family: QCF2_155
+      fonts:
+        - asset: assets/mushaf/p155.ttf
+    - family: QCF2_156
+      fonts:
+        - asset: assets/mushaf/p156.ttf
+    - family: QCF2_157
+      fonts:
+        - asset: assets/mushaf/p157.ttf
+    - family: QCF2_158
+      fonts:
+        - asset: assets/mushaf/p158.ttf
+    - family: QCF2_159
+      fonts:
+        - asset: assets/mushaf/p159.ttf
+    - family: QCF2_160
+      fonts:
+        - asset: assets/mushaf/p160.ttf
+    - family: QCF2_161
+      fonts:
+        - asset: assets/mushaf/p161.ttf
+    - family: QCF2_162
+      fonts:
+        - asset: assets/mushaf/p162.ttf
+    - family: QCF2_163
+      fonts:
+        - asset: assets/mushaf/p163.ttf
+    - family: QCF2_164
+      fonts:
+        - asset: assets/mushaf/p164.ttf
+    - family: QCF2_165
+      fonts:
+        - asset: assets/mushaf/p165.ttf
+    - family: QCF2_166
+      fonts:
+        - asset: assets/mushaf/p166.ttf
+    - family: QCF2_167
+      fonts:
+        - asset: assets/mushaf/p167.ttf
+    - family: QCF2_168
+      fonts:
+        - asset: assets/mushaf/p168.ttf
+    - family: QCF2_169
+      fonts:
+        - asset: assets/mushaf/p169.ttf
+    - family: QCF2_170
+      fonts:
+        - asset: assets/mushaf/p170.ttf
+    - family: QCF2_171
+      fonts:
+        - asset: assets/mushaf/p171.ttf
+    - family: QCF2_172
+      fonts:
+        - asset: assets/mushaf/p172.ttf
+    - family: QCF2_173
+      fonts:
+        - asset: assets/mushaf/p173.ttf
+    - family: QCF2_174
+      fonts:
+        - asset: assets/mushaf/p174.ttf
+    - family: QCF2_175
+      fonts:
+        - asset: assets/mushaf/p175.ttf
+    - family: QCF2_176
+      fonts:
+        - asset: assets/mushaf/p176.ttf
+    - family: QCF2_177
+      fonts:
+        - asset: assets/mushaf/p177.ttf
+    - family: QCF2_178
+      fonts:
+        - asset: assets/mushaf/p178.ttf
+    - family: QCF2_179
+      fonts:
+        - asset: assets/mushaf/p179.ttf
+    - family: QCF2_180
+      fonts:
+        - asset: assets/mushaf/p180.ttf
+    - family: QCF2_181
+      fonts:
+        - asset: assets/mushaf/p181.ttf
+    - family: QCF2_182
+      fonts:
+        - asset: assets/mushaf/p182.ttf
+    - family: QCF2_183
+      fonts:
+        - asset: assets/mushaf/p183.ttf
+    - family: QCF2_184
+      fonts:
+        - asset: assets/mushaf/p184.ttf
+    - family: QCF2_185
+      fonts:
+        - asset: assets/mushaf/p185.ttf
+    - family: QCF2_186
+      fonts:
+        - asset: assets/mushaf/p186.ttf
+    - family: QCF2_187
+      fonts:
+        - asset: assets/mushaf/p187.ttf
+    - family: QCF2_188
+      fonts:
+        - asset: assets/mushaf/p188.ttf
+    - family: QCF2_189
+      fonts:
+        - asset: assets/mushaf/p189.ttf
+    - family: QCF2_190
+      fonts:
+        - asset: assets/mushaf/p190.ttf
+    - family: QCF2_191
+      fonts:
+        - asset: assets/mushaf/p191.ttf
+    - family: QCF2_192
+      fonts:
+        - asset: assets/mushaf/p192.ttf
+    - family: QCF2_193
+      fonts:
+        - asset: assets/mushaf/p193.ttf
+    - family: QCF2_194
+      fonts:
+        - asset: assets/mushaf/p194.ttf
+    - family: QCF2_195
+      fonts:
+        - asset: assets/mushaf/p195.ttf
+    - family: QCF2_196
+      fonts:
+        - asset: assets/mushaf/p196.ttf
+    - family: QCF2_197
+      fonts:
+        - asset: assets/mushaf/p197.ttf
+    - family: QCF2_198
+      fonts:
+        - asset: assets/mushaf/p198.ttf
+    - family: QCF2_199
+      fonts:
+        - asset: assets/mushaf/p199.ttf
+    - family: QCF2_200
+      fonts:
+        - asset: assets/mushaf/p200.ttf
+    - family: QCF2_201
+      fonts:
+        - asset: assets/mushaf/p201.ttf
+    - family: QCF2_202
+      fonts:
+        - asset: assets/mushaf/p202.ttf
+    - family: QCF2_203
+      fonts:
+        - asset: assets/mushaf/p203.ttf
+    - family: QCF2_204
+      fonts:
+        - asset: assets/mushaf/p204.ttf
+    - family: QCF2_205
+      fonts:
+        - asset: assets/mushaf/p205.ttf
+    - family: QCF2_206
+      fonts:
+        - asset: assets/mushaf/p206.ttf
+    - family: QCF2_207
+      fonts:
+        - asset: assets/mushaf/p207.ttf
+    - family: QCF2_208
+      fonts:
+        - asset: assets/mushaf/p208.ttf
+    - family: QCF2_209
+      fonts:
+        - asset: assets/mushaf/p209.ttf
+    - family: QCF2_210
+      fonts:
+        - asset: assets/mushaf/p210.ttf
+    - family: QCF2_211
+      fonts:
+        - asset: assets/mushaf/p211.ttf
+    - family: QCF2_212
+      fonts:
+        - asset: assets/mushaf/p212.ttf
+    - family: QCF2_213
+      fonts:
+        - asset: assets/mushaf/p213.ttf
+    - family: QCF2_214
+      fonts:
+        - asset: assets/mushaf/p214.ttf
+    - family: QCF2_215
+      fonts:
+        - asset: assets/mushaf/p215.ttf
+    - family: QCF2_216
+      fonts:
+        - asset: assets/mushaf/p216.ttf
+    - family: QCF2_217
+      fonts:
+        - asset: assets/mushaf/p217.ttf
+    - family: QCF2_218
+      fonts:
+        - asset: assets/mushaf/p218.ttf
+    - family: QCF2_219
+      fonts:
+        - asset: assets/mushaf/p219.ttf
+    - family: QCF2_220
+      fonts:
+        - asset: assets/mushaf/p220.ttf
+    - family: QCF2_221
+      fonts:
+        - asset: assets/mushaf/p221.ttf
+    - family: QCF2_222
+      fonts:
+        - asset: assets/mushaf/p222.ttf
+    - family: QCF2_223
+      fonts:
+        - asset: assets/mushaf/p223.ttf
+    - family: QCF2_224
+      fonts:
+        - asset: assets/mushaf/p224.ttf
+    - family: QCF2_225
+      fonts:
+        - asset: assets/mushaf/p225.ttf
+    - family: QCF2_226
+      fonts:
+        - asset: assets/mushaf/p226.ttf
+    - family: QCF2_227
+      fonts:
+        - asset: assets/mushaf/p227.ttf
+    - family: QCF2_228
+      fonts:
+        - asset: assets/mushaf/p228.ttf
+    - family: QCF2_229
+      fonts:
+        - asset: assets/mushaf/p229.ttf
+    - family: QCF2_230
+      fonts:
+        - asset: assets/mushaf/p230.ttf
+    - family: QCF2_231
+      fonts:
+        - asset: assets/mushaf/p231.ttf
+    - family: QCF2_232
+      fonts:
+        - asset: assets/mushaf/p232.ttf
+    - family: QCF2_233
+      fonts:
+        - asset: assets/mushaf/p233.ttf
+    - family: QCF2_234
+      fonts:
+        - asset: assets/mushaf/p234.ttf
+    - family: QCF2_235
+      fonts:
+        - asset: assets/mushaf/p235.ttf
+    - family: QCF2_236
+      fonts:
+        - asset: assets/mushaf/p236.ttf
+    - family: QCF2_237
+      fonts:
+        - asset: assets/mushaf/p237.ttf
+    - family: QCF2_238
+      fonts:
+        - asset: assets/mushaf/p238.ttf
+    - family: QCF2_239
+      fonts:
+        - asset: assets/mushaf/p239.ttf
+    - family: QCF2_240
+      fonts:
+        - asset: assets/mushaf/p240.ttf
+    - family: QCF2_241
+      fonts:
+        - asset: assets/mushaf/p241.ttf
+    - family: QCF2_242
+      fonts:
+        - asset: assets/mushaf/p242.ttf
+    - family: QCF2_243
+      fonts:
+        - asset: assets/mushaf/p243.ttf
+    - family: QCF2_244
+      fonts:
+        - asset: assets/mushaf/p244.ttf
+    - family: QCF2_245
+      fonts:
+        - asset: assets/mushaf/p245.ttf
+    - family: QCF2_246
+      fonts:
+        - asset: assets/mushaf/p246.ttf
+    - family: QCF2_247
+      fonts:
+        - asset: assets/mushaf/p247.ttf
+    - family: QCF2_248
+      fonts:
+        - asset: assets/mushaf/p248.ttf
+    - family: QCF2_249
+      fonts:
+        - asset: assets/mushaf/p249.ttf
+    - family: QCF2_250
+      fonts:
+        - asset: assets/mushaf/p250.ttf
+    - family: QCF2_251
+      fonts:
+        - asset: assets/mushaf/p251.ttf
+    - family: QCF2_252
+      fonts:
+        - asset: assets/mushaf/p252.ttf
+    - family: QCF2_253
+      fonts:
+        - asset: assets/mushaf/p253.ttf
+    - family: QCF2_254
+      fonts:
+        - asset: assets/mushaf/p254.ttf
+    - family: QCF2_255
+      fonts:
+        - asset: assets/mushaf/p255.ttf
+    - family: QCF2_256
+      fonts:
+        - asset: assets/mushaf/p256.ttf
+    - family: QCF2_257
+      fonts:
+        - asset: assets/mushaf/p257.ttf
+    - family: QCF2_258
+      fonts:
+        - asset: assets/mushaf/p258.ttf
+    - family: QCF2_259
+      fonts:
+        - asset: assets/mushaf/p259.ttf
+    - family: QCF2_260
+      fonts:
+        - asset: assets/mushaf/p260.ttf
+    - family: QCF2_261
+      fonts:
+        - asset: assets/mushaf/p261.ttf
+    - family: QCF2_262
+      fonts:
+        - asset: assets/mushaf/p262.ttf
+    - family: QCF2_263
+      fonts:
+        - asset: assets/mushaf/p263.ttf
+    - family: QCF2_264
+      fonts:
+        - asset: assets/mushaf/p264.ttf
+    - family: QCF2_265
+      fonts:
+        - asset: assets/mushaf/p265.ttf
+    - family: QCF2_266
+      fonts:
+        - asset: assets/mushaf/p266.ttf
+    - family: QCF2_267
+      fonts:
+        - asset: assets/mushaf/p267.ttf
+    - family: QCF2_268
+      fonts:
+        - asset: assets/mushaf/p268.ttf
+    - family: QCF2_269
+      fonts:
+        - asset: assets/mushaf/p269.ttf
+    - family: QCF2_270
+      fonts:
+        - asset: assets/mushaf/p270.ttf
+    - family: QCF2_271
+      fonts:
+        - asset: assets/mushaf/p271.ttf
+    - family: QCF2_272
+      fonts:
+        - asset: assets/mushaf/p272.ttf
+    - family: QCF2_273
+      fonts:
+        - asset: assets/mushaf/p273.ttf
+    - family: QCF2_274
+      fonts:
+        - asset: assets/mushaf/p274.ttf
+    - family: QCF2_275
+      fonts:
+        - asset: assets/mushaf/p275.ttf
+    - family: QCF2_276
+      fonts:
+        - asset: assets/mushaf/p276.ttf
+    - family: QCF2_277
+      fonts:
+        - asset: assets/mushaf/p277.ttf
+    - family: QCF2_278
+      fonts:
+        - asset: assets/mushaf/p278.ttf
+    - family: QCF2_279
+      fonts:
+        - asset: assets/mushaf/p279.ttf
+    - family: QCF2_280
+      fonts:
+        - asset: assets/mushaf/p280.ttf
+    - family: QCF2_281
+      fonts:
+        - asset: assets/mushaf/p281.ttf
+    - family: QCF2_282
+      fonts:
+        - asset: assets/mushaf/p282.ttf
+    - family: QCF2_283
+      fonts:
+        - asset: assets/mushaf/p283.ttf
+    - family: QCF2_284
+      fonts:
+        - asset: assets/mushaf/p284.ttf
+    - family: QCF2_285
+      fonts:
+        - asset: assets/mushaf/p285.ttf
+    - family: QCF2_286
+      fonts:
+        - asset: assets/mushaf/p286.ttf
+    - family: QCF2_287
+      fonts:
+        - asset: assets/mushaf/p287.ttf
+    - family: QCF2_288
+      fonts:
+        - asset: assets/mushaf/p288.ttf
+    - family: QCF2_289
+      fonts:
+        - asset: assets/mushaf/p289.ttf
+    - family: QCF2_290
+      fonts:
+        - asset: assets/mushaf/p290.ttf
+    - family: QCF2_291
+      fonts:
+        - asset: assets/mushaf/p291.ttf
+    - family: QCF2_292
+      fonts:
+        - asset: assets/mushaf/p292.ttf
+    - family: QCF2_293
+      fonts:
+        - asset: assets/mushaf/p293.ttf
+    - family: QCF2_294
+      fonts:
+        - asset: assets/mushaf/p294.ttf
+    - family: QCF2_295
+      fonts:
+        - asset: assets/mushaf/p295.ttf
+    - family: QCF2_296
+      fonts:
+        - asset: assets/mushaf/p296.ttf
+    - family: QCF2_297
+      fonts:
+        - asset: assets/mushaf/p297.ttf
+    - family: QCF2_298
+      fonts:
+        - asset: assets/mushaf/p298.ttf
+    - family: QCF2_299
+      fonts:
+        - asset: assets/mushaf/p299.ttf
+    - family: QCF2_300
+      fonts:
+        - asset: assets/mushaf/p300.ttf
+    - family: QCF2_301
+      fonts:
+        - asset: assets/mushaf/p301.ttf
+    - family: QCF2_302
+      fonts:
+        - asset: assets/mushaf/p302.ttf
+    - family: QCF2_303
+      fonts:
+        - asset: assets/mushaf/p303.ttf
+    - family: QCF2_304
+      fonts:
+        - asset: assets/mushaf/p304.ttf
+    - family: QCF2_305
+      fonts:
+        - asset: assets/mushaf/p305.ttf
+    - family: QCF2_306
+      fonts:
+        - asset: assets/mushaf/p306.ttf
+    - family: QCF2_307
+      fonts:
+        - asset: assets/mushaf/p307.ttf
+    - family: QCF2_308
+      fonts:
+        - asset: assets/mushaf/p308.ttf
+    - family: QCF2_309
+      fonts:
+        - asset: assets/mushaf/p309.ttf
+    - family: QCF2_310
+      fonts:
+        - asset: assets/mushaf/p310.ttf
+    - family: QCF2_311
+      fonts:
+        - asset: assets/mushaf/p311.ttf
+    - family: QCF2_312
+      fonts:
+        - asset: assets/mushaf/p312.ttf
+    - family: QCF2_313
+      fonts:
+        - asset: assets/mushaf/p313.ttf
+    - family: QCF2_314
+      fonts:
+        - asset: assets/mushaf/p314.ttf
+    - family: QCF2_315
+      fonts:
+        - asset: assets/mushaf/p315.ttf
+    - family: QCF2_316
+      fonts:
+        - asset: assets/mushaf/p316.ttf
+    - family: QCF2_317
+      fonts:
+        - asset: assets/mushaf/p317.ttf
+    - family: QCF2_318
+      fonts:
+        - asset: assets/mushaf/p318.ttf
+    - family: QCF2_319
+      fonts:
+        - asset: assets/mushaf/p319.ttf
+    - family: QCF2_320
+      fonts:
+        - asset: assets/mushaf/p320.ttf
+    - family: QCF2_321
+      fonts:
+        - asset: assets/mushaf/p321.ttf
+    - family: QCF2_322
+      fonts:
+        - asset: assets/mushaf/p322.ttf
+    - family: QCF2_323
+      fonts:
+        - asset: assets/mushaf/p323.ttf
+    - family: QCF2_324
+      fonts:
+        - asset: assets/mushaf/p324.ttf
+    - family: QCF2_325
+      fonts:
+        - asset: assets/mushaf/p325.ttf
+    - family: QCF2_326
+      fonts:
+        - asset: assets/mushaf/p326.ttf
+    - family: QCF2_327
+      fonts:
+        - asset: assets/mushaf/p327.ttf
+    - family: QCF2_328
+      fonts:
+        - asset: assets/mushaf/p328.ttf
+    - family: QCF2_329
+      fonts:
+        - asset: assets/mushaf/p329.ttf
+    - family: QCF2_330
+      fonts:
+        - asset: assets/mushaf/p330.ttf
+    - family: QCF2_331
+      fonts:
+        - asset: assets/mushaf/p331.ttf
+    - family: QCF2_332
+      fonts:
+        - asset: assets/mushaf/p332.ttf
+    - family: QCF2_333
+      fonts:
+        - asset: assets/mushaf/p333.ttf
+    - family: QCF2_334
+      fonts:
+        - asset: assets/mushaf/p334.ttf
+    - family: QCF2_335
+      fonts:
+        - asset: assets/mushaf/p335.ttf
+    - family: QCF2_336
+      fonts:
+        - asset: assets/mushaf/p336.ttf
+    - family: QCF2_337
+      fonts:
+        - asset: assets/mushaf/p337.ttf
+    - family: QCF2_338
+      fonts:
+        - asset: assets/mushaf/p338.ttf
+    - family: QCF2_339
+      fonts:
+        - asset: assets/mushaf/p339.ttf
+    - family: QCF2_340
+      fonts:
+        - asset: assets/mushaf/p340.ttf
+    - family: QCF2_341
+      fonts:
+        - asset: assets/mushaf/p341.ttf
+    - family: QCF2_342
+      fonts:
+        - asset: assets/mushaf/p342.ttf
+    - family: QCF2_343
+      fonts:
+        - asset: assets/mushaf/p343.ttf
+    - family: QCF2_344
+      fonts:
+        - asset: assets/mushaf/p344.ttf
+    - family: QCF2_345
+      fonts:
+        - asset: assets/mushaf/p345.ttf
+    - family: QCF2_346
+      fonts:
+        - asset: assets/mushaf/p346.ttf
+    - family: QCF2_347
+      fonts:
+        - asset: assets/mushaf/p347.ttf
+    - family: QCF2_348
+      fonts:
+        - asset: assets/mushaf/p348.ttf
+    - family: QCF2_349
+      fonts:
+        - asset: assets/mushaf/p349.ttf
+    - family: QCF2_350
+      fonts:
+        - asset: assets/mushaf/p350.ttf
+    - family: QCF2_351
+      fonts:
+        - asset: assets/mushaf/p351.ttf
+    - family: QCF2_352
+      fonts:
+        - asset: assets/mushaf/p352.ttf
+    - family: QCF2_353
+      fonts:
+        - asset: assets/mushaf/p353.ttf
+    - family: QCF2_354
+      fonts:
+        - asset: assets/mushaf/p354.ttf
+    - family: QCF2_355
+      fonts:
+        - asset: assets/mushaf/p355.ttf
+    - family: QCF2_356
+      fonts:
+        - asset: assets/mushaf/p356.ttf
+    - family: QCF2_357
+      fonts:
+        - asset: assets/mushaf/p357.ttf
+    - family: QCF2_358
+      fonts:
+        - asset: assets/mushaf/p358.ttf
+    - family: QCF2_359
+      fonts:
+        - asset: assets/mushaf/p359.ttf
+    - family: QCF2_360
+      fonts:
+        - asset: assets/mushaf/p360.ttf
+    - family: QCF2_361
+      fonts:
+        - asset: assets/mushaf/p361.ttf
+    - family: QCF2_362
+      fonts:
+        - asset: assets/mushaf/p362.ttf
+    - family: QCF2_363
+      fonts:
+        - asset: assets/mushaf/p363.ttf
+    - family: QCF2_364
+      fonts:
+        - asset: assets/mushaf/p364.ttf
+    - family: QCF2_365
+      fonts:
+        - asset: assets/mushaf/p365.ttf
+    - family: QCF2_366
+      fonts:
+        - asset: assets/mushaf/p366.ttf
+    - family: QCF2_367
+      fonts:
+        - asset: assets/mushaf/p367.ttf
+    - family: QCF2_368
+      fonts:
+        - asset: assets/mushaf/p368.ttf
+    - family: QCF2_369
+      fonts:
+        - asset: assets/mushaf/p369.ttf
+    - family: QCF2_370
+      fonts:
+        - asset: assets/mushaf/p370.ttf
+    - family: QCF2_371
+      fonts:
+        - asset: assets/mushaf/p371.ttf
+    - family: QCF2_372
+      fonts:
+        - asset: assets/mushaf/p372.ttf
+    - family: QCF2_373
+      fonts:
+        - asset: assets/mushaf/p373.ttf
+    - family: QCF2_374
+      fonts:
+        - asset: assets/mushaf/p374.ttf
+    - family: QCF2_375
+      fonts:
+        - asset: assets/mushaf/p375.ttf
+    - family: QCF2_376
+      fonts:
+        - asset: assets/mushaf/p376.ttf
+    - family: QCF2_377
+      fonts:
+        - asset: assets/mushaf/p377.ttf
+    - family: QCF2_378
+      fonts:
+        - asset: assets/mushaf/p378.ttf
+    - family: QCF2_379
+      fonts:
+        - asset: assets/mushaf/p379.ttf
+    - family: QCF2_380
+      fonts:
+        - asset: assets/mushaf/p380.ttf
+    - family: QCF2_381
+      fonts:
+        - asset: assets/mushaf/p381.ttf
+    - family: QCF2_382
+      fonts:
+        - asset: assets/mushaf/p382.ttf
+    - family: QCF2_383
+      fonts:
+        - asset: assets/mushaf/p383.ttf
+    - family: QCF2_384
+      fonts:
+        - asset: assets/mushaf/p384.ttf
+    - family: QCF2_385
+      fonts:
+        - asset: assets/mushaf/p385.ttf
+    - family: QCF2_386
+      fonts:
+        - asset: assets/mushaf/p386.ttf
+    - family: QCF2_387
+      fonts:
+        - asset: assets/mushaf/p387.ttf
+    - family: QCF2_388
+      fonts:
+        - asset: assets/mushaf/p388.ttf
+    - family: QCF2_389
+      fonts:
+        - asset: assets/mushaf/p389.ttf
+    - family: QCF2_390
+      fonts:
+        - asset: assets/mushaf/p390.ttf
+    - family: QCF2_391
+      fonts:
+        - asset: assets/mushaf/p391.ttf
+    - family: QCF2_392
+      fonts:
+        - asset: assets/mushaf/p392.ttf
+    - family: QCF2_393
+      fonts:
+        - asset: assets/mushaf/p393.ttf
+    - family: QCF2_394
+      fonts:
+        - asset: assets/mushaf/p394.ttf
+    - family: QCF2_395
+      fonts:
+        - asset: assets/mushaf/p395.ttf
+    - family: QCF2_396
+      fonts:
+        - asset: assets/mushaf/p396.ttf
+    - family: QCF2_397
+      fonts:
+        - asset: assets/mushaf/p397.ttf
+    - family: QCF2_398
+      fonts:
+        - asset: assets/mushaf/p398.ttf
+    - family: QCF2_399
+      fonts:
+        - asset: assets/mushaf/p399.ttf
+    - family: QCF2_400
+      fonts:
+        - asset: assets/mushaf/p400.ttf
+    - family: QCF2_401
+      fonts:
+        - asset: assets/mushaf/p401.ttf
+    - family: QCF2_402
+      fonts:
+        - asset: assets/mushaf/p402.ttf
+    - family: QCF2_403
+      fonts:
+        - asset: assets/mushaf/p403.ttf
+    - family: QCF2_404
+      fonts:
+        - asset: assets/mushaf/p404.ttf
+    - family: QCF2_405
+      fonts:
+        - asset: assets/mushaf/p405.ttf
+    - family: QCF2_406
+      fonts:
+        - asset: assets/mushaf/p406.ttf
+    - family: QCF2_407
+      fonts:
+        - asset: assets/mushaf/p407.ttf
+    - family: QCF2_408
+      fonts:
+        - asset: assets/mushaf/p408.ttf
+    - family: QCF2_409
+      fonts:
+        - asset: assets/mushaf/p409.ttf
+    - family: QCF2_410
+      fonts:
+        - asset: assets/mushaf/p410.ttf
+    - family: QCF2_411
+      fonts:
+        - asset: assets/mushaf/p411.ttf
+    - family: QCF2_412
+      fonts:
+        - asset: assets/mushaf/p412.ttf
+    - family: QCF2_413
+      fonts:
+        - asset: assets/mushaf/p413.ttf
+    - family: QCF2_414
+      fonts:
+        - asset: assets/mushaf/p414.ttf
+    - family: QCF2_415
+      fonts:
+        - asset: assets/mushaf/p415.ttf
+    - family: QCF2_416
+      fonts:
+        - asset: assets/mushaf/p416.ttf
+    - family: QCF2_417
+      fonts:
+        - asset: assets/mushaf/p417.ttf
+    - family: QCF2_418
+      fonts:
+        - asset: assets/mushaf/p418.ttf
+    - family: QCF2_419
+      fonts:
+        - asset: assets/mushaf/p419.ttf
+    - family: QCF2_420
+      fonts:
+        - asset: assets/mushaf/p420.ttf
+    - family: QCF2_421
+      fonts:
+        - asset: assets/mushaf/p421.ttf
+    - family: QCF2_422
+      fonts:
+        - asset: assets/mushaf/p422.ttf
+    - family: QCF2_423
+      fonts:
+        - asset: assets/mushaf/p423.ttf
+    - family: QCF2_424
+      fonts:
+        - asset: assets/mushaf/p424.ttf
+    - family: QCF2_425
+      fonts:
+        - asset: assets/mushaf/p425.ttf
+    - family: QCF2_426
+      fonts:
+        - asset: assets/mushaf/p426.ttf
+    - family: QCF2_427
+      fonts:
+        - asset: assets/mushaf/p427.ttf
+    - family: QCF2_428
+      fonts:
+        - asset: assets/mushaf/p428.ttf
+    - family: QCF2_429
+      fonts:
+        - asset: assets/mushaf/p429.ttf
+    - family: QCF2_430
+      fonts:
+        - asset: assets/mushaf/p430.ttf
+    - family: QCF2_431
+      fonts:
+        - asset: assets/mushaf/p431.ttf
+    - family: QCF2_432
+      fonts:
+        - asset: assets/mushaf/p432.ttf
+    - family: QCF2_433
+      fonts:
+        - asset: assets/mushaf/p433.ttf
+    - family: QCF2_434
+      fonts:
+        - asset: assets/mushaf/p434.ttf
+    - family: QCF2_435
+      fonts:
+        - asset: assets/mushaf/p435.ttf
+    - family: QCF2_436
+      fonts:
+        - asset: assets/mushaf/p436.ttf
+    - family: QCF2_437
+      fonts:
+        - asset: assets/mushaf/p437.ttf
+    - family: QCF2_438
+      fonts:
+        - asset: assets/mushaf/p438.ttf
+    - family: QCF2_439
+      fonts:
+        - asset: assets/mushaf/p439.ttf
+    - family: QCF2_440
+      fonts:
+        - asset: assets/mushaf/p440.ttf
+    - family: QCF2_441
+      fonts:
+        - asset: assets/mushaf/p441.ttf
+    - family: QCF2_442
+      fonts:
+        - asset: assets/mushaf/p442.ttf
+    - family: QCF2_443
+      fonts:
+        - asset: assets/mushaf/p443.ttf
+    - family: QCF2_444
+      fonts:
+        - asset: assets/mushaf/p444.ttf
+    - family: QCF2_445
+      fonts:
+        - asset: assets/mushaf/p445.ttf
+    - family: QCF2_446
+      fonts:
+        - asset: assets/mushaf/p446.ttf
+    - family: QCF2_447
+      fonts:
+        - asset: assets/mushaf/p447.ttf
+    - family: QCF2_448
+      fonts:
+        - asset: assets/mushaf/p448.ttf
+    - family: QCF2_449
+      fonts:
+        - asset: assets/mushaf/p449.ttf
+    - family: QCF2_450
+      fonts:
+        - asset: assets/mushaf/p450.ttf
+    - family: QCF2_451
+      fonts:
+        - asset: assets/mushaf/p451.ttf
+    - family: QCF2_452
+      fonts:
+        - asset: assets/mushaf/p452.ttf
+    - family: QCF2_453
+      fonts:
+        - asset: assets/mushaf/p453.ttf
+    - family: QCF2_454
+      fonts:
+        - asset: assets/mushaf/p454.ttf
+    - family: QCF2_455
+      fonts:
+        - asset: assets/mushaf/p455.ttf
+    - family: QCF2_456
+      fonts:
+        - asset: assets/mushaf/p456.ttf
+    - family: QCF2_457
+      fonts:
+        - asset: assets/mushaf/p457.ttf
+    - family: QCF2_458
+      fonts:
+        - asset: assets/mushaf/p458.ttf
+    - family: QCF2_459
+      fonts:
+        - asset: assets/mushaf/p459.ttf
+    - family: QCF2_460
+      fonts:
+        - asset: assets/mushaf/p460.ttf
+    - family: QCF2_461
+      fonts:
+        - asset: assets/mushaf/p461.ttf
+    - family: QCF2_462
+      fonts:
+        - asset: assets/mushaf/p462.ttf
+    - family: QCF2_463
+      fonts:
+        - asset: assets/mushaf/p463.ttf
+    - family: QCF2_464
+      fonts:
+        - asset: assets/mushaf/p464.ttf
+    - family: QCF2_465
+      fonts:
+        - asset: assets/mushaf/p465.ttf
+    - family: QCF2_466
+      fonts:
+        - asset: assets/mushaf/p466.ttf
+    - family: QCF2_467
+      fonts:
+        - asset: assets/mushaf/p467.ttf
+    - family: QCF2_468
+      fonts:
+        - asset: assets/mushaf/p468.ttf
+    - family: QCF2_469
+      fonts:
+        - asset: assets/mushaf/p469.ttf
+    - family: QCF2_470
+      fonts:
+        - asset: assets/mushaf/p470.ttf
+    - family: QCF2_471
+      fonts:
+        - asset: assets/mushaf/p471.ttf
+    - family: QCF2_472
+      fonts:
+        - asset: assets/mushaf/p472.ttf
+    - family: QCF2_473
+      fonts:
+        - asset: assets/mushaf/p473.ttf
+    - family: QCF2_474
+      fonts:
+        - asset: assets/mushaf/p474.ttf
+    - family: QCF2_475
+      fonts:
+        - asset: assets/mushaf/p475.ttf
+    - family: QCF2_476
+      fonts:
+        - asset: assets/mushaf/p476.ttf
+    - family: QCF2_477
+      fonts:
+        - asset: assets/mushaf/p477.ttf
+    - family: QCF2_478
+      fonts:
+        - asset: assets/mushaf/p478.ttf
+    - family: QCF2_479
+      fonts:
+        - asset: assets/mushaf/p479.ttf
+    - family: QCF2_480
+      fonts:
+        - asset: assets/mushaf/p480.ttf
+    - family: QCF2_481
+      fonts:
+        - asset: assets/mushaf/p481.ttf
+    - family: QCF2_482
+      fonts:
+        - asset: assets/mushaf/p482.ttf
+    - family: QCF2_483
+      fonts:
+        - asset: assets/mushaf/p483.ttf
+    - family: QCF2_484
+      fonts:
+        - asset: assets/mushaf/p484.ttf
+    - family: QCF2_485
+      fonts:
+        - asset: assets/mushaf/p485.ttf
+    - family: QCF2_486
+      fonts:
+        - asset: assets/mushaf/p486.ttf
+    - family: QCF2_487
+      fonts:
+        - asset: assets/mushaf/p487.ttf
+    - family: QCF2_488
+      fonts:
+        - asset: assets/mushaf/p488.ttf
+    - family: QCF2_489
+      fonts:
+        - asset: assets/mushaf/p489.ttf
+    - family: QCF2_490
+      fonts:
+        - asset: assets/mushaf/p490.ttf
+    - family: QCF2_491
+      fonts:
+        - asset: assets/mushaf/p491.ttf
+    - family: QCF2_492
+      fonts:
+        - asset: assets/mushaf/p492.ttf
+    - family: QCF2_493
+      fonts:
+        - asset: assets/mushaf/p493.ttf
+    - family: QCF2_494
+      fonts:
+        - asset: assets/mushaf/p494.ttf
+    - family: QCF2_495
+      fonts:
+        - asset: assets/mushaf/p495.ttf
+    - family: QCF2_496
+      fonts:
+        - asset: assets/mushaf/p496.ttf
+    - family: QCF2_497
+      fonts:
+        - asset: assets/mushaf/p497.ttf
+    - family: QCF2_498
+      fonts:
+        - asset: assets/mushaf/p498.ttf
+    - family: QCF2_499
+      fonts:
+        - asset: assets/mushaf/p499.ttf
+    - family: QCF2_500
+      fonts:
+        - asset: assets/mushaf/p500.ttf
+    - family: QCF2_501
+      fonts:
+        - asset: assets/mushaf/p501.ttf
+    - family: QCF2_502
+      fonts:
+        - asset: assets/mushaf/p502.ttf
+    - family: QCF2_503
+      fonts:
+        - asset: assets/mushaf/p503.ttf
+    - family: QCF2_504
+      fonts:
+        - asset: assets/mushaf/p504.ttf
+    - family: QCF2_505
+      fonts:
+        - asset: assets/mushaf/p505.ttf
+    - family: QCF2_506
+      fonts:
+        - asset: assets/mushaf/p506.ttf
+    - family: QCF2_507
+      fonts:
+        - asset: assets/mushaf/p507.ttf
+    - family: QCF2_508
+      fonts:
+        - asset: assets/mushaf/p508.ttf
+    - family: QCF2_509
+      fonts:
+        - asset: assets/mushaf/p509.ttf
+    - family: QCF2_510
+      fonts:
+        - asset: assets/mushaf/p510.ttf
+    - family: QCF2_511
+      fonts:
+        - asset: assets/mushaf/p511.ttf
+    - family: QCF2_512
+      fonts:
+        - asset: assets/mushaf/p512.ttf
+    - family: QCF2_513
+      fonts:
+        - asset: assets/mushaf/p513.ttf
+    - family: QCF2_514
+      fonts:
+        - asset: assets/mushaf/p514.ttf
+    - family: QCF2_515
+      fonts:
+        - asset: assets/mushaf/p515.ttf
+    - family: QCF2_516
+      fonts:
+        - asset: assets/mushaf/p516.ttf
+    - family: QCF2_517
+      fonts:
+        - asset: assets/mushaf/p517.ttf
+    - family: QCF2_518
+      fonts:
+        - asset: assets/mushaf/p518.ttf
+    - family: QCF2_519
+      fonts:
+        - asset: assets/mushaf/p519.ttf
+    - family: QCF2_520
+      fonts:
+        - asset: assets/mushaf/p520.ttf
+    - family: QCF2_521
+      fonts:
+        - asset: assets/mushaf/p521.ttf
+    - family: QCF2_522
+      fonts:
+        - asset: assets/mushaf/p522.ttf
+    - family: QCF2_523
+      fonts:
+        - asset: assets/mushaf/p523.ttf
+    - family: QCF2_524
+      fonts:
+        - asset: assets/mushaf/p524.ttf
+    - family: QCF2_525
+      fonts:
+        - asset: assets/mushaf/p525.ttf
+    - family: QCF2_526
+      fonts:
+        - asset: assets/mushaf/p526.ttf
+    - family: QCF2_527
+      fonts:
+        - asset: assets/mushaf/p527.ttf
+    - family: QCF2_528
+      fonts:
+        - asset: assets/mushaf/p528.ttf
+    - family: QCF2_529
+      fonts:
+        - asset: assets/mushaf/p529.ttf
+    - family: QCF2_530
+      fonts:
+        - asset: assets/mushaf/p530.ttf
+    - family: QCF2_531
+      fonts:
+        - asset: assets/mushaf/p531.ttf
+    - family: QCF2_532
+      fonts:
+        - asset: assets/mushaf/p532.ttf
+    - family: QCF2_533
+      fonts:
+        - asset: assets/mushaf/p533.ttf
+    - family: QCF2_534
+      fonts:
+        - asset: assets/mushaf/p534.ttf
+    - family: QCF2_535
+      fonts:
+        - asset: assets/mushaf/p535.ttf
+    - family: QCF2_536
+      fonts:
+        - asset: assets/mushaf/p536.ttf
+    - family: QCF2_537
+      fonts:
+        - asset: assets/mushaf/p537.ttf
+    - family: QCF2_538
+      fonts:
+        - asset: assets/mushaf/p538.ttf
+    - family: QCF2_539
+      fonts:
+        - asset: assets/mushaf/p539.ttf
+    - family: QCF2_540
+      fonts:
+        - asset: assets/mushaf/p540.ttf
+    - family: QCF2_541
+      fonts:
+        - asset: assets/mushaf/p541.ttf
+    - family: QCF2_542
+      fonts:
+        - asset: assets/mushaf/p542.ttf
+    - family: QCF2_543
+      fonts:
+        - asset: assets/mushaf/p543.ttf
+    - family: QCF2_544
+      fonts:
+        - asset: assets/mushaf/p544.ttf
+    - family: QCF2_545
+      fonts:
+        - asset: assets/mushaf/p545.ttf
+    - family: QCF2_546
+      fonts:
+        - asset: assets/mushaf/p546.ttf
+    - family: QCF2_547
+      fonts:
+        - asset: assets/mushaf/p547.ttf
+    - family: QCF2_548
+      fonts:
+        - asset: assets/mushaf/p548.ttf
+    - family: QCF2_549
+      fonts:
+        - asset: assets/mushaf/p549.ttf
+    - family: QCF2_550
+      fonts:
+        - asset: assets/mushaf/p550.ttf
+    - family: QCF2_551
+      fonts:
+        - asset: assets/mushaf/p551.ttf
+    - family: QCF2_552
+      fonts:
+        - asset: assets/mushaf/p552.ttf
+    - family: QCF2_553
+      fonts:
+        - asset: assets/mushaf/p553.ttf
+    - family: QCF2_554
+      fonts:
+        - asset: assets/mushaf/p554.ttf
+    - family: QCF2_555
+      fonts:
+        - asset: assets/mushaf/p555.ttf
+    - family: QCF2_556
+      fonts:
+        - asset: assets/mushaf/p556.ttf
+    - family: QCF2_557
+      fonts:
+        - asset: assets/mushaf/p557.ttf
+    - family: QCF2_558
+      fonts:
+        - asset: assets/mushaf/p558.ttf
+    - family: QCF2_559
+      fonts:
+        - asset: assets/mushaf/p559.ttf
+    - family: QCF2_560
+      fonts:
+        - asset: assets/mushaf/p560.ttf
+    - family: QCF2_561
+      fonts:
+        - asset: assets/mushaf/p561.ttf
+    - family: QCF2_562
+      fonts:
+        - asset: assets/mushaf/p562.ttf
+    - family: QCF2_563
+      fonts:
+        - asset: assets/mushaf/p563.ttf
+    - family: QCF2_564
+      fonts:
+        - asset: assets/mushaf/p564.ttf
+    - family: QCF2_565
+      fonts:
+        - asset: assets/mushaf/p565.ttf
+    - family: QCF2_566
+      fonts:
+        - asset: assets/mushaf/p566.ttf
+    - family: QCF2_567
+      fonts:
+        - asset: assets/mushaf/p567.ttf
+    - family: QCF2_568
+      fonts:
+        - asset: assets/mushaf/p568.ttf
+    - family: QCF2_569
+      fonts:
+        - asset: assets/mushaf/p569.ttf
+    - family: QCF2_570
+      fonts:
+        - asset: assets/mushaf/p570.ttf
+    - family: QCF2_571
+      fonts:
+        - asset: assets/mushaf/p571.ttf
+    - family: QCF2_572
+      fonts:
+        - asset: assets/mushaf/p572.ttf
+    - family: QCF2_573
+      fonts:
+        - asset: assets/mushaf/p573.ttf
+    - family: QCF2_574
+      fonts:
+        - asset: assets/mushaf/p574.ttf
+    - family: QCF2_575
+      fonts:
+        - asset: assets/mushaf/p575.ttf
+    - family: QCF2_576
+      fonts:
+        - asset: assets/mushaf/p576.ttf
+    - family: QCF2_577
+      fonts:
+        - asset: assets/mushaf/p577.ttf
+    - family: QCF2_578
+      fonts:
+        - asset: assets/mushaf/p578.ttf
+    - family: QCF2_579
+      fonts:
+        - asset: assets/mushaf/p579.ttf
+    - family: QCF2_580
+      fonts:
+        - asset: assets/mushaf/p580.ttf
+    - family: QCF2_581
+      fonts:
+        - asset: assets/mushaf/p581.ttf
+    - family: QCF2_582
+      fonts:
+        - asset: assets/mushaf/p582.ttf
+    - family: QCF2_583
+      fonts:
+        - asset: assets/mushaf/p583.ttf
+    - family: QCF2_584
+      fonts:
+        - asset: assets/mushaf/p584.ttf
+    - family: QCF2_585
+      fonts:
+        - asset: assets/mushaf/p585.ttf
+    - family: QCF2_586
+      fonts:
+        - asset: assets/mushaf/p586.ttf
+    - family: QCF2_587
+      fonts:
+        - asset: assets/mushaf/p587.ttf
+    - family: QCF2_588
+      fonts:
+        - asset: assets/mushaf/p588.ttf
+    - family: QCF2_589
+      fonts:
+        - asset: assets/mushaf/p589.ttf
+    - family: QCF2_590
+      fonts:
+        - asset: assets/mushaf/p590.ttf
+    - family: QCF2_591
+      fonts:
+        - asset: assets/mushaf/p591.ttf
+    - family: QCF2_592
+      fonts:
+        - asset: assets/mushaf/p592.ttf
+    - family: QCF2_593
+      fonts:
+        - asset: assets/mushaf/p593.ttf
+    - family: QCF2_594
+      fonts:
+        - asset: assets/mushaf/p594.ttf
+    - family: QCF2_595
+      fonts:
+        - asset: assets/mushaf/p595.ttf
+    - family: QCF2_596
+      fonts:
+        - asset: assets/mushaf/p596.ttf
+    - family: QCF2_597
+      fonts:
+        - asset: assets/mushaf/p597.ttf
+    - family: QCF2_598
+      fonts:
+        - asset: assets/mushaf/p598.ttf
+    - family: QCF2_599
+      fonts:
+        - asset: assets/mushaf/p599.ttf
+    - family: QCF2_600
+      fonts:
+        - asset: assets/mushaf/p600.ttf
+    - family: QCF2_601
+      fonts:
+        - asset: assets/mushaf/p601.ttf
+    - family: QCF2_602
+      fonts:
+        - asset: assets/mushaf/p602.ttf
+    - family: QCF2_603
+      fonts:
+        - asset: assets/mushaf/p603.ttf
+    - family: QCF2_604
+      fonts:
+        - asset: assets/mushaf/p604.ttf
     - family: SuraNames
       fonts:
         - asset: assets/fonts/SuraNames.ttf

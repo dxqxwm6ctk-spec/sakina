@@ -390,7 +390,9 @@ class _DownloadsPanelState extends State<_DownloadsPanel> {
           final left = 604 - src.downloaded;
           return _row(
             label: 'خط المصحف (مجمع الملك فهد)',
-            sub: src.complete
+            sub: src.bundled
+                ? 'مضمّن في التطبيق · لا يحتاج تحميلاً'
+                : src.complete
                 ? 'مكتمل · ${formatBytes(_mushafBytes)}'
                 : src.downloading
                     ? 'يُحمَّل… ${ar(src.downloaded)} من ٦٠٤ · باقي ${ar(left)} صفحة'

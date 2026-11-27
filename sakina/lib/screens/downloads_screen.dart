@@ -66,7 +66,9 @@ class _DownloadsScreenState extends State<DownloadsScreen> {
             return GroupCard(children: [
               RowTile(
                 label: 'خط مصحف المدينة (مجمع الملك فهد)',
-                sub: done
+                sub: src.bundled
+                    ? 'مضمّن في التطبيق · لا يحتاج تحميلاً'
+                    : done
                     ? 'محمّل على جهازك · ${formatBytes(mushafBytes)}'
                     : src.downloading
                         ? 'يُحمَّل… ${ar(src.downloaded)} / ٦٠٤ صفحة'
