@@ -325,6 +325,22 @@ class AppState extends ChangeNotifier {
     _saveBookmarks();
   }
 
+  Bookmark? bookmarkOfAyah(int ayahId) {
+    final a = Quran.I.byId(ayahId);
+    for (final b in bookmarks) {
+      if (b.surah == a.surah && b.ayah == a.number) return b;
+    }
+    return null;
+  }
+
+  /// Bookmark an ayah with a chosen colour (replaces its earlier bookmark).
+  void setAyahBookmark(int ayahId, int color) {
+    final a = Quran.I.byId(ayahId);
+    bookmarks.removeWhere((b) => b.surah == a.surah && b.ayah == a.number);
+    bookmarks.insert(0, Bookmark(page: a.page, surah: a.surah, ayah: a.number, color: color));
+    _saveBookmarks();
+  }
+
   void removeBookmark(Bookmark b) {
     bookmarks.remove(b);
     _saveBookmarks();

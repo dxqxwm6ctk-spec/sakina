@@ -43,6 +43,8 @@ Future<void> showAyahActions(BuildContext context, Ayah a, {ValueChanged<Ayah>? 
 /// (label, tafsir book id); -1 = English translation (Saheeh International).
 const _sources = <(String, int)>[('English', -1), ('التفسير الميسّر', 16), ('ابن كثير', 14), ('السعدي', 91), ('الطبري', 15)];
 
+const _bmColors = <(String, int)>[('علامة حمراء', 0xFFC4525A), ('علامة بنفسجية', 0xFF6E62C9), ('علامة زرقاء', 0xFF3F8FB8), ('علامة خضراء', 0xFF2F8A62)];
+
 final Map<String, String> _english = {};
 
 Future<String> _englishOf(Ayah a) async {
@@ -69,6 +71,7 @@ class _AyahActionsState extends State<_AyahActions> {
   late Future<(String, String?)> text = _load();
   String _current = '';
   double _drag = 0;
+  bool _picking = false; // the sheet shows the bookmark colours
 
   Future<(String, String?)> _load() async {
     final (_, book) = _sources[src];
@@ -143,15 +146,7 @@ class _AyahActionsState extends State<_AyahActions> {
         },
         null,
       ),
-      (
-        Icons.bookmark_rounded,
-        'علامة',
-        () {
-          app.toggleBookmark(a.page, ayahId: a.id);
-          _say('أُضيفت علامة على ${ayahRef(a)}');
-        },
-        null,
-      ),
+      (Icons.bookmark_rounded, 'علامة', () => setState(() => _picking = !_picking), null),
       (
         Icons.auto_stories_rounded,
         'فاصل',
@@ -268,7 +263,126 @@ class _AyahActionsState extends State<_AyahActions> {
     );
   }
 
-  Widget _sheet(BuildContext context) {
+  Widget _sheet(BuildContext context) => AnimatedSwitcher(
+    duration: const Duration(milliseconds: 200),
+    child: _picking
+        ? KeyedSubtree(key: const ValueKey('bm'), child: _bookmarkSheet(context))
+        : KeyedSubtree(key: const ValueKey('tf'), child: _tafsirSheet(context)),
+  );
+
+  Widget _bookmarkSheet(BuildContext context) {
+    final app = context.watch<AppState>();
+    final ink = glassInk(context);
+    final gold = glassGold(context);
+    final nav = Navigator.of(context);
+    final current = app.bookmarkOfAyah(a.id);
+    final rows = <(String, Color, VoidCallback, bool)>[
+      for (final (name, c) in _bmColors)
+        (
+          name,
+          Color(c),
+          () {
+            app.setAyahBookmark(a.id, c);
+            nav.pop();
+            toast(nav.context, 'أُضيفت $name على ${ayahRef(a)}');
+          },
+          current?.color == c,
+        ),
+      if (current != null)
+        (
+          'إزالة العلامة',
+          ink.withValues(alpha: .6),
+          () {
+            app.removeBookmark(current);
+            nav.pop();
+            toast(nav.context, 'أُزيلت العلامة');
+          },
+          false,
+        ),
+    ];
+    return GlassBox(
+      radius: 34,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          const SizedBox(height: 8),
+          Center(
+            child: Container(
+              width: 40,
+              height: 4,
+              decoration: BoxDecoration(color: ink.withValues(alpha: .25), borderRadius: BorderRadius.circular(2)),
+            ),
+          ),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(14, 6, 14, 10),
+            child: Row(
+              children: [
+                const SizedBox(width: 52),
+                Expanded(
+                  child: Text(
+                    'علامة',
+                    textAlign: TextAlign.center,
+                    style: sans(19, w: FontWeight.w700, color: gold),
+                  ),
+                ),
+                _round(
+                  context,
+                  label: 'رجوع',
+                  onTap: () => setState(() => _picking = false),
+                  child: Icon(Icons.close_rounded, size: 28, color: gold),
+                ),
+              ],
+            ),
+          ),
+          Expanded(
+            child: ListView(
+              padding: const EdgeInsets.fromLTRB(16, 30, 16, 20),
+              children: [
+                Container(
+                  decoration: BoxDecoration(color: ink.withValues(alpha: .06), borderRadius: BorderRadius.circular(26)),
+                  child: Column(
+                    children: [
+                      for (var i = 0; i < rows.length; i++) ...[
+                        if (i > 0) Divider(height: 1, thickness: 1, indent: 66, endIndent: 20, color: ink.withValues(alpha: .1)),
+                        InkWell(
+                          onTap: rows[i].$3,
+                          borderRadius: BorderRadius.vertical(top: Radius.circular(i == 0 ? 26 : 0), bottom: Radius.circular(i == rows.length - 1 ? 26 : 0)),
+                          child: SizedBox(
+                            height: 64,
+                            child: Padding(
+                              padding: const EdgeInsets.symmetric(horizontal: 20),
+                              child: Row(
+                                children: [
+                                  Icon(
+                                    i < _bmColors.length
+                                        ? (rows[i].$4 ? Icons.bookmark_rounded : Icons.bookmark_border_rounded)
+                                        : Icons.bookmark_remove_outlined,
+                                    size: 30,
+                                    color: rows[i].$2,
+                                  ),
+                                  const SizedBox(width: 16),
+                                  Expanded(
+                                    child: Text(rows[i].$1, style: sans(19, color: ink)),
+                                  ),
+                                  if (rows[i].$4) Icon(Icons.check_rounded, color: gold),
+                                ],
+                              ),
+                            ),
+                          ),
+                        ),
+                      ],
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _tafsirSheet(BuildContext context) {
     final t = context.sk;
     final ink = glassInk(context);
     final gold = glassGold(context);
