@@ -37,7 +37,9 @@ class MoreScreen extends StatelessWidget {
   const MoreScreen({super.key});
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) => NeutralTheme(child: Builder(builder: _build));
+
+  Widget _build(BuildContext context) {
     final t = context.sk;
     final app = context.watch<AppState>();
     final prayer = context.watch<PrayerService>();
@@ -550,7 +552,7 @@ class _KhatmaCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final t = context.sk;
-    final gold = t.dark ? const Color(0xFFD9B26F) : const Color(0xFFA67C3D);
+    final gold = t.ink; // neutral page: no gold
     final pct = app.khatmaProgress;
     final started = app.khatmaPages.isNotEmpty;
     return _Card(
@@ -624,7 +626,7 @@ class _PrayerCardState extends State<_PrayerCard> {
   Widget build(BuildContext context) {
     final t = context.sk;
     final prayer = context.watch<PrayerService>();
-    final gold = t.dark ? const Color(0xFFE2B33C) : const Color(0xFFA67C3D);
+    final gold = t.ink;
     final now = DateTime.now();
     final slots = prayer.slotsOn(now);
     final next = prayer.next;
@@ -731,7 +733,7 @@ class _WeekChart extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final t = context.sk;
-    final gold = t.dark ? const Color(0xFFD9B26F) : const Color(0xFFB8913F);
+    final gold = t.dark ? const Color(0xFFD1D1D6) : const Color(0xFF636366);
     const red = Color(0xFFE5675F);
     const green = Color(0xFF5FB37A);
     final avg = values.fold<int>(0, (a, b) => a + b) / 7;

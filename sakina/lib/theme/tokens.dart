@@ -104,6 +104,28 @@ class Sk extends ThemeExtension<Sk> {
     errInk: Color(0xFFE59A80),
   );
 
+  /// Neutral palette for the settings and tools pages: black, raised dark grey
+  /// cards and grey text in dark mode (system greys in light mode), no gold.
+  Sk get neutral => dark
+      ? Sk(
+          dark: true, bg: const Color(0xFF000000), page: page, ink: const Color(0xFFF2F2F7), muted: const Color(0xFF8E8E93),
+          faint: const Color(0xFF6E6E73), line: const Color(0xFF38383A), lineSoft: const Color(0xFF2C2C2E), border: const Color(0xFF3A3A3C),
+          soft: const Color(0xFF2C2C2E), card: const Color(0xFF1C1C1E), accent: const Color(0xFF8E8E93), onAccent: const Color(0xFF000000),
+          accentSub: const Color(0xFF3A3A3C), accentHi: const Color(0xFF000000), accentTrack: const Color(0x33000000),
+          gold: const Color(0xFF8E8E93), mushafGold: mushafGold, gold2: const Color(0xFF8E8E93), banner: banner, marker: marker,
+          markerInk: markerInk, edge: edge, hl: const Color(0xFF3A3A3C), body: const Color(0xFFEBEBF0), body2: const Color(0xFFC7C7CC),
+          errBg: errBg, errInk: errInk,
+        )
+      : Sk(
+          dark: false, bg: const Color(0xFFF2F2F7), page: page, ink: const Color(0xFF1C1C1E), muted: const Color(0xFF6E6E73),
+          faint: const Color(0xFF8E8E93), line: const Color(0xFFE5E5EA), lineSoft: const Color(0xFFEDEDF0), border: const Color(0xFFD1D1D6),
+          soft: const Color(0xFFE5E5EA), card: const Color(0xFFFFFFFF), accent: const Color(0xFF1C1C1E), onAccent: const Color(0xFFFFFFFF),
+          accentSub: const Color(0xFFD1D1D6), accentHi: const Color(0xFFFFFFFF), accentTrack: const Color(0x33FFFFFF),
+          gold: const Color(0xFF6E6E73), mushafGold: mushafGold, gold2: const Color(0xFF6E6E73), banner: banner, marker: marker,
+          markerInk: markerInk, edge: edge, hl: const Color(0xFFE5E5EA), body: const Color(0xFF1C1C1E), body2: const Color(0xFF3A3A3C),
+          errBg: errBg, errInk: errInk,
+        );
+
   /// Mushaf page tint (Settings → اللون); the title frame and badge follow the tint.
   Sk withPage(Color c) => copyWith(page: c, banner: Color.lerp(c, mushafGold, .10)!, marker: Color.lerp(c, Colors.white, .35)!);
 
@@ -121,6 +143,21 @@ class Sk extends ThemeExtension<Sk> {
 
   @override
   Sk lerp(Sk? other, double t) => t < 0.5 ? this : (other ?? this);
+}
+
+/// Gives [child] the neutral palette (see [Sk.neutral]).
+class NeutralTheme extends StatelessWidget {
+  const NeutralTheme({super.key, required this.child});
+  final Widget child;
+  @override
+  Widget build(BuildContext context) {
+    final th = Theme.of(context);
+    final n = th.extension<Sk>()!.neutral;
+    return Theme(
+      data: th.copyWith(extensions: [n], scaffoldBackgroundColor: n.bg),
+      child: ColoredBox(color: n.bg, child: child),
+    );
+  }
 }
 
 extension SkContext on BuildContext {

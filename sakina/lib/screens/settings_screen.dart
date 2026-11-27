@@ -26,7 +26,9 @@ class SettingsScreen extends StatelessWidget {
   const SettingsScreen({super.key});
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) => NeutralTheme(child: Builder(builder: _build));
+
+  Widget _build(BuildContext context) {
     final t = context.sk;
     final app = context.watch<AppState>();
     final prayer = context.read<PrayerService>();
