@@ -60,6 +60,9 @@ class Notify {
     iOS: DarwinNotificationDetails(),
   );
 
+  /// Every notification is titled with the app name; the body says what is due.
+  static const _app = 'سَكِينة';
+
   /// Reschedules everything from the current settings (next 7 days of prayers).
   static Future<void> reschedule(AppState app, PrayerService prayer) async {
     if (!supported) return;
@@ -73,8 +76,8 @@ class Notify {
           if (s.time.isBefore(now)) continue;
           await _p.zonedSchedule(
             id: id++,
-            title: 'حان وقت صلاة ${s.name}',
-            body: prayer.cityLabel,
+            title: _app,
+            body: 'حان الآن موعد صلاة ${s.name}',
             scheduledDate: tz.TZDateTime.from(s.time, tz.local),
             notificationDetails: _adhanDetails,
             androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,
@@ -88,8 +91,8 @@ class Notify {
       final left = (app.khatmaDaily - app.pagesToday).clamp(0, 999);
       await _p.zonedSchedule(
         id: 1,
-        title: 'ورد اليوم',
-        body: 'بقي $left صفحة من وردك. «أَلَا بِذِكْرِ ٱللَّهِ تَطْمَئِنُّ ٱلْقُلُوبُ»',
+        title: _app,
+        body: 'حان موعد وردك اليومي، بقي $left صفحة',
         scheduledDate: at,
         notificationDetails: _wirdDetails,
         androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,
@@ -97,9 +100,9 @@ class Notify {
       );
     }
 
-    Future<void> at(int id, DateTime when, String title, String body, {DateTimeComponents? repeat}) => _p.zonedSchedule(
+    Future<void> at(int id, DateTime when, String body, {DateTimeComponents? repeat}) => _p.zonedSchedule(
           id: id,
-          title: title,
+          title: _app,
           body: body,
           scheduledDate: tz.TZDateTime.from(when, tz.local),
           notificationDetails: _remindDetails,
@@ -111,21 +114,21 @@ class Notify {
       while (fri.weekday != DateTime.friday || fri.isBefore(now)) {
         fri = fri.add(const Duration(days: 1));
       }
-      await at(2, fri, 'يوم الجمعة', 'لا تنسَ قراءة سورة الكهف', repeat: DateTimeComponents.dayOfWeekAndTime);
+      await at(2, fri, 'جمعة مباركة، لا تنسَ قراءة سورة الكهف', repeat: DateTimeComponents.dayOfWeekAndTime);
     }
     for (var d = 0; d < 7; d++) {
       final day = DateTime(now.year, now.month, now.day).add(Duration(days: d));
       if (app.dailyAyahReminder) {
         final a = ayahOfDay(day);
         final when = day.add(const Duration(hours: 8));
-        if (when.isAfter(now)) await at(200 + d, when, 'آية اليوم · ${Quran.I.surah(a.surah).name}', a.text);
+        if (when.isAfter(now)) await at(200 + d, when, 'آية اليوم من سورة ${Quran.I.surah(a.surah).name}: ${a.text}');
       }
       if (app.adhkarReminder) {
         final slots = prayer.slotsOn(day, sunrise: false);
         final morning = slots.firstWhere((x) => x.key == 'fajr').time.add(const Duration(minutes: 30));
         final evening = slots.firstWhere((x) => x.key == 'asr').time.add(const Duration(minutes: 30));
-        if (morning.isAfter(now)) await at(300 + d, morning, 'أذكار الصباح', 'حصّن يومك بأذكار الصباح');
-        if (evening.isAfter(now)) await at(310 + d, evening, 'أذكار المساء', 'حان وقت أذكار المساء');
+        if (morning.isAfter(now)) await at(300 + d, morning, 'حان الآن موعد أذكار الصباح');
+        if (evening.isAfter(now)) await at(310 + d, evening, 'حان الآن موعد أذكار المساء');
       }
     }
   }
