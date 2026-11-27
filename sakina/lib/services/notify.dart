@@ -139,7 +139,7 @@ class Notify {
     }
     if (app.quranDaily) {
       for (var d = 0; d < 7; d++) {
-        final when = DateTime(now.year, now.month, now.day + d, 16);
+        final when = DateTime(now.year, now.month, now.day + d, 9);
         if (!when.isAfter(now)) continue;
         final i = when.difference(DateTime(when.year)).inDays % quranVirtues.length;
         await at(500 + d, when, quranVirtues[i]);
@@ -206,7 +206,7 @@ class Notify {
   }
 }
 
-/// One a day, at 4 pm: a verse or an authentic hadith on reading the Quran.
+/// One a day, at 9 am: a verse or an authentic hadith on reading the Quran.
 const quranVirtues = [
   '«اقرؤوا القرآن، فإنه يأتي يوم القيامة شفيعاً لأصحابه» رواه مسلم',
   '«خيركم من تعلّم القرآن وعلّمه» رواه البخاري',

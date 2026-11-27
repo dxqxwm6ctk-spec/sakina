@@ -262,7 +262,7 @@ class SettingsScreen extends StatelessWidget {
           ),
           RowTile(
             label: 'فضل القرآن كل يوم',
-            sub: 'آية أو حديث عن تلاوة القرآن، الساعة ٤ عصراً',
+            sub: 'آية أو حديث عن تلاوة القرآن، الساعة ٩ صباحاً',
             trailing: SkSwitch(value: app.quranDaily, onChanged: (v) => toggleNotify(v, (x) => app.setReminder('quranDaily', x))),
           ),
           RowTile(
