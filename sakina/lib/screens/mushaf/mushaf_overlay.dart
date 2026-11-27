@@ -81,25 +81,36 @@ class _Glass extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final t = context.sk;
-    return ClipRRect(
-      borderRadius: BorderRadius.circular(radius),
-      child: BackdropFilter(
-        filter: ui.ImageFilter.blur(sigmaX: 18, sigmaY: 18),
-        child: Container(
-          height: height,
-          padding: padding,
-          decoration: BoxDecoration(
-            color: (t.dark ? const Color(0xFF1B1A17) : t.bg).withValues(alpha: .86),
-            borderRadius: BorderRadius.circular(radius),
-            border: Border.all(color: t.dark ? const Color(0x33D9B26F) : t.line),
+    final dark = context.sk.dark;
+    return Container(
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(radius),
+        boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: dark ? .4 : .1), blurRadius: 20, offset: const Offset(0, 6))],
+      ),
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(radius),
+        child: BackdropFilter(
+          filter: ui.ImageFilter.blur(sigmaX: 22, sigmaY: 22),
+          child: Container(
+            height: height,
+            padding: padding,
+            decoration: BoxDecoration(
+              color: dark ? const Color(0xFF2B2B2B).withValues(alpha: .74) : Colors.white.withValues(alpha: .72),
+              borderRadius: BorderRadius.circular(radius),
+              border: Border.all(color: dark ? Colors.white.withValues(alpha: .09) : Colors.black.withValues(alpha: .06)),
+            ),
+            child: child,
           ),
-          child: child,
         ),
       ),
     );
   }
 }
+
+/// Text/icon colours on the glass pills (same as the tab bar).
+Color _glassInk(BuildContext c) => c.sk.dark ? const Color(0xFFF4F4F4) : const Color(0xFF1C1C1E);
+Color _glassMuted(BuildContext c) => c.sk.dark ? const Color(0xFFA6A6A6) : const Color(0xFF6E6E73);
+Color _glassGold(BuildContext c) => c.sk.dark ? const Color(0xFFD9B26F) : const Color(0xFFA67C3D);
 
 class _IconBtn extends StatelessWidget {
   const _IconBtn({required this.icon, required this.label, required this.onTap, this.size = 24});
@@ -112,7 +123,7 @@ class _IconBtn extends StatelessWidget {
     return IconButton(
       tooltip: label,
       onPressed: onTap,
-      icon: Icon(icon, size: size, color: context.sk.ink),
+      icon: Icon(icon, size: size, color: _glassInk(context)),
       constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
     );
   }
@@ -125,25 +136,33 @@ class _TopBar extends StatelessWidget {
   final int page;
   @override
   Widget build(BuildContext context) {
-    final t = context.sk;
     final shell = context.read<ShellController>();
     final s = Quran.I.headerSurahOfPage(page);
-    return Row(children: [
-      _Glass(radius: 30, child: _IconBtn(icon: Icons.format_list_bulleted_rounded, label: 'الفهرس', onTap: () => shell.go(AppTab.fihris))),
-      Expanded(
-        child: Column(mainAxisSize: MainAxisSize.min, children: [
-          Text('سورة ${s.name}', textAlign: TextAlign.center, style: amiri(22, color: t.ink, height: 1.2)),
-          Text('الجزء ${ar(Quran.I.juzOfPage(page))} · الحزب ${ar(Quran.I.hizbOfPage(page))}', style: sans(12, color: t.muted)),
-        ]),
-      ),
-      _Glass(
-        radius: 30,
-        child: Row(mainAxisSize: MainAxisSize.min, children: [
-          _IconBtn(icon: Icons.search_rounded, label: 'البحث', onTap: () => _push(context, const SearchScreen())),
-          _IconBtn(icon: Icons.settings_rounded, label: 'الإعدادات', onTap: () => _push(context, const SettingsScreen())),
-        ]),
-      ),
-    ]);
+    return SizedBox(
+      height: 56,
+      child: Row(children: [
+        _Glass(
+          radius: 28,
+          child: SizedBox(width: 56, height: 56, child: _IconBtn(icon: Icons.sort_rounded, label: 'الفهرس', size: 28, onTap: () => shell.go(AppTab.fihris))),
+        ),
+        Expanded(
+          child: Text('سورة ${s.name}',
+              textAlign: TextAlign.center, maxLines: 1, overflow: TextOverflow.ellipsis, style: sans(19, w: FontWeight.w600, color: _glassInk(context))),
+        ),
+        _Glass(
+          radius: 28,
+          child: SizedBox(
+            height: 56,
+            child: Row(mainAxisSize: MainAxisSize.min, children: [
+              const SizedBox(width: 6),
+              _IconBtn(icon: Icons.search_rounded, label: 'البحث', size: 28, onTap: () => _push(context, const SearchScreen())),
+              _IconBtn(icon: Icons.settings, label: 'الإعدادات', size: 28, onTap: () => _push(context, const SettingsScreen())),
+              const SizedBox(width: 6),
+            ]),
+          ),
+        ),
+      ]),
+    );
   }
 }
 
@@ -151,27 +170,30 @@ class _PrayerStrip extends StatelessWidget {
   const _PrayerStrip();
   @override
   Widget build(BuildContext context) {
-    final t = context.sk;
     final prayer = context.watch<PrayerService>();
+    final ink = _glassInk(context), muted = _glassMuted(context), gold = _glassGold(context);
     final now = DateTime.now();
     final slots = prayer.today.where((s) => s.key != 'sunrise').toList();
     final current = slots.where((s) => !s.time.isAfter(now)).lastOrNull;
     final next = prayer.next;
-    Widget item(String name, String when, {required bool strong}) => Row(mainAxisSize: MainAxisSize.min, children: [
-          Icon(Icons.wb_sunny_outlined, size: 16, color: t.gold),
-          const SizedBox(width: 6),
-          Text(name, style: sans(14, w: strong ? FontWeight.w600 : FontWeight.w400, color: strong ? t.ink : t.muted)),
-          const SizedBox(width: 6),
-          Text(when, style: sans(13, color: t.muted)),
-        ]);
     return _Glass(
       radius: 22,
       height: 44,
       padding: const EdgeInsets.symmetric(horizontal: 16),
       child: Row(children: [
-        if (current != null) item(current.name, '· منذ ${arCountdown(now.difference(current.time))}', strong: true),
+        if (current != null) ...[
+          Icon(Icons.wb_sunny_outlined, size: 18, color: gold),
+          const SizedBox(width: 8),
+          Text(current.name, style: sans(15, w: FontWeight.w700, color: ink)),
+          const SizedBox(width: 6),
+          Text('· منذ ${arCountdown(now.difference(current.time))}', style: sans(14, color: muted)),
+        ],
         const Spacer(),
-        item(next.name, 'بعد ${arCountdown(next.time.difference(now))}', strong: current == null),
+        Icon(Icons.wb_sunny_outlined, size: 18, color: gold),
+        const SizedBox(width: 8),
+        Text(next.name, style: sans(14, color: muted)),
+        const SizedBox(width: 6),
+        Text('بعد ${arCountdown(next.time.difference(now))}', style: sans(15, w: FontWeight.w700, color: ink)),
       ]),
     );
   }

@@ -260,7 +260,8 @@ class _MushafScreenState extends State<MushafScreen> {
               child: SafeArea(
                 child: Column(
                   children: [
-                    top,
+                    // Hidden while the tap overlay shows its own floating top bar.
+                    AnimatedOpacity(opacity: shell.chrome ? 0 : 1, duration: const Duration(milliseconds: 200), child: top),
                     Expanded(child: body),
                     bottom,
                   ],
