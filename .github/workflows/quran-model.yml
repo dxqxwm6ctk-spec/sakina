@@ -5,6 +5,9 @@ name: Quran ASR model (one-off)
 on:
   workflow_dispatch:
 
+permissions:
+  contents: write
+
 jobs:
   convert:
     runs-on: ubuntu-latest
@@ -31,12 +34,16 @@ jobs:
       - name: Sanity transcription
         continue-on-error: true
         run: |
-          sudo apt-get install -y -qq ffmpeg > /dev/null
+          sudo apt-get update -qq > /dev/null; sudo apt-get install -y -qq ffmpeg > /dev/null
           cd whisper.cpp
           for f in 001002 112001 036001; do curl -sL -o $f.mp3 https://everyayah.com/data/Alafasy_128kbps/$f.mp3; ffmpeg -loglevel error -y -i $f.mp3 -ar 16000 -ac 1 $f.wav && ./build/bin/whisper-cli -m ../out/ggml-quran-base-q5_1.bin -l ar -f $f.wav -nt || true; done
           curl -sL -o a.mp3 https://everyayah.com/data/Alafasy_128kbps/001002.mp3 || true
           if [ -s a.mp3 ]; then ffmpeg -loglevel error -i a.mp3 -ar 16000 -ac 1 a.wav && ./build/bin/whisper-cli -m ../out/ggml-quran-base-q5_1.bin -l ar -f a.wav -nt; fi
-      - uses: actions/upload-artifact@v4
-        with:
-          name: quran-model
-          path: out/ggml-quran-base-q5_1.bin
+      - name: Publish on the «model» branch
+        run: |
+          git init pub && cd pub
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          cp ../out/ggml-quran-base-q5_1.bin .
+          git add . && git commit -qm "Quran Whisper model (tarteel-ai/whisper-base-ar-quran, Apache-2.0), whisper.cpp q5_1"
+          git push -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" HEAD:refs/heads/model
