@@ -1,5 +1,6 @@
 // English UI strings, keyed by the Arabic text used in the code (see tr.dart).
 // Strings missing here show in Arabic.
+// Hadith translations: Sunnah.com English (via the hadith-json dataset), quoted verbatim; none are our own.
 const enStrings = <String, String>{
   'أذكار الصباح والمساء': 'Morning & evening adhkar',
   'أذكار النوم': 'Sleep adhkar',
@@ -33,14 +34,13 @@ const enStrings = <String, String>{
   'بقي لك {0} وتختم الجزء {1}، أكمله الآن': '{0} left to finish Juz {1}, complete it now',
   'صار لك يومان لم تفتح المصحف، سورة {0} بانتظارك في الصفحة {1}': 'You haven\'t opened the Mushaf for two days. Surat {0} is waiting for you on page {1}',
   'اشتقنا لتلاوتك، ورد قليل كل يوم خير من كثير منقطع': 'We miss your recitation. A little every day is better than a lot now and then',
-  '«اقرؤوا القرآن، فإنه يأتي يوم القيامة شفيعاً لأصحابه» رواه مسلم': '“Recite the Quran, for it will come on the Day of Resurrection as an intercessor for its companions.” (Muslim)',
-  '«خيركم من تعلّم القرآن وعلّمه» رواه البخاري': '“The best of you are those who learn the Quran and teach it.” (Bukhari)',
-  '«من قرأ حرفاً من كتاب الله فله به حسنة، والحسنة بعشر أمثالها» رواه الترمذي': '“Whoever reads a letter from the Book of Allah earns a good deed, and a good deed is multiplied ten times.” (Tirmidhi)',
-  '«الماهر بالقرآن مع السفرة الكرام البررة، والذي يقرؤه ويتتعتع فيه وهو عليه شاق له أجران» متفق عليه': '“The one who is proficient in the Quran is with the noble, righteous scribes, and the one who stumbles through it with difficulty has two rewards.” (Bukhari & Muslim)',
-  '«يُقال لصاحب القرآن: اقرأ وارتقِ ورتّل كما كنت ترتّل في الدنيا، فإن منزلتك عند آخر آية تقرؤها» رواه أبو داود والترمذي': '“It will be said to the companion of the Quran: recite, rise and recite slowly as you did in the world, for your rank is at the last ayah you recite.” (Abu Dawud & Tirmidhi)',
-  '«إن الله يرفع بهذا الكتاب أقواماً ويضع به آخرين» رواه مسلم': '“Allah raises some people by this Book and lowers others by it.” (Muslim)',
-  '«مثل المؤمن الذي يقرأ القرآن كمثل الأترجّة، ريحها طيب وطعمها طيب» متفق عليه': '“The believer who reads the Quran is like a citron: its fragrance is pleasant and its taste is pleasant.” (Bukhari & Muslim)',
-  '«ما اجتمع قوم في بيت من بيوت الله يتلون كتاب الله ويتدارسونه بينهم إلا نزلت عليهم السكينة» رواه مسلم': '“No people gather in a house of Allah, reciting the Book of Allah and studying it together, except that tranquillity descends upon them.” (Muslim)',
+  '«اقرؤوا القرآن، فإنه يأتي يوم القيامة شفيعاً لأصحابه» رواه مسلم': '“Recite the Qur\'an, for on the Day of Resurrection it will come as an intercessor for those who recite It.” (Sahih Muslim)',
+  '«خيركم من تعلّم القرآن وعلّمه» رواه البخاري': '“The best among you (Muslims) are those who learn the Qur\'an and teach it.” (Sahih al-Bukhari)',
+  '«الماهر بالقرآن مع السفرة الكرام البررة، والذي يقرؤه ويتتعتع فيه وهو عليه شاق له أجران» متفق عليه': '“One who is proficient in the Qur\'an is associated with the noble, upright, recording angels; and he who falters in it, and finds it difficult for him, will have two rewards.” (Sahih Muslim)',
+  '«يُقال لصاحب القرآن: اقرأ وارتقِ ورتّل كما كنت ترتّل في الدنيا، فإن منزلتك عند آخر آية تقرؤها» رواه أبو داود والترمذي': '“It shall be said - meaning to the one who memorized the Qur\'an - \'Recite, and rise up, recite (melodiously) as you would recite in the world. For indeed your rank shall be at the last Ayah you recited.\'” (Jami\' at-Tirmidhi)',
+  '«إن الله يرفع بهذا الكتاب أقواماً ويضع به آخرين» رواه مسلم': '“By this Book, Allah would exalt some peoples and degrade others.” (Sahih Muslim)',
+  '«مثل المؤمن الذي يقرأ القرآن كمثل الأترجّة، ريحها طيب وطعمها طيب» متفق عليه': '“The example of a Believer who recites the Qur\'an, is that of a citron which smells good and tastes good…” (Sahih al-Bukhari)',
+  '«ما اجتمع قوم في بيت من بيوت الله يتلون كتاب الله ويتدارسونه بينهم إلا نزلت عليهم السكينة» رواه مسلم': '“…those persons who assemble in the house among the houses of Allah (mosques) and recite the Book of Allah and they learn and teach the Qur\'an (among themselves) there would descend upon them tranquility and mercy would cover them…” (Sahih Muslim)',
   'ورد اليوم · بقي {0} ص': 'Today\'s wird · {0} p. left',
   '{0} · ص {1}': '{0} · p. {1}',
   'سورة {0}': 'Surat {0}',
