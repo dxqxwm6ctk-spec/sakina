@@ -748,4 +748,10 @@ const enStrings = <String, String>{
   'إزالة': 'Remove',
   'إضافة': 'Add',
   'الصفحة الحالية': 'Current page',
+  'تابع تلاوتي': 'Follow my recitation',
+  'اسمح لسَكِينة باستخدام الميكروفون من الإعدادات.': 'Allow Sakina to use the microphone in Settings.',
+  'تعذّر تحميل نموذج التلاوة. تحقق من الاتصال وأعد المحاولة.': 'Couldn\'t download the recitation model. Check your connection and try again.',
+  'يُحمَّل نموذج التلاوة… {0}٪': 'Downloading the recitation model… {0}%',
+  'أحسنت، انتهى المقطع': 'Well done, passage finished',
+  '{0} تنبيه': '{0} notes',
 };

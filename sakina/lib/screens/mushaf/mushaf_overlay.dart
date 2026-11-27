@@ -19,6 +19,8 @@ import '../shell.dart';
 import '../tafsir_screen.dart';
 import '../../l10n/tr.dart';
 import 'browse_pages.dart';
+import '../../services/recitation_follow.dart';
+import 'follow_bar.dart';
 
 /// Floating controls shown over the Mushaf when the middle of the page is tapped:
 /// index, title, search and settings on top; the prayer strip; surah, page progress,
@@ -158,6 +160,16 @@ class _TopBar extends StatelessWidget {
             height: 56,
             child: Row(mainAxisSize: MainAxisSize.min, children: [
               const SizedBox(width: 6),
+              if (RecitationFollow.I.supported)
+                _IconBtn(
+                  icon: Icons.mic_rounded,
+                  label: tr('تابع تلاوتي'),
+                  size: 26,
+                  onTap: () {
+                    context.read<ShellController>().toggleChrome();
+                    startFollow(context);
+                  },
+                ),
               _IconBtn(icon: Icons.more_horiz_rounded, label: tr('المزيد'), size: 28, onTap: () => _moreSheet(context, page)),
               _IconBtn(icon: Icons.text_fields_rounded, label: tr('خيارات القراءة'), size: 26, onTap: () => _readingSheet(context)),
               _IconBtn(icon: Icons.search_rounded, label: tr('البحث'), size: 28, onTap: () => _push(context, const SearchScreen())),

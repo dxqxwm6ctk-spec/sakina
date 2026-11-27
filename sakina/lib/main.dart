@@ -21,6 +21,7 @@ import 'state/worship_state.dart';
 import 'services/push.dart';
 import 'theme/tokens.dart';
 import 'l10n/tr.dart';
+import 'services/recitation_follow.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -93,6 +94,7 @@ class _SakinaAppState extends State<SakinaApp> with WidgetsBindingObserver {
         ChangeNotifierProvider.value(value: hifz),
         ChangeNotifierProvider.value(value: worship),
         ChangeNotifierProvider.value(value: MushafSource.I),
+        ChangeNotifierProvider.value(value: RecitationFollow.I),
         ChangeNotifierProvider.value(value: AudioService.I),
         ChangeNotifierProvider.value(value: TafsirService.I),
       ],

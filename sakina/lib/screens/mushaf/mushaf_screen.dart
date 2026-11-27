@@ -18,6 +18,8 @@ import 'zoomed_mushaf.dart';
 import 'mushaf_overlay.dart';
 import 'mushaf_page.dart';
 import '../../l10n/tr.dart';
+import '../../services/recitation_follow.dart';
+import 'follow_bar.dart';
 
 class MushafScreen extends StatefulWidget {
   const MushafScreen({super.key});
@@ -315,10 +317,12 @@ class _MushafScreenState extends State<MushafScreen> {
                 SchedulerBinding.instance.scheduleTask(() => warmMushafPage(q), Priority.idle);
               }
             },
-            itemBuilder: (context, i) => ValueListenableBuilder<String?>(
-              valueListenable: AudioService.I.currentKey,
-              builder: (context, playing, _) {
-                final hl = _selected ?? playing;
+            itemBuilder: (context, i) => ListenableBuilder(
+              listenable: Listenable.merge([AudioService.I.currentKey, RecitationFollow.I]),
+              builder: (context, _) {
+                final playing = AudioService.I.currentKey.value;
+                final following = RecitationFollow.I.active ? RecitationFollow.I.current?.ayah.key : null;
+                final hl = _selected ?? following ?? playing;
                 return switch (mode) {
                   // The binding edge sits on the right of odd pages and the left of even ones, like a book.
                   ReadingMode.pages => Stack(
@@ -390,6 +394,8 @@ class _MushafScreenState extends State<MushafScreen> {
                 ),
               ),
             ),
+            // Following the recitation: the current ayah is highlighted, words shown below.
+            Positioned(left: 12, right: 12, bottom: tabBarExtent(context) + 8, child: const FollowBar()),
             // Tap the middle of the page: floating controls over a dimmed page.
             Positioned.fill(
               child: Consumer<AppState>(
