@@ -120,7 +120,8 @@ class _AyahActionsState extends State<_AyahActions> {
   // ------------------------------------------------------------ top card
 
   Widget _card(BuildContext context) {
-    final app = context.read<AppState>();
+    final app = context.watch<AppState>();
+    final mark = app.bookmarkOfAyah(a.id);
     final nav = Navigator.of(context);
     final gold = glassGold(context);
     final muted = glassMuted(context);
@@ -204,22 +205,34 @@ class _AyahActionsState extends State<_AyahActions> {
             children: [
               for (final (icon, label, fn, long) in actions)
                 Expanded(
-                  child: InkResponse(
-                    onTap: fn,
-                    onLongPress: long,
-                    radius: 34,
-                    child: Padding(
-                      padding: const EdgeInsets.symmetric(vertical: 6),
-                      child: Column(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Icon(icon, size: 30, color: gold),
-                          const SizedBox(height: 6),
-                          Text(label, style: sans(13, color: muted)),
-                        ],
+                  child: Builder(builder: (context) {
+                    // «علامة» is framed while its colour list is open, and takes the ayah's bookmark colour.
+                    final isMark = label == 'علامة';
+                    final framed = isMark && _picking;
+                    return InkResponse(
+                      onTap: fn,
+                      onLongPress: long,
+                      radius: 34,
+                      child: AnimatedContainer(
+                        duration: const Duration(milliseconds: 160),
+                        margin: const EdgeInsets.symmetric(horizontal: 2),
+                        padding: const EdgeInsets.symmetric(vertical: 8),
+                        decoration: BoxDecoration(
+                          color: framed ? gold.withValues(alpha: .14) : Colors.transparent,
+                          borderRadius: BorderRadius.circular(18),
+                          border: Border.all(color: framed ? gold.withValues(alpha: .75) : Colors.transparent, width: 1.6),
+                        ),
+                        child: Column(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Icon(icon, size: 30, color: isMark && mark != null ? Color(mark.color) : gold),
+                            const SizedBox(height: 6),
+                            Text(label, style: sans(13, w: framed ? FontWeight.w600 : FontWeight.w400, color: framed ? glassInk(context) : muted)),
+                          ],
+                        ),
                       ),
-                    ),
-                  ),
+                    );
+                  }),
                 ),
             ],
           ),
@@ -289,17 +302,6 @@ class _AyahActionsState extends State<_AyahActions> {
           },
           current?.color == c,
         ),
-      if (current != null)
-        (
-          'إزالة العلامة',
-          ink.withValues(alpha: .6),
-          () {
-            app.removeBookmark(current);
-            nav.pop();
-            toast(nav.context, 'أُزيلت العلامة');
-          },
-          false,
-        ),
     ];
     return GlassBox(
       radius: 34,
@@ -355,9 +357,7 @@ class _AyahActionsState extends State<_AyahActions> {
                               child: Row(
                                 children: [
                                   Icon(
-                                    i < _bmColors.length
-                                        ? (rows[i].$4 ? Icons.bookmark_rounded : Icons.bookmark_border_rounded)
-                                        : Icons.bookmark_remove_outlined,
+                                    rows[i].$4 ? Icons.bookmark_rounded : Icons.bookmark_border_rounded,
                                     size: 30,
                                     color: rows[i].$2,
                                   ),
@@ -365,7 +365,7 @@ class _AyahActionsState extends State<_AyahActions> {
                                   Expanded(
                                     child: Text(rows[i].$1, style: sans(19, color: ink)),
                                   ),
-                                  if (rows[i].$4) Icon(Icons.check_rounded, color: gold),
+                                  if (rows[i].$4) Icon(Icons.check_rounded, color: rows[i].$2),
                                 ],
                               ),
                             ),
@@ -375,6 +375,32 @@ class _AyahActionsState extends State<_AyahActions> {
                     ],
                   ),
                 ),
+                if (current != null) ...[
+                  const SizedBox(height: 22),
+                  Material(
+                    color: ink.withValues(alpha: .06),
+                    shape: const StadiumBorder(),
+                    clipBehavior: Clip.antiAlias,
+                    child: InkWell(
+                      onTap: () {
+                        app.removeBookmark(current);
+                        nav.pop();
+                        toast(nav.context, 'أُزيلت العلامة');
+                      },
+                      child: SizedBox(
+                        height: 60,
+                        child: Row(
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          children: [
+                            const Icon(Icons.delete_rounded, color: Color(0xFFE5675F), size: 26),
+                            const SizedBox(width: 10),
+                            Text('إزالة العلامة', style: sans(19, w: FontWeight.w500, color: const Color(0xFFE5675F))),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
               ],
             ),
           ),
