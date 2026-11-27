@@ -97,7 +97,7 @@ class MushafSource extends ChangeNotifier {
 
   /// Loads the neighbours from disk so turning the page shows the QCF glyphs at once.
   void prefetch(int p) {
-    for (final q in [p + 1, p - 1, p + 2]) {
+    for (final q in [p + 1, p - 1, p + 2, p - 2]) {
       if (q >= 1 && q <= 604 && !_qcf.containsKey(q)) load(q).ignore();
     }
   }

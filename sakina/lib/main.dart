@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'package:flutter/foundation.dart';
 import 'package:just_audio_background/just_audio_background.dart';
 import 'package:material_ui/material_ui.dart';
@@ -52,6 +53,7 @@ class _SakinaAppState extends State<SakinaApp> with WidgetsBindingObserver {
   final shell = ShellController();
   final hifz = HifzState();
   final worship = WorshipState();
+  Timer? _widgetsTimer;
 
   @override
   void initState() {
@@ -64,7 +66,11 @@ class _SakinaAppState extends State<SakinaApp> with WidgetsBindingObserver {
     // First launch: fetch the King Fahd Complex page fonts once and keep them on the device.
     WidgetsBinding.instance.addPostFrameCallback((_) => MushafSource.I.ensureDownloaded(around: app.page).ignore());
     WidgetsSync.update(app, prayer, force: true).ignore();
-    app.addListener(() => WidgetsSync.update(app, prayer).ignore());
+    // Home-screen widgets follow the app a few seconds after it settles (not on every page turn).
+    app.addListener(() {
+      _widgetsTimer?.cancel();
+      _widgetsTimer = Timer(const Duration(seconds: 4), () => WidgetsSync.update(app, prayer).ignore());
+    });
   }
 
   // Smart reminders depend on the page reached and the adhkar done, so they are

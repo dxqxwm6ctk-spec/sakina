@@ -288,6 +288,8 @@ class _MushafScreenState extends State<MushafScreen> {
           child: PageView.builder(
             controller: _pc,
             itemCount: 604,
+            // Keeps the pages on both sides built, so their fonts and layout are ready before the swipe.
+            allowImplicitScrolling: true,
             // In RTL, the next page is on the left, so a rightward swipe turns forward.
             onPageChanged: (i) {
               app.setPage(i + 1);
