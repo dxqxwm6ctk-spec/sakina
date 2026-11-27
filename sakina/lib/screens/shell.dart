@@ -92,7 +92,8 @@ class Shell extends StatelessWidget {
             curve: Curves.easeOutCubic,
             offset: showTabs ? Offset.zero : const Offset(0, 1.2),
             child: Column(mainAxisSize: MainAxisSize.min, children: [
-              const MiniPlayer(),
+              // On the Mushaf, the recitation bar lives in the tap overlay instead.
+              if (!onMushaf) const MiniPlayer(),
               material ? _MaterialNav(shell: shell) : _TabBar(shell: shell),
             ]),
           ),

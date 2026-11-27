@@ -13,6 +13,7 @@ import '../../util/arabic.dart';
 import '../../widgets/common.dart';
 import '../shell.dart';
 import 'ayah_sheet.dart';
+import 'mushaf_overlay.dart';
 import 'mushaf_page.dart';
 
 class MushafScreen extends StatefulWidget {
@@ -87,7 +88,7 @@ class _MushafScreenState extends State<MushafScreen> {
   Widget build(BuildContext context) {
     final t = context.sk;
     final st = context.watch<AppState>();
-    final shell = context.read<ShellController>();
+    final shell = context.watch<ShellController>();
     final p = st.page;
     final surah = Quran.I.headerSurahOfPage(p);
     final juz = Quran.I.juzOfPage(p);
@@ -252,17 +253,30 @@ class _MushafScreenState extends State<MushafScreen> {
       child: Focus(
         focusNode: _focus,
         autofocus: true,
-        child: Container(
-          color: t.page,
-          child: SafeArea(
-            child: Column(
-              children: [
-                top,
-                Expanded(child: body),
-                bottom,
-              ],
+        child: Stack(
+          children: [
+            Container(
+              color: t.page,
+              child: SafeArea(
+                child: Column(
+                  children: [
+                    top,
+                    Expanded(child: body),
+                    bottom,
+                  ],
+                ),
+              ),
             ),
-          ),
+            // Tap the middle of the page: floating controls over a dimmed page.
+            Positioned.fill(
+              child: MushafOverlay(
+                visible: shell.chrome && shell.tab == AppTab.mushaf,
+                page: p,
+                onHide: shell.toggleChrome,
+                onJump: () => _jumpDialog(context),
+              ),
+            ),
+          ],
         ),
       ),
     );
