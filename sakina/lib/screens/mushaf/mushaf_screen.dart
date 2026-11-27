@@ -12,7 +12,7 @@ import '../../theme/tokens.dart';
 import '../../util/arabic.dart';
 import '../../widgets/common.dart';
 import '../shell.dart';
-import 'ayah_sheet.dart';
+import 'ayah_actions.dart';
 import 'mushaf_overlay.dart';
 import 'mushaf_page.dart';
 
@@ -80,7 +80,9 @@ class _MushafScreenState extends State<MushafScreen> {
   Future<void> _longPress(Ayah a) async {
     HapticFeedback.mediumImpact();
     setState(() => _selected = a.key);
-    await showAyahSheet(context, a);
+    await showAyahActions(context, a, onAyah: (n) {
+      if (mounted) setState(() => _selected = n.key);
+    });
     if (mounted) setState(() => _selected = null);
   }
 

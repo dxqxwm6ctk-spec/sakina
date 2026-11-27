@@ -72,8 +72,8 @@ class MushafOverlay extends StatelessWidget {
 }
 
 /// Frosted pill used by every control in the overlay.
-class _Glass extends StatelessWidget {
-  const _Glass({required this.child, this.radius = 28, this.padding = EdgeInsets.zero, this.height});
+class GlassBox extends StatelessWidget {
+  const GlassBox({super.key, required this.child, this.radius = 28, this.padding = EdgeInsets.zero, this.height});
   final Widget child;
   final double radius;
   final EdgeInsets padding;
@@ -108,9 +108,9 @@ class _Glass extends StatelessWidget {
 }
 
 /// Text/icon colours on the glass pills (same as the tab bar).
-Color _glassInk(BuildContext c) => c.sk.dark ? const Color(0xFFF4F4F4) : const Color(0xFF1C1C1E);
-Color _glassMuted(BuildContext c) => c.sk.dark ? const Color(0xFFA6A6A6) : const Color(0xFF6E6E73);
-Color _glassGold(BuildContext c) => c.sk.dark ? const Color(0xFFD9B26F) : const Color(0xFFA67C3D);
+Color glassInk(BuildContext c) => c.sk.dark ? const Color(0xFFF4F4F4) : const Color(0xFF1C1C1E);
+Color glassMuted(BuildContext c) => c.sk.dark ? const Color(0xFFA6A6A6) : const Color(0xFF6E6E73);
+Color glassGold(BuildContext c) => c.sk.dark ? const Color(0xFFD9B26F) : const Color(0xFFA67C3D);
 
 class _IconBtn extends StatelessWidget {
   const _IconBtn({required this.icon, required this.label, required this.onTap, this.size = 24});
@@ -123,7 +123,7 @@ class _IconBtn extends StatelessWidget {
     return IconButton(
       tooltip: label,
       onPressed: onTap,
-      icon: Icon(icon, size: size, color: _glassInk(context)),
+      icon: Icon(icon, size: size, color: glassInk(context)),
       constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
     );
   }
@@ -141,15 +141,15 @@ class _TopBar extends StatelessWidget {
     return SizedBox(
       height: 56,
       child: Row(children: [
-        _Glass(
+        GlassBox(
           radius: 28,
           child: SizedBox(width: 56, height: 56, child: _IconBtn(icon: Icons.sort_rounded, label: 'الفهرس', size: 28, onTap: () => shell.go(AppTab.fihris))),
         ),
         Expanded(
           child: Text('سورة ${s.name}',
-              textAlign: TextAlign.center, maxLines: 1, overflow: TextOverflow.ellipsis, style: sans(19, w: FontWeight.w600, color: _glassInk(context))),
+              textAlign: TextAlign.center, maxLines: 1, overflow: TextOverflow.ellipsis, style: sans(19, w: FontWeight.w600, color: glassInk(context))),
         ),
-        _Glass(
+        GlassBox(
           radius: 28,
           child: SizedBox(
             height: 56,
@@ -171,12 +171,12 @@ class _PrayerStrip extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final prayer = context.watch<PrayerService>();
-    final ink = _glassInk(context), muted = _glassMuted(context), gold = _glassGold(context);
+    final ink = glassInk(context), muted = glassMuted(context), gold = glassGold(context);
     final now = DateTime.now();
     final slots = prayer.today.where((s) => s.key != 'sunrise').toList();
     final current = slots.where((s) => !s.time.isAfter(now)).lastOrNull;
     final next = prayer.next;
-    return _Glass(
+    return GlassBox(
       radius: 22,
       height: 44,
       padding: const EdgeInsets.symmetric(horizontal: 16),
@@ -215,7 +215,7 @@ class _PageRow extends StatelessWidget {
           flex: 5,
           child: GestureDetector(
             onTap: () => shell.go(AppTab.fihris),
-            child: _Glass(
+            child: GlassBox(
               padding: const EdgeInsets.symmetric(horizontal: 16),
               child: Row(children: [
                 Icon(Icons.menu_book_rounded, size: 20, color: t.ink),
@@ -230,7 +230,7 @@ class _PageRow extends StatelessWidget {
           flex: 5,
           child: GestureDetector(
             onTap: onJump,
-            child: _Glass(
+            child: GlassBox(
               padding: const EdgeInsets.symmetric(horizontal: 16),
               child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
                 Text('الصفحة ${ar(page)}', style: sans(15, w: FontWeight.w600, color: t.gold)),
@@ -244,9 +244,9 @@ class _PageRow extends StatelessWidget {
           ),
         ),
         const SizedBox(width: 8),
-        _Glass(radius: 28, child: _IconBtn(icon: Icons.more_horiz_rounded, label: 'المزيد', onTap: () => _moreSheet(context, page))),
+        GlassBox(radius: 28, child: _IconBtn(icon: Icons.more_horiz_rounded, label: 'المزيد', onTap: () => _moreSheet(context, page))),
         const SizedBox(width: 8),
-        _Glass(radius: 28, child: _IconBtn(icon: Icons.text_fields_rounded, label: 'خيارات القراءة', onTap: () => _readingSheet(context))),
+        GlassBox(radius: 28, child: _IconBtn(icon: Icons.text_fields_rounded, label: 'خيارات القراءة', onTap: () => _readingSheet(context))),
       ]),
     );
   }
@@ -264,7 +264,7 @@ class _PlayerBar extends StatelessWidget {
     final sub = loaded && audio.clipTitle == null
         ? 'سورة ${Quran.I.surah(audio.surah!).name} · الآية ${ar(audio.currentAyah)}'
         : 'تشغيل من الصفحة ${ar(page)}';
-    return _Glass(
+    return GlassBox(
       radius: 30,
       height: 68,
       padding: const EdgeInsets.symmetric(horizontal: 14),

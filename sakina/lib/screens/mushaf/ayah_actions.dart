@@ -1,0 +1,465 @@
+import 'dart:convert';
+
+import 'package:material_ui/material_ui.dart';
+import 'package:flutter/services.dart';
+import 'package:provider/provider.dart';
+import 'package:share_plus/share_plus.dart';
+
+import '../../data/quran.dart';
+import '../../services/audio.dart';
+import '../../services/files.dart';
+import '../../services/tafsir.dart';
+import '../../state/app_state.dart';
+import '../../theme/tokens.dart';
+import '../../util/arabic.dart';
+import '../../widgets/common.dart';
+import '../downloads_screen.dart';
+import '../tafsir_screen.dart';
+import 'ayah_sheet.dart';
+import 'mushaf_overlay.dart';
+
+/// Long-press on an ayah: a glass card with the ayah and its actions, and a
+/// tafsir sheet under it. [onAyah] follows the sheet's next/previous so the
+/// page can move its highlight.
+Future<void> showAyahActions(BuildContext context, Ayah a, {ValueChanged<Ayah>? onAyah}) => showGeneralDialog(
+  context: context,
+  barrierDismissible: true,
+  barrierLabel: 'إغلاق',
+  barrierColor: Colors.black.withValues(alpha: .22),
+  transitionDuration: const Duration(milliseconds: 240),
+  pageBuilder: (_, _, _) => _AyahActions(ayah: a, onAyah: onAyah),
+  transitionBuilder: (_, anim, _, child) {
+    final c = CurvedAnimation(parent: anim, curve: Curves.easeOutCubic);
+    return FadeTransition(
+      opacity: c,
+      child: SlideTransition(
+        position: Tween(begin: const Offset(0, .06), end: Offset.zero).animate(c),
+        child: child,
+      ),
+    );
+  },
+);
+
+/// (label, tafsir book id); -1 = English translation (Saheeh International).
+const _sources = <(String, int)>[('English', -1), ('التفسير الميسّر', 16), ('ابن كثير', 14), ('السعدي', 91), ('الطبري', 15)];
+
+final Map<String, String> _english = {};
+
+Future<String> _englishOf(Ayah a) async {
+  final k = '${a.surah}:${a.number}';
+  final hit = _english[k];
+  if (hit != null) return hit;
+  final r = await getOk('https://api.quran.com/api/v4/quran/translations/20?verse_key=$k');
+  final j = jsonDecode(utf8.decode(r.bodyBytes)) as Map<String, dynamic>;
+  final raw = ((j['translations'] as List).first as Map)['text'] as String? ?? '';
+  return _english[k] = TafsirService.stripHtml(raw.replaceAll(RegExp(r'<sup[^>]*>.*?</sup>'), ''));
+}
+
+class _AyahActions extends StatefulWidget {
+  const _AyahActions({required this.ayah, this.onAyah});
+  final Ayah ayah;
+  final ValueChanged<Ayah>? onAyah;
+  @override
+  State<_AyahActions> createState() => _AyahActionsState();
+}
+
+class _AyahActionsState extends State<_AyahActions> {
+  late Ayah a = widget.ayah;
+  int src = 1;
+  late Future<(String, String?)> text = _load();
+  String _current = '';
+  double _drag = 0;
+
+  Future<(String, String?)> _load() async {
+    final (_, book) = _sources[src];
+    final r = book < 0 ? (await _englishOf(a), null) : await TafsirService.I.ayah(book, a);
+    _current = r.$1;
+    return r;
+  }
+
+  void _setSource(int i) => setState(() {
+    src = i;
+    text = _load();
+  });
+
+  void _step(int d) {
+    final id = a.id + d;
+    if (id < 1 || id > 6236) return;
+    HapticFeedback.selectionClick();
+    setState(() {
+      a = Quran.I.byId(id);
+      text = _load();
+    });
+    widget.onAyah?.call(a);
+  }
+
+  void _say(String m) => toast(context, m);
+
+  @override
+  Widget build(BuildContext context) {
+    final mq = MediaQuery.of(context);
+    final sheetH = (mq.size.height * .56).clamp(360.0, 620.0);
+    return Directionality(
+      textDirection: TextDirection.rtl,
+      child: Material(
+        type: MaterialType.transparency,
+        child: Stack(
+          children: [
+            Positioned(left: 10, right: 10, bottom: sheetH + 10 + mq.padding.bottom * .4 + 14, child: _card(context)),
+            Positioned(left: 10, right: 10, bottom: 10 + mq.padding.bottom * .4 - _drag, height: sheetH, child: _sheet(context)),
+          ],
+        ),
+      ),
+    );
+  }
+
+  // ------------------------------------------------------------ top card
+
+  Widget _card(BuildContext context) {
+    final app = context.read<AppState>();
+    final nav = Navigator.of(context);
+    final gold = glassGold(context);
+    final muted = glassMuted(context);
+    final actions = <(IconData, String, VoidCallback, VoidCallback?)>[
+      (
+        Icons.ios_share_rounded,
+        'مشاركة',
+        () {
+          nav.pop();
+          SharePlus.instance.share(ShareParams(text: ayahShareText(a)));
+        },
+        () {
+          final ctx = nav.context;
+          nav.pop();
+          shareAyahImage(ctx, a);
+        },
+      ),
+      (
+        Icons.copy_rounded,
+        'نسخ',
+        () {
+          Clipboard.setData(ClipboardData(text: ayahShareText(a)));
+          _say('نُسخت الآية');
+        },
+        null,
+      ),
+      (
+        Icons.bookmark_rounded,
+        'علامة',
+        () {
+          app.toggleBookmark(a.page, ayahId: a.id);
+          _say('أُضيفت علامة على ${ayahRef(a)}');
+        },
+        null,
+      ),
+      (
+        Icons.auto_stories_rounded,
+        'فاصل',
+        () {
+          final set = app.stopAyah != a.id;
+          app.setStop(a.id);
+          _say(set ? 'وُضع الفاصل عند ${ayahRef(a)}' : 'أُزيل الفاصل');
+        },
+        null,
+      ),
+      (
+        Icons.edit_note_rounded,
+        'ملاحظة',
+        () {
+          final ctx = nav.context;
+          nav.pop();
+          editNote(ctx, a);
+        },
+        null,
+      ),
+      (
+        Icons.play_arrow_rounded,
+        'تلاوة',
+        () {
+          nav.pop();
+          AudioService.I.playFrom(a);
+        },
+        null,
+      ),
+    ];
+    return GlassBox(
+      radius: 30,
+      padding: const EdgeInsets.fromLTRB(16, 14, 16, 10),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          ShaderMask(
+            shaderCallback: (r) => const LinearGradient(
+              begin: Alignment.centerRight,
+              end: Alignment.centerLeft,
+              colors: [Colors.white, Colors.white, Colors.transparent],
+              stops: [0, .86, 1],
+            ).createShader(r),
+            blendMode: BlendMode.dstIn,
+            child: SingleChildScrollView(
+              scrollDirection: Axis.horizontal,
+              physics: const NeverScrollableScrollPhysics(),
+              child: Text(a.text, maxLines: 1, softWrap: false, style: quranText(26, color: glassInk(context), height: 1.9)),
+            ),
+          ),
+          Divider(height: 18, thickness: 1, color: glassInk(context).withValues(alpha: .1)),
+          Row(
+            children: [
+              for (final (icon, label, fn, long) in actions)
+                Expanded(
+                  child: InkResponse(
+                    onTap: fn,
+                    onLongPress: long,
+                    radius: 34,
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(vertical: 6),
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Icon(icon, size: 30, color: gold),
+                          const SizedBox(height: 6),
+                          Text(label, style: sans(13, color: muted)),
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+
+  // ------------------------------------------------------------ tafsir sheet
+
+  Widget _round(BuildContext context, {required Widget child, required VoidCallback onTap, required String label, double size = 52}) {
+    final ink = glassInk(context);
+    return Semantics(
+      button: true,
+      label: label,
+      child: Material(
+        color: ink.withValues(alpha: .07),
+        shape: CircleBorder(side: BorderSide(color: ink.withValues(alpha: .08))),
+        clipBehavior: Clip.antiAlias,
+        child: InkWell(
+          onTap: onTap,
+          child: SizedBox(
+            width: size,
+            height: size,
+            child: Center(child: child),
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _pill(BuildContext context, List<Widget> children) {
+    final ink = glassInk(context);
+    return Container(
+      height: 56,
+      decoration: BoxDecoration(
+        color: ink.withValues(alpha: .07),
+        borderRadius: BorderRadius.circular(28),
+        border: Border.all(color: ink.withValues(alpha: .08)),
+      ),
+      child: Row(mainAxisSize: MainAxisSize.min, children: children),
+    );
+  }
+
+  Widget _sheet(BuildContext context) {
+    final t = context.sk;
+    final ink = glassInk(context);
+    final gold = glassGold(context);
+    final nav = Navigator.of(context);
+    final s = Quran.I.surah(a.surah);
+    return GlassBox(
+      radius: 34,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          GestureDetector(
+            behavior: HitTestBehavior.opaque,
+            onVerticalDragUpdate: (d) => setState(() => _drag = (_drag - d.delta.dy).clamp(-400.0, 0.0)),
+            onVerticalDragEnd: (d) {
+              if (_drag < -90 || d.primaryVelocity! > 700) {
+                nav.pop();
+              } else {
+                setState(() => _drag = 0);
+              }
+            },
+            child: Column(
+              children: [
+                const SizedBox(height: 8),
+                Container(
+                  width: 40,
+                  height: 4,
+                  decoration: BoxDecoration(color: ink.withValues(alpha: .25), borderRadius: BorderRadius.circular(2)),
+                ),
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(14, 6, 14, 10),
+                  child: Row(
+                    children: [
+                      _round(
+                        context,
+                        label: 'فتح التفسير كاملًا',
+                        onTap: () {
+                          nav.pop();
+                          nav.push(MaterialPageRoute(builder: (_) => TafsirScreen(ayah: a)));
+                        },
+                        child: Icon(Icons.chevron_left_rounded, size: 30, color: gold),
+                      ),
+                      Expanded(
+                        child: Text(
+                          'سورة ${s.name} · الآية ${ar(a.number)}',
+                          textAlign: TextAlign.center,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: sans(19, w: FontWeight.w600, color: ink),
+                        ),
+                      ),
+                      _round(
+                        context,
+                        label: 'إغلاق',
+                        onTap: nav.pop,
+                        child: Icon(Icons.close_rounded, size: 28, color: gold),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ),
+          SizedBox(
+            height: 42,
+            child: ListView(
+              scrollDirection: Axis.horizontal,
+              padding: const EdgeInsets.symmetric(horizontal: 14),
+              children: [
+                Center(
+                  child: GestureDetector(
+                    onTap: () => nav.push(MaterialPageRoute(builder: (_) => const DownloadsScreen())),
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 8),
+                      child: Text(
+                        'إضافة جديد',
+                        style: sans(16, w: FontWeight.w600, color: gold),
+                      ),
+                    ),
+                  ),
+                ),
+                for (var i = 0; i < _sources.length; i++)
+                  Padding(
+                    padding: const EdgeInsetsDirectional.only(start: 8),
+                    child: GestureDetector(
+                      onTap: () => _setSource(i),
+                      child: AnimatedContainer(
+                        duration: const Duration(milliseconds: 160),
+                        padding: const EdgeInsets.symmetric(horizontal: 16),
+                        alignment: Alignment.center,
+                        decoration: BoxDecoration(
+                          color: i == src ? (t.dark ? const Color(0xFFE2B33C) : const Color(0xFFD9A62E)) : Colors.transparent,
+                          borderRadius: BorderRadius.circular(21),
+                          border: Border.all(color: i == src ? Colors.transparent : ink.withValues(alpha: .28)),
+                        ),
+                        child: Text(
+                          _sources[i].$1,
+                          style: sans(16, w: i == src ? FontWeight.w700 : FontWeight.w500, color: i == src ? const Color(0xFF1A1407) : ink),
+                        ),
+                      ),
+                    ),
+                  ),
+              ],
+            ),
+          ),
+          Expanded(
+            child: FutureBuilder<(String, String?)>(
+              key: ValueKey('${a.id}/$src'),
+              future: text,
+              builder: (context, snap) {
+                if (snap.connectionState != ConnectionState.done) {
+                  return Center(
+                    child: SizedBox(width: 22, height: 22, child: CircularProgressIndicator(strokeWidth: 2, color: gold)),
+                  );
+                }
+                final body = snap.hasError
+                    ? 'يحتاج هذا اتصالاً بالإنترنت، أو حمّل التفسير من «إدارة التحميلات» في الإعدادات ليعمل دون اتصال.'
+                    : (snap.data!.$1.isEmpty ? 'لا يوجد نص لهذه الآية في هذا المصدر.' : snap.data!.$1);
+                final english = _sources[src].$2 < 0 && !snap.hasError;
+                return ListView(
+                  padding: const EdgeInsets.fromLTRB(26, 18, 26, 20),
+                  children: [
+                    if (snap.data?.$2 != null) ...[
+                      Text(
+                        snap.data!.$2!,
+                        style: sans(13, w: FontWeight.w600, color: gold),
+                      ),
+                      const SizedBox(height: 6),
+                    ],
+                    Text(
+                      body,
+                      textDirection: english ? TextDirection.ltr : TextDirection.rtl,
+                      textAlign: english ? TextAlign.left : TextAlign.start,
+                      style: english ? TextStyle(fontSize: 19, height: 1.6, color: ink) : sans(20, color: ink, height: 1.75),
+                    ),
+                  ],
+                );
+              },
+            ),
+          ),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 4, 16, 14),
+            child: Row(
+              children: [
+                _round(
+                  context,
+                  size: 56,
+                  label: 'قراءة بالتفسير',
+                  onTap: () {
+                    context.read<AppState>().setReadingMode(ReadingMode.tafsir);
+                    nav.pop();
+                  },
+                  child: Icon(Icons.menu_book_rounded, size: 28, color: gold),
+                ),
+                const Spacer(),
+                _pill(context, [
+                  TextButton.icon(
+                    onPressed: () => _step(1),
+                    icon: Icon(Icons.keyboard_arrow_down_rounded, color: gold),
+                    label: Text('التالي', style: sans(15, color: gold)),
+                    style: TextButton.styleFrom(padding: const EdgeInsets.symmetric(horizontal: 16)),
+                  ),
+                  TextButton.icon(
+                    onPressed: () => _step(-1),
+                    icon: Icon(Icons.keyboard_arrow_up_rounded, color: gold),
+                    label: Text('السابق', style: sans(15, color: gold)),
+                    style: TextButton.styleFrom(padding: const EdgeInsets.symmetric(horizontal: 16)),
+                  ),
+                ]),
+                const Spacer(),
+                _pill(context, [
+                  IconButton(
+                    tooltip: 'مشاركة التفسير',
+                    onPressed: () => SharePlus.instance.share(ShareParams(text: '${ayahShareText(a)}\n\n${_sources[src].$1}:\n$_current')),
+                    icon: Icon(Icons.ios_share_rounded, color: gold),
+                    padding: const EdgeInsets.symmetric(horizontal: 14),
+                  ),
+                  IconButton(
+                    tooltip: 'نسخ التفسير',
+                    onPressed: () {
+                      Clipboard.setData(ClipboardData(text: '${ayahShareText(a)}\n\n${_sources[src].$1}:\n$_current'));
+                      _say('نُسخ التفسير');
+                    },
+                    icon: Icon(Icons.copy_rounded, color: gold),
+                    padding: const EdgeInsets.symmetric(horizontal: 14),
+                  ),
+                ]),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
