@@ -1,0 +1,13 @@
+name: Xcode probe (one-off)
+on:
+  workflow_dispatch:
+jobs:
+  probe:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-26, macos-latest, macos-26-xlarge, macos-27]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 10
+    steps:
+      - run: ls -d /Applications/Xcode*.app; xcodebuild -version; xcrun --sdk iphoneos --show-sdk-version
