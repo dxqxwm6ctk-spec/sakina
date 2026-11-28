@@ -1,0 +1,48 @@
+name: Quran ASR quantisation comparison (one-off)
+
+# The shipped model (tarteel-ai/whisper-base-ar-quran, Apache-2.0) at three
+# precisions — q5_1 (shipped), q8_0 and f16 — on the same EveryAyah clips.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  eval:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+        with: { sparse-checkout: "ci\nsakina/assets/data/quran.json", sparse-checkout-cone-mode: false }
+      - name: Tools
+        run: |
+          sudo apt-get update -qq > /dev/null; sudo apt-get install -y -qq ffmpeg > /dev/null &
+          pip install --quiet torch --index-url https://download.pytorch.org/whl/cpu &
+          git clone --depth 1 https://github.com/ggml-org/whisper.cpp
+          git clone --depth 1 https://github.com/openai/whisper openai-whisper
+          (cd whisper.cpp && cmake -B build -DCMAKE_BUILD_TYPE=Release -DWHISPER_BUILD_TESTS=OFF > /dev/null && cmake --build build --target whisper-quantize whisper-cli -j 4 > /dev/null)
+          wait
+          pip install --quiet transformers numpy huggingface_hub
+      - name: Model at three precisions
+        run: |
+          python3 -c "from huggingface_hub import snapshot_download; snapshot_download('tarteel-ai/whisper-base-ar-quran', local_dir='hf', allow_patterns=['*.json','*.txt','pytorch_model.bin'])"
+          python3 -c "import json;p='hf/config.json';c=json.load(open(p));c['max_length']=c.get('max_target_positions',448);json.dump(c,open(p,'w'))"
+          mkdir -p out models
+          python3 whisper.cpp/models/convert-h5-to-ggml.py hf openai-whisper out
+          mv out/ggml-model.bin models/base-f16.bin
+          ./whisper.cpp/build/bin/whisper-quantize models/base-f16.bin models/base-q8_0.bin q8_0 > /dev/null
+          curl -sL -o models/base-q5_1.bin https://sakina-quran.github.io/sakina-app.github.io/models/ggml-quran-base-q5_1.bin
+          ls -la models
+      - name: Clips
+        run: |
+          mkdir -p clips
+          for r in Alafasy_128kbps Husary_128kbps; do
+            for a in 001002 001006 002002 002255 003026 018010 019004 036001 055013 067001 078001 112001 113001 114001 009108; do
+              curl -sfL -o /tmp/x.mp3 https://everyayah.com/data/$r/$a.mp3 && ffmpeg -loglevel error -y -i /tmp/x.mp3 -ar 16000 -ac 1 clips/${r%%_*}_$a.wav || echo "missing $r/$a"
+            done
+          done
+      - name: Compare
+        run: |
+          python3 ci/asr_eval.py whisper.cpp/build/bin/whisper-cli clips sakina/assets/data/quran.json models/base-q5_1.bin models/base-q8_0.bin models/base-f16.bin | tee result.md
+          cat result.md >> "$GITHUB_STEP_SUMMARY"
