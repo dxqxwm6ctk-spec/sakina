@@ -27,6 +27,7 @@ import 'reading_library_screen.dart';
 import 'search_screen.dart';
 import 'settings_screen.dart';
 import 'shell.dart';
+import 'reader/word_reader_screen.dart';
 import 'tasbeeh_screen.dart';
 import 'today_screen.dart';
 import 'widgets_screen.dart';
@@ -68,6 +69,7 @@ class MoreScreen extends StatelessWidget {
     }
 
     final tools = <_Tool>[
+      _Tool(tr('كلمة كلمة'), Icons.text_fields_rounded, const Color(0xFFB08A3E), tr('اقرأ القرآن كلمة بكلمة بسرعتك'), () => push(const WordReaderScreen())),
       _Tool(tr('المسبحة'), Icons.apps_rounded, const Color(0xFF7A8B3C), tr('{0} اليوم · {1} دورة', [ar(w.today), ar(w.cycles)]), () => push(const TasbeehScreen())),
       _Tool(
         tr('التقويم الهجري'),

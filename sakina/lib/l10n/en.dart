@@ -2,6 +2,21 @@
 // Strings missing here show in Arabic.
 // Hadith translations: Sunnah.com English (via the hadith-json dataset), quoted verbatim; none are our own.
 const enStrings = <String, String>{
+  // Word-by-word reader
+  'كلمة كلمة': 'Word by word',
+  'اقرأ القرآن كلمة بكلمة بسرعتك': 'Read the Quran one word at a time, at your pace',
+  'تركيز': 'Focus',
+  'بداية الآية': 'Ayah start',
+  'نهاية الآية': 'Ayah end',
+  '١٠ كلمات': '10 words',
+  'كلمة في الدقيقة': 'words / min',
+  'ختم السورة ': 'Surah in ',
+  'ختم القرآن ': 'Quran in ',
+  'اختر السورة': 'Choose a surah',
+  'اختر الآية': 'Choose an ayah',
+  '{0} دقيقة': '{0} min',
+  '{0} آية': '{0} ayahs',
+  '{0} ساعة': '{0} h',
   'أذكار الصباح والمساء': 'Morning & evening adhkar',
   'أذكار النوم': 'Sleep adhkar',
   'أذكار الاستيقاظ من النوم': 'Adhkar on waking up',
