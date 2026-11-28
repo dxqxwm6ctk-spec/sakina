@@ -6,6 +6,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../data/quran.dart';
 import '../../services/mushaf_source.dart';
+import '../../services/recitation_follow.dart';
 import '../../theme/tokens.dart';
 import '../../util/arabic.dart';
 import '../../l10n/tr.dart';
@@ -27,8 +28,12 @@ void warmMushafPage(int p) {
 }
 
 class MushafPage extends StatefulWidget {
-  const MushafPage({super.key, required this.page, this.highlight, this.stop, this.onAyahLongPress});
+  const MushafPage({super.key, required this.page, this.highlight, this.stop, this.onAyahLongPress, this.follow = false});
   final int page;
+
+  /// Reflects the recitation session: missed words red, hints gold, and the
+  /// words not yet recited hidden while the memorisation test is on.
+  final bool follow;
 
   /// Ayah key ("s:a") to highlight (selected or being recited).
   final String? highlight;
@@ -97,6 +102,7 @@ class _MushafPageState extends State<MushafPage> {
   Widget build(BuildContext context) {
     final l = layout;
     if (l == null) return const SizedBox.expand();
+    _prepFollow(l);
     return LayoutBuilder(
       builder: (context, c) {
         if (l.isShort) return _shortPage(context, l, c);
@@ -117,6 +123,50 @@ class _MushafPageState extends State<MushafPage> {
         return SingleChildScrollView(child: SizedBox(height: full, child: page));
       },
     );
+  }
+
+  // ---------------------------------------------------------------- recitation
+
+  bool _following = false, _hidden = false;
+  final Map<int, int> _onPage = {}; // ayah id → its words on this page
+  final Map<int, int> _seen = {}; // ayah id → words of it laid out so far
+
+  void _prepFollow(PageLayout l) {
+    final f = RecitationFollow.I;
+    _following = widget.follow && f.open && f.words.isNotEmpty;
+    _hidden = _following && f.hide && !f.peek;
+    _seen.clear();
+    _onPage.clear();
+    if (!_following) return;
+    for (final line in l.lines) {
+      for (final w in line.words) {
+        if (w.isEnd) continue;
+        final id = Quran.I.at(w.surah, w.ayah).id;
+        _onPage[id] = (_onPage[id] ?? 0) + 1;
+      }
+    }
+  }
+
+  static final Map<int, int> _uthmaniCount = {};
+
+  /// How this page word stands in the session: null when the session does not
+  /// cover it; otherwise its state and whether it has been reached. The page's
+  /// words are matched to the expected (plain-spelling) words by position in the ayah.
+  (WordState, bool)? _followState(MWord w) {
+    if (!_following || w.isEnd) return null;
+    final a = Quran.I.at(w.surah, w.ayah);
+    final fw = RecitationFollow.I.wordsOf(a.id);
+    if (fw.isEmpty) return null;
+    final n = _uthmaniCount[a.id] ??= a.text.split(' ').where((x) => x.isNotEmpty).length;
+    final here = _onPage[a.id] ?? 0;
+    // An ayah carried over from the previous page shows only its last words here.
+    final offset = a.page < widget.page ? math.max(0, n - here) : 0;
+    final g = offset + (_seen[a.id] ?? 0);
+    _seen[a.id] = (_seen[a.id] ?? 0) + 1;
+    final k = fw.length;
+    final fi = math.min(k - 1, g * k ~/ math.max(n, 1));
+    final st = fw[fi].state;
+    return (st, st != WordState.pending);
   }
 
   /// Al-Fatiha and the opening of al-Baqara (pages 1–2), laid out as in the printed
@@ -247,10 +297,18 @@ class _MushafPageState extends State<MushafPage> {
               child: Text(w.glyph, textDirection: TextDirection.rtl, style: TextStyle(fontFamily: fam, fontSize: size, height: 1.15, color: Colors.white)),
             );
           } else {
+            final fs = _followState(w);
+            final ink = switch (fs) {
+              null => w.isEnd ? t.mushafGold : t.ink,
+              (_, false) when _hidden => Colors.transparent,
+              (WordState.missed, true) => const Color(0xFFE5675F),
+              (WordState.hinted, true) => t.mushafGold,
+              _ => t.ink,
+            };
             glyph = Text(
               w.glyph,
               textDirection: TextDirection.rtl,
-              style: TextStyle(fontFamily: fam, fontSize: size, height: 1, color: w.isEnd ? t.mushafGold : t.ink),
+              style: TextStyle(fontFamily: fam, fontSize: size, height: 1, color: ink),
             );
           }
           words.add(
@@ -289,8 +347,10 @@ class _MushafPageState extends State<MushafPage> {
                   final w = line.words[math.min(idx, line.words.length - 1)];
                   widget.onAyahLongPress!(Quran.I.at(w.surah, w.ayah));
                 },
-          child: Padding(
+          child: Container(
             padding: const EdgeInsets.symmetric(horizontal: 2),
+            // The memorisation test rules each line, like a blank page to recite onto.
+            decoration: _hidden ? BoxDecoration(border: Border(bottom: BorderSide(color: t.line.withValues(alpha: .8)))) : null,
             // A line a few pixels wider than the screen is scaled down instead of overflowing;
             // lines that fit keep the full width so spaceBetween still justifies them.
             child: LayoutBuilder(

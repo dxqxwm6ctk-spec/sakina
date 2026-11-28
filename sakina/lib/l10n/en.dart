@@ -2,6 +2,23 @@
 // Strings missing here show in Arabic.
 // Hadith translations: Sunnah.com English (via the hadith-json dataset), quoted verbatim; none are our own.
 const enStrings = <String, String>{
+  // Recitation dock (التسميع)
+  'التسميع · اضغط الميكروفون وابدأ القراءة': 'Recite · tap the mic and start reading',
+  '{0} أخطاء': '{0} mistakes',
+  'إغلاق التسميع': 'Close recitation',
+  'إظهار الآيات': 'Show ayat',
+  'إخفاء الآيات': 'Hide ayat',
+  'الآيات المخفية: مفعّل': 'Hidden ayat: on',
+  'الآيات المخفية: متوقف': 'Hidden ayat: off',
+  'تلميح بكلمة': 'Hint a word',
+  'تلميح بالآية': 'Hint the ayah',
+  'اضغط مطولاً لرؤية الصفحة': 'Press and hold to see the page',
+  'إيقاف الاستماع': 'Stop listening',
+  'أخطاء التسميع': 'Recitation mistakes',
+  'لا أخطاء حتى الآن، بارك الله فيك': 'No mistakes so far — may Allah bless you',
+  'ابدأ من جديد من هذه الصفحة': 'Start again from this page',
+  'تسميع': 'Recite',
+  'سمّع على المصحف والآيات مخفية': 'Recite on the Mushaf with the ayat hidden',
   // Word-by-word reader
   'كلمة كلمة': 'Word by word',
   'اقرأ القرآن كلمة بكلمة بسرعتك': 'Read the Quran one word at a time, at your pace',

@@ -353,7 +353,7 @@ class _MushafScreenState extends State<MushafScreen> {
                       Positioned.fill(
                         child: Padding(
                           padding: EdgeInsets.only(left: (i + 1).isEven ? 12 : 8, right: (i + 1).isOdd ? 12 : 8),
-                          child: MushafPage(page: i + 1, highlight: hl, stop: stopKey, onAyahLongPress: _longPress),
+                          child: MushafPage(page: i + 1, highlight: hl, stop: stopKey, onAyahLongPress: _longPress, follow: true),
                         ),
                       ),
                     ],
@@ -410,8 +410,16 @@ class _MushafScreenState extends State<MushafScreen> {
                 ),
               ),
             ),
-            // Following the recitation: the current ayah is highlighted, words shown below.
-            Positioned(left: 12, right: 12, bottom: tabBarExtent(context) + 8, child: const FollowBar()),
+            // Reciting (التسميع): the dock floats over the page while the overlay is hidden.
+            Positioned(
+              left: 12,
+              right: 12,
+              bottom: tabBarExtent(context) + 8,
+              child: IgnorePointer(
+                ignoring: shell.chrome,
+                child: AnimatedOpacity(opacity: shell.chrome ? 0 : 1, duration: const Duration(milliseconds: 200), child: const RecitationDock()),
+              ),
+            ),
             // Tap the middle of the page: floating controls over a dimmed page.
             Positioned.fill(
               child: Consumer<AppState>(

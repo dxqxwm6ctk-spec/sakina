@@ -68,7 +68,20 @@ class MushafOverlay extends StatelessWidget {
             child: Column(mainAxisSize: MainAxisSize.min, children: [
               _PageScrubber(page: page, onJump: onJump),
               const SizedBox(height: 10),
-              _PlayerBar(page: page),
+              // Listening to a reciter, or reciting yourself (التسميع).
+              ListenableBuilder(
+                listenable: RecitationFollow.I,
+                builder: (context, _) {
+                  final f = RecitationFollow.I;
+                  return Column(mainAxisSize: MainAxisSize.min, children: [
+                    if (f.supported) ...[
+                      _ModeSwitch(reciting: f.open),
+                      const SizedBox(height: 8),
+                    ],
+                    f.open ? const RecitationDock() : _PlayerBar(page: page),
+                  ]);
+                },
+              ),
             ]),
           ),
         ]),
@@ -160,16 +173,6 @@ class _TopBar extends StatelessWidget {
             height: 56,
             child: Row(mainAxisSize: MainAxisSize.min, children: [
               const SizedBox(width: 6),
-              if (RecitationFollow.I.supported)
-                _IconBtn(
-                  icon: Icons.mic_rounded,
-                  label: tr('تابع تلاوتي'),
-                  size: 26,
-                  onTap: () {
-                    context.read<ShellController>().toggleChrome();
-                    startFollow(context);
-                  },
-                ),
               _IconBtn(icon: Icons.more_horiz_rounded, label: tr('المزيد'), size: 28, onTap: () => _moreSheet(context, page)),
               _IconBtn(icon: Icons.text_fields_rounded, label: tr('خيارات القراءة'), size: 26, onTap: () => _readingSheet(context)),
               _IconBtn(icon: Icons.search_rounded, label: tr('البحث'), size: 28, onTap: () => _push(context, const SearchScreen())),
@@ -211,6 +214,38 @@ class _PrayerStrip extends StatelessWidget {
         Text(next.name, style: sans(14, color: muted)),
         const SizedBox(width: 6),
         Text(tr('بعد {0}', [arCountdown(next.time.difference(now))]), style: sans(15, w: FontWeight.w700, color: ink)),
+      ]),
+    );
+  }
+}
+
+/// «استماع | تسميع»: what the bar at the bottom of the overlay controls.
+class _ModeSwitch extends StatelessWidget {
+  const _ModeSwitch({required this.reciting});
+  final bool reciting;
+  @override
+  Widget build(BuildContext context) {
+    final ink = glassInk(context), gold = glassGold(context);
+    Widget seg(String label, IconData icon, bool on, VoidCallback onTap) => GestureDetector(
+          onTap: on ? null : onTap,
+          child: AnimatedContainer(
+            duration: const Duration(milliseconds: 200),
+            height: 34,
+            padding: const EdgeInsets.symmetric(horizontal: 16),
+            decoration: BoxDecoration(color: on ? gold.withValues(alpha: .22) : Colors.transparent, borderRadius: BorderRadius.circular(17)),
+            child: Row(mainAxisSize: MainAxisSize.min, children: [
+              Icon(icon, size: 17, color: on ? gold : ink.withValues(alpha: .7)),
+              const SizedBox(width: 6),
+              Text(label, style: sans(13, w: FontWeight.w600, color: on ? gold : ink.withValues(alpha: .7))),
+            ]),
+          ),
+        );
+    return GlassBox(
+      radius: 21,
+      padding: const EdgeInsets.all(4),
+      child: Row(mainAxisSize: MainAxisSize.min, children: [
+        seg(tr('استماع'), Icons.headphones_rounded, !reciting, () => RecitationFollow.I.closeDock()),
+        seg(tr('تسميع'), Icons.mic_rounded, reciting, () => openRecitation(context)),
       ]),
     );
   }

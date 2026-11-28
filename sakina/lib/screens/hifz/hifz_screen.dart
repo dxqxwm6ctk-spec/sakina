@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
 import '../../data/quran.dart';
+import '../../services/recitation_follow.dart';
 import '../../state/hifz_state.dart';
 import '../../theme/tokens.dart';
 import '../../util/arabic.dart';
@@ -251,6 +252,26 @@ class _Dashboard extends StatelessWidget {
           final ayat = [for (var pg = testTask.fromPage; pg <= testTask.toPage; pg++) ...Quran.I.ayatOnPage(pg)];
           Navigator.of(context).push(MaterialPageRoute(builder: (_) => TasmeeScreen(ayat: ayat, title: testTask.title)));
         }),
+        if (RecitationFollow.I.supported) ...[
+          const SizedBox(height: 8),
+          // The same test on the Mushaf page itself: the ayat hidden, revealed as you recite.
+          GestureDetector(
+            onTap: () {
+              shell.openPage(context, testTask.fromPage);
+              RecitationFollow.I.openDock(Quran.I.firstAyahOnPage(testTask.fromPage), hidden: true);
+            },
+            child: Container(
+              height: 46,
+              alignment: Alignment.center,
+              decoration: BoxDecoration(border: Border.all(color: t.line), borderRadius: BorderRadius.circular(14)),
+              child: Row(mainAxisSize: MainAxisSize.min, children: [
+                Icon(Icons.visibility_off_rounded, size: 18, color: t.ink),
+                const SizedBox(width: 8),
+                Text(tr('سمّع على المصحف والآيات مخفية'), style: sans(14, w: FontWeight.w600, color: t.ink)),
+              ]),
+            ),
+          ),
+        ],
         const SizedBox(height: 10),
       ],
       GestureDetector(

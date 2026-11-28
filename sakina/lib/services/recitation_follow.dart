@@ -11,7 +11,7 @@ import 'files.dart';
 import 'recitation_engine_stub.dart' if (dart.library.ffi) 'recitation_engine_io.dart';
 
 /// State of one expected word while following a recitation.
-enum WordState { pending, read, missed }
+enum WordState { pending, read, missed, hinted }
 
 class FollowWord {
   FollowWord(this.ayah, this.text) : norm = followNorm(text) {
@@ -94,24 +94,128 @@ class RecitationFollow extends ChangeNotifier {
 
   FollowWord? get current => pos < words.length ? words[pos] : null;
 
-  /// Starts following from [from] (the first ayah on the page being read).
-  Future<void> start(Ayah from) async {
-    if (active) return;
-    error = null;
+  /// The recitation dock is open (listening or not).
+  bool open = false;
+
+  /// Words not yet recited are hidden on the page (memorisation test).
+  bool hide = false;
+
+  /// Held down: the hidden words show for a moment.
+  bool peek = false;
+
+  String? _path;
+  final Map<int, (int, int)> _ayahRange = {}; // ayah id → [first, end) word index
+
+  int get mistakes => words.where((w) => w.state == WordState.missed).length;
+
+  /// Expected words of [ayahId] in this session (empty when outside it).
+  List<FollowWord> wordsOf(int ayahId) {
+    final r = _ayahRange[ayahId];
+    return r == null ? const [] : words.sublist(r.$1, r.$2);
+  }
+
+  /// Ayah id where the session starts.
+  int? get firstAyah => words.isEmpty ? null : words.first.ayah.id;
+
+  void _build(Ayah from) {
     words.clear();
+    _ayahRange.clear();
     for (var id = from.id; id <= math.min(from.id + 400, 6236); id++) {
       final a = Quran.I.byId(id);
+      final first = words.length;
       for (final w in a.plain.split(RegExp(r'\s+'))) {
         if (w.trim().isNotEmpty) words.add(FollowWord(a, w));
       }
+      _ayahRange[id] = (first, words.length);
     }
     pos = 0;
+    _base = 0;
     _marked = 0;
+  }
+
+  /// Opens the recitation dock on the page that starts with [from].
+  void openDock(Ayah from, {bool hidden = false}) {
+    final cur = current;
+    if (words.isEmpty || (!active && (cur == null || cur.ayah.page != from.page))) _build(from);
+    open = true;
+    hide = hidden || hide;
+    notifyListeners();
+  }
+
+  /// Closes the dock: stops listening and forgets the session.
+  Future<void> closeDock() async {
+    open = false;
+    hide = false;
+    peek = false;
+    await stop();
+    words.clear();
+    _ayahRange.clear();
+    pos = 0;
+    notifyListeners();
+  }
+
+  /// Starts again from [from]: every mark cleared.
+  Future<void> restart(Ayah from) async {
+    final was = active;
+    if (was) await stop();
+    _build(from);
+    notifyListeners();
+    if (was) await start(from);
+  }
+
+  void toggleHide() {
+    hide = !hide;
+    notifyListeners();
+  }
+
+  void setPeek(bool on) {
+    if (peek == on) return;
+    peek = on;
+    notifyListeners();
+  }
+
+  /// Shows the next word as a hint (gold), and moves on past it.
+  void hintWord() => _hint(pos + 1);
+
+  /// Shows the rest of the current ayah as a hint.
+  void hintAyah() {
+    final cur = current;
+    if (cur == null) return;
+    _hint(_ayahRange[cur.ayah.id]!.$2);
+  }
+
+  void _hint(int end) {
+    if (pos >= words.length) return;
+    end = math.min(end, words.length);
+    for (var k = pos; k < end; k++) {
+      words[k].state = WordState.hinted;
+    }
+    pos = end;
+    _marked = math.max(_marked, pos);
+    notifyListeners();
+    // A live whisper session would re-read its transcript from the old start and
+    // undo the hint: begin a fresh one from here.
+    if (active && _path != null) {
+      _gen++;
+      _base = pos;
+      _restart(_path!);
+    }
+  }
+
+  /// Starts listening from the place reached, or from [from] when the session
+  /// has not started yet or the reader moved to another page.
+  Future<void> start(Ayah from) async {
+    if (active) return;
+    error = null;
+    final cur = current;
+    // Resuming on the page where the reader stopped carries on; anywhere else starts afresh there.
+    if (words.isEmpty || cur == null || cur.ayah.page != from.page) _build(from);
+    open = true;
     active = true;
     notifyListeners();
     try {
       if (!await _engine.hasPermission()) throw Exception('mic');
-      final path = await _modelPath();
+      final path = _path = await _modelPath();
       await _open(path);
     } catch (e) {
       error = e.toString().contains('mic') ? 'mic' : 'model';
