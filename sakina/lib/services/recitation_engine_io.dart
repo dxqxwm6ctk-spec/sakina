@@ -28,9 +28,15 @@ class RecitationEngine {
   Future<void> close() async {
     await _sub?.cancel();
     _sub = null;
-    await _recorder.stop();
-    await _session?.stop();
+    // Microphone first, so recording ends immediately even if the model is mid-pass.
+    try {
+      await _recorder.stop();
+    } catch (_) {}
+    final s = _session;
     _session = null;
+    try {
+      await s?.stop().timeout(const Duration(seconds: 2));
+    } catch (_) {}
   }
 
   Future<void> release() => _whisper.releaseModel();

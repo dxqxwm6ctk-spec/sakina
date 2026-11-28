@@ -68,6 +68,8 @@ class RecitationFollow extends ChangeNotifier {
   // ------------------------------------------------------------ session
 
   bool active = false;
+  int _gen = 0; // bumps on stop; stale callbacks from an old session are ignored
+  bool _listening = false;
   String? error;
   final List<FollowWord> words = [];
   int pos = 0; // next expected word
@@ -97,14 +99,20 @@ class RecitationFollow extends ChangeNotifier {
       await _open(path);
     } catch (e) {
       error = e.toString().contains('mic') ? 'mic' : 'model';
+      active = true;
       await stop();
     }
   }
 
   Future<void> _open(String path) async {
+    if (!active) return;
     _base = pos;
+    _listening = true;
+    final gen = _gen;
     // Bias decoding toward the words that should come next.
-    await _engine.open(path, words.skip(pos).take(30).map((w) => w.text).join(' '), (t) => _align(t, path));
+    await _engine.open(path, words.skip(pos).take(30).map((w) => w.text).join(' '), (t) {
+      if (active && gen == _gen) _align(t, path);
+    });
   }
 
   /// Re-aligns the whole transcript of this session from [_base].
@@ -143,18 +151,28 @@ class RecitationFollow extends ChangeNotifier {
   Future<void> _restart(String path) async {
     if (_restarting) return;
     _restarting = true;
+    final gen = _gen;
     await _close();
-    if (active) await _open(path);
+    if (active && gen == _gen) await _open(path);
     _restarting = false;
   }
 
-  Future<void> _close() => _engine.close();
+  Future<void> _close() async {
+    _listening = false;
+    await _engine.close();
+  }
 
+  /// Stops at once: the bar hides and the microphone closes; the model is freed
+  /// in the background (finishing a whisper pass can take a moment).
   Future<void> stop() async {
-    await _close();
-    await _engine.release();
+    if (!active && !_listening) return;
     active = false;
+    _gen++;
     notifyListeners();
+    try {
+      await _close().timeout(const Duration(seconds: 3));
+    } catch (_) {}
+    unawaited(_engine.release().catchError((_) {}));
   }
 
   /// Levenshtein similarity in 0..1.
