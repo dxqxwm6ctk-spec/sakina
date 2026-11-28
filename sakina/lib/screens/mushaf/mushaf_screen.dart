@@ -238,7 +238,7 @@ class _MushafScreenState extends State<MushafScreen> {
                   ),
                   const Spacer(),
                   GestureDetector(
-                    onTap: shell.toggleChrome,
+                    onTap: () => shell.go(AppTab.more), // the grid opens the tools (prayer, qibla, adhkar…)
                     child: Padding(
                       padding: const EdgeInsets.all(6),
                       child: SizedBox(
