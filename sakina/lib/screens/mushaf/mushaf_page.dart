@@ -3,10 +3,12 @@ import 'dart:math' as math;
 
 import 'package:flutter/rendering.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:provider/provider.dart';
 
 import '../../data/quran.dart';
 import '../../services/mushaf_source.dart';
 import '../../services/recitation_follow.dart';
+import '../../state/app_state.dart';
 import '../../theme/tokens.dart';
 import '../../util/arabic.dart';
 import '../../l10n/tr.dart';
@@ -103,6 +105,15 @@ class _MushafPageState extends State<MushafPage> {
     final l = layout;
     if (l == null) return const SizedBox.expand();
     _prepFollow(l);
+    // Bookmarked ayat on this page: their end marker takes the bookmark's colour.
+    // Selected as a string so the page rebuilds only when a bookmark changes.
+    final marks = context.select<AppState, String>((a) => [for (final b in a.bookmarks) '${b.surah}:${b.ayah}=${b.color}'].join(','));
+    _marks
+      ..clear()
+      ..addEntries([
+        for (final m in marks.split(','))
+          if (m.contains('=')) MapEntry(m.split('=')[0], Color(int.parse(m.split('=')[1]))),
+      ]);
     return LayoutBuilder(
       builder: (context, c) {
         if (l.isShort) return _shortPage(context, l, c);
@@ -126,6 +137,8 @@ class _MushafPageState extends State<MushafPage> {
   }
 
   // ---------------------------------------------------------------- recitation
+
+  final Map<String, Color> _marks = {}; // "s:a" → bookmark colour
 
   bool _following = false, _hidden = false;
   final Map<int, int> _onPage = {}; // ayah id → its words on this page
@@ -286,14 +299,16 @@ class _MushafPageState extends State<MushafPage> {
           final key = '${w.surah}:${w.ayah}';
           final on = widget.highlight == key;
           final stop = w.isEnd && widget.stop == key;
+          final mark = w.isEnd ? _marks[key] : null;
           final Widget glyph;
           if (w.isEnd && !l.isQcf) {
-            glyph = AyahMarker(number: w.glyph, size: size, stop: stop);
-          } else if (stop) {
-            // QCF end-of-ayah glyph drawn light on a green disc: the reading-stop mark.
+            glyph = AyahMarker(number: w.glyph, size: size, stop: stop, fill: mark);
+          } else if (stop || mark != null) {
+            // QCF end-of-ayah glyph drawn light on a coloured disc: green for the
+            // reading-stop mark, the bookmark's colour for a bookmarked ayah.
             glyph = Container(
               padding: EdgeInsets.symmetric(horizontal: size * .06),
-              decoration: const BoxDecoration(color: Sk.stopGreen, shape: BoxShape.circle),
+              decoration: BoxDecoration(color: stop ? Sk.stopGreen : mark, shape: BoxShape.circle),
               child: Text(w.glyph, textDirection: TextDirection.rtl, style: TextStyle(fontFamily: fam, fontSize: size, height: 1.15, color: Colors.white)),
             );
           } else {
@@ -385,10 +400,13 @@ class _MushafPageState extends State<MushafPage> {
 /// Ayah-end ornament (U+06DD in the Uthmanic Hafs font) with the number inside,
 /// used by the offline layout and flowing-text mode. [stop] fills it green.
 class AyahMarker extends StatelessWidget {
-  const AyahMarker({super.key, required this.number, required this.size, this.stop = false});
+  const AyahMarker({super.key, required this.number, required this.size, this.stop = false, this.fill});
   final String number;
   final double size;
   final bool stop;
+
+  /// Bookmark colour: the ornament sits on a disc of it (the stop mark wins).
+  final Color? fill;
   @override
   Widget build(BuildContext context) {
     final t = context.sk;
@@ -399,14 +417,14 @@ class AyahMarker extends StatelessWidget {
         alignment: Alignment.center,
         clipBehavior: Clip.none,
         children: [
-          if (stop)
+          if (stop || fill != null)
             Container(
               width: size * .8,
               height: size * .8,
               margin: EdgeInsets.only(top: size * .08),
-              decoration: const BoxDecoration(color: Sk.stopGreen, shape: BoxShape.circle),
+              decoration: BoxDecoration(color: stop ? Sk.stopGreen : fill, shape: BoxShape.circle),
             ),
-          Text('۝', style: TextStyle(fontFamily: kUthmani, fontSize: size * .9, color: stop ? Sk.stopGreen : t.mushafGold, height: 1)),
+          Text('۝', style: TextStyle(fontFamily: kUthmani, fontSize: size * .9, color: stop ? Sk.stopGreen : (fill ?? t.mushafGold), height: 1)),
           Padding(
             padding: EdgeInsets.only(top: size * .08),
             child: Text(
@@ -414,7 +432,7 @@ class AyahMarker extends StatelessWidget {
               style: TextStyle(
                 fontFamily: kSans,
                 fontSize: size * (number.length > 2 ? .3 : .38),
-                color: stop ? Colors.white : t.ink,
+                color: stop || fill != null ? Colors.white : t.ink,
                 height: 1,
                 fontWeight: FontWeight.w600,
               ),

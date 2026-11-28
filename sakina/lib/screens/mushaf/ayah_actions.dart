@@ -89,6 +89,37 @@ class _AyahActionsState extends State<_AyahActions> {
 
   void _say(String m) => toast(context, m);
 
+  bool _dragging = false;
+
+  void _dragBy(double dy) => setState(() {
+    _dragging = true;
+    _drag = (_drag + dy).clamp(0.0, 800.0);
+  });
+
+  /// Let go: far or fast enough closes; otherwise the sheet springs back.
+  void _release(double velocity) {
+    if (_drag > 110 || (velocity > 700 && _drag > 10)) {
+      Navigator.of(context).pop();
+      return;
+    }
+    setState(() {
+      _dragging = false;
+      _drag = 0;
+    });
+  }
+
+  /// The tafsir text pulled down from its top drags the sheet down too.
+  bool _onBodyScroll(ScrollNotification n) {
+    if (n is OverscrollNotification && n.overscroll < 0 && n.dragDetails != null) {
+      _dragBy(-n.overscroll);
+    } else if (n is ScrollUpdateNotification && _drag > 0 && n.dragDetails != null && (n.scrollDelta ?? 0) > 0) {
+      _dragBy(-(n.scrollDelta ?? 0));
+    } else if (n is ScrollEndNotification && _dragging) {
+      _release(n.dragDetails?.primaryVelocity ?? 0);
+    }
+    return false;
+  }
+
   @override
   Widget build(BuildContext context) {
     final mq = MediaQuery.of(context);
@@ -99,8 +130,28 @@ class _AyahActionsState extends State<_AyahActions> {
         type: MaterialType.transparency,
         child: Stack(
           children: [
-            Positioned(left: 10, right: 10, bottom: sheetH + 10 + mq.padding.bottom * .4 + 14, child: _card(context)),
-            Positioned(left: 10, right: 10, bottom: 10 + mq.padding.bottom * .4 - _drag, height: sheetH, child: _sheet(context)),
+            // Swiping down moves the card and the sheet together; far enough closes them.
+            AnimatedPositioned(
+              duration: _dragging ? Duration.zero : const Duration(milliseconds: 220),
+              curve: Curves.easeOutCubic,
+              left: 10,
+              right: 10,
+              bottom: sheetH + 10 + mq.padding.bottom * .4 + 14 - _drag,
+              child: GestureDetector(
+                onVerticalDragUpdate: (d) => _dragBy(d.delta.dy),
+                onVerticalDragEnd: (d) => _release(d.primaryVelocity ?? 0),
+                child: _card(context),
+              ),
+            ),
+            AnimatedPositioned(
+              duration: _dragging ? Duration.zero : const Duration(milliseconds: 220),
+              curve: Curves.easeOutCubic,
+              left: 10,
+              right: 10,
+              bottom: 10 + mq.padding.bottom * .4 - _drag,
+              height: sheetH,
+              child: _sheet(context),
+            ),
           ],
         ),
       ),
@@ -267,11 +318,17 @@ class _AyahActionsState extends State<_AyahActions> {
     );
   }
 
-  Widget _sheet(BuildContext context) => AnimatedSwitcher(
-    duration: const Duration(milliseconds: 200),
-    child: _picking
-        ? KeyedSubtree(key: const ValueKey('bm'), child: _bookmarkSheet(context))
-        : KeyedSubtree(key: const ValueKey('tf'), child: _tafsirSheet(context)),
+  // A vertical drag anywhere on the sheet moves it; inside the tafsir text the
+  // list scrolls first and hands over a pull from its top (see _onBodyScroll).
+  Widget _sheet(BuildContext context) => GestureDetector(
+    onVerticalDragUpdate: (d) => _dragBy(d.delta.dy),
+    onVerticalDragEnd: (d) => _release(d.primaryVelocity ?? 0),
+    child: AnimatedSwitcher(
+      duration: const Duration(milliseconds: 200),
+      child: _picking
+          ? KeyedSubtree(key: const ValueKey('bm'), child: _bookmarkSheet(context))
+          : KeyedSubtree(key: const ValueKey('tf'), child: _tafsirSheet(context)),
+    ),
   );
 
   Widget _bookmarkSheet(BuildContext context) {
@@ -412,14 +469,8 @@ class _AyahActionsState extends State<_AyahActions> {
         children: [
           GestureDetector(
             behavior: HitTestBehavior.opaque,
-            onVerticalDragUpdate: (d) => setState(() => _drag = (_drag - d.delta.dy).clamp(-400.0, 0.0)),
-            onVerticalDragEnd: (d) {
-              if (_drag < -90 || d.primaryVelocity! > 700) {
-                nav.pop();
-              } else {
-                setState(() => _drag = 0);
-              }
-            },
+            onVerticalDragUpdate: (d) => _dragBy(d.delta.dy),
+            onVerticalDragEnd: (d) => _release(d.primaryVelocity ?? 0),
             child: Column(
               children: [
                 const SizedBox(height: 8),
@@ -518,7 +569,11 @@ class _AyahActionsState extends State<_AyahActions> {
                     ? tr('يحتاج هذا اتصالاً بالإنترنت، أو حمّل التفسير من «إدارة التحميلات» في الإعدادات ليعمل دون اتصال.')
                     : (snap.data!.$1.isEmpty ? tr('لا يوجد نص لهذه الآية في هذا المصدر.') : snap.data!.$1);
                 final english = !TafsirService.I.isRtl(_sources[src].$2) && !snap.hasError;
-                return ListView(
+                return NotificationListener<ScrollNotification>(
+                  onNotification: _onBodyScroll,
+                  child: ListView(
+                  // Clamping, so a pull down at the top reaches the sheet instead of bouncing.
+                  physics: const ClampingScrollPhysics(),
                   padding: const EdgeInsets.fromLTRB(26, 18, 26, 20),
                   children: [
                     if (snap.data?.$2 != null) ...[
@@ -535,6 +590,7 @@ class _AyahActionsState extends State<_AyahActions> {
                       style: english ? TextStyle(fontSize: 19, height: 1.6, color: ink) : sans(20, color: ink, height: 1.75),
                     ),
                   ],
+                  ),
                 );
               },
             ),
