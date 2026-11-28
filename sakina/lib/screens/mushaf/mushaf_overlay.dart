@@ -20,6 +20,7 @@ import '../shell.dart';
 import '../tafsir_screen.dart';
 import '../../l10n/tr.dart';
 import 'browse_pages.dart';
+import 'reciter_sheet.dart';
 import '../../services/recitation_follow.dart';
 import 'follow_bar.dart';
 
@@ -266,11 +267,19 @@ class _PlayerBar extends StatelessWidget {
     return SizedBox(
       height: 66, // same as the recitation row, so switching does not move the panel
       child: Row(children: [
+        // The reciter's name opens the reciter picker.
         Expanded(
-          child: Column(mainAxisAlignment: MainAxisAlignment.center, crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text((audio.playingReciter ?? audio.reciter).name, maxLines: 1, overflow: TextOverflow.ellipsis, style: sans(14, w: FontWeight.w600, color: t.ink)),
-            Text(sub, maxLines: 1, overflow: TextOverflow.ellipsis, style: sans(12, color: t.muted)),
-          ]),
+          child: GestureDetector(
+            behavior: HitTestBehavior.opaque,
+            onTap: () => showReciterSheet(context),
+            child: Column(mainAxisAlignment: MainAxisAlignment.center, crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Row(children: [
+                Flexible(child: Text((audio.playingReciter ?? audio.reciter).name, maxLines: 1, overflow: TextOverflow.ellipsis, style: sans(14, w: FontWeight.w600, color: t.ink))),
+                Icon(Icons.expand_more_rounded, size: 18, color: t.muted),
+              ]),
+              Text(sub, maxLines: 1, overflow: TextOverflow.ellipsis, style: sans(12, color: t.muted)),
+            ]),
+          ),
         ),
         _IconBtn(icon: Icons.skip_next_rounded, label: tr('الآية السابقة'), onTap: loaded ? audio.prev : () {}),
         GestureDetector(
