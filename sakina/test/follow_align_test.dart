@@ -1,0 +1,57 @@
+import 'package:flutter_test/flutter_test.dart';
+import 'package:sakina/data/quran.dart';
+import 'package:sakina/services/recitation_follow.dart';
+
+List<FollowWord> _ws(String s) {
+  final a = Ayah(1, 2, 148, 22, 0, 0, 2, s, s);
+  return [for (final w in s.split(' ')) FollowWord(a, w)];
+}
+
+const ayah = 'ولكل وجهة هو موليها فاستبقوا الخيرات أين ما تكونوا يأت بكم الله جميعا إن الله على كل شيء قدير';
+
+Map<WordState, int> _run(String heard) {
+  final f = RecitationFollow.I;
+  f.debugAlign(_ws(ayah), heard);
+  final m = {for (final s in WordState.values) s: 0};
+  for (final w in f.words) {
+    m[w.state] = m[w.state]! + 1;
+  }
+  return m;
+}
+
+void main() {
+  test('noisy but correct recitation has no misses', () {
+    final r = _run('ولكل وجهه هو موليها فاستبقو الخيرات اينما تكونوا يات بكم الله جميعا ان الله علي كل شي قدير');
+    expect(r[WordState.missed], 0);
+    expect(RecitationFollow.I.pos, 19);
+  });
+  test('garbled words in between do not cause misses', () {
+    final r = _run('ولكل وجه هوا مولي ها فستبقوا الخير ات اين ما تكون يأتي بكم الله جميع ان الله على كل شيء قدير');
+    expect(r[WordState.missed], 0);
+  });
+  test('short common words do not jump ahead', () {
+    final r = _run('ولكل وجهة هو موليها فاستبقوا الخيرات أين ما تكونوا يأت بكم الله');
+    expect(r[WordState.missed], 0);
+    expect(RecitationFollow.I.pos, 12);
+  });
+  test('a really skipped phrase is flagged', () {
+    final r = _run('ولكل وجهة هو موليها أين ما تكونوا يأت بكم');
+    expect(r[WordState.missed], 2);
+  });
+  test('unstable last word never jumps', () {
+    final r = _run('ولكل وجهة هو قدير');
+    expect(r[WordState.missed], 0);
+    expect(RecitationFollow.I.pos, 3);
+  });
+  test('words the model joins or splits still count as read', () {
+    final r = _run('ولكل وجهة هو مولي ها فاستبقوا الخيرات اينما تكونوا يأت بكم الله جميعا');
+    expect(r[WordState.missed], 0);
+    expect(RecitationFollow.I.pos, 13);
+  });
+  test('one wrong word is flagged once the reader moves on', () {
+    final r = _run('ولكل وجهة هو موليها فاستبقوا الخيرات أين ما تكونوا يأت بكم الله جميعا');
+    expect(r[WordState.missed], 0);
+    final r2 = _run('ولكل وجهة هو موليها الخيرات أين ما تكونوا');
+    expect(r2[WordState.missed], 1);
+  });
+}
