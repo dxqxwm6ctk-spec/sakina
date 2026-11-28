@@ -35,8 +35,31 @@ void main() {
     expect(RecitationFollow.I.pos, 12);
   });
   test('a really skipped phrase is flagged', () {
-    final r = _run('ولكل وجهة هو موليها أين ما تكونوا يأت بكم');
-    expect(r[WordState.missed], 2);
+    final r = _run('ولكل وجهة هو موليها تكونوا يأت بكم الله');
+    expect(r[WordState.missed], 4);
+  });
+  test('one or two words the model drops are not mistakes', () {
+    final r = _run('ولكل وجهة هو موليها الخيرات أين ما تكونوا يأت بكم');
+    expect(r[WordState.missed], 0);
+    expect(RecitationFollow.I.pos, 11);
+  });
+  test('a lone stray match ahead does not jump', () {
+    // «الله» heard by mistake, then the reader carries on from where they were.
+    final r = _run('ولكل وجهة الله هو موليها فاستبقوا');
+    expect(r[WordState.missed], 0);
+    expect(RecitationFollow.I.pos, 5);
+  });
+  test('a long session aligns incrementally with the same result', () {
+    final f = RecitationFollow.I;
+    final ws = _ws(ayah);
+    f.debugAlign(ws, '');
+    final full = 'ولكل وجهة هو موليها فاستبقوا الخيرات أين ما تكونوا يأت بكم الله جميعا إن الله على كل شيء قدير'.split(' ');
+    // Grow the transcript one word at a time, as the model's partials do.
+    for (var n = 1; n <= full.length; n++) {
+      f.debugPartial(full.take(n).join(' '));
+    }
+    expect(f.pos, 19);
+    expect(f.words.where((w) => w.state == WordState.missed), isEmpty);
   });
   test('unstable last word never jumps', () {
     final r = _run('ولكل وجهة هو قدير');
@@ -48,10 +71,5 @@ void main() {
     expect(r[WordState.missed], 0);
     expect(RecitationFollow.I.pos, 13);
   });
-  test('one wrong word is flagged once the reader moves on', () {
-    final r = _run('ولكل وجهة هو موليها فاستبقوا الخيرات أين ما تكونوا يأت بكم الله جميعا');
-    expect(r[WordState.missed], 0);
-    final r2 = _run('ولكل وجهة هو موليها الخيرات أين ما تكونوا');
-    expect(r2[WordState.missed], 1);
-  });
+
 }

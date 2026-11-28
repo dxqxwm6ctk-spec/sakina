@@ -131,6 +131,7 @@ class RecitationFollow extends ChangeNotifier {
     pos = 0;
     _base = 0;
     _marked = 0;
+    _unfreeze();
   }
 
   /// Opens the recitation dock on the page that starts with [from].
@@ -227,6 +228,7 @@ class RecitationFollow extends ChangeNotifier {
   Future<void> _open(String path) async {
     if (!active) return;
     _base = pos;
+    _unfreeze();
     _listening = true;
     final gen = _gen;
     // Bias decoding toward the words that should come next.
@@ -237,48 +239,106 @@ class RecitationFollow extends ChangeNotifier {
 
   int _marked = 0; // one past the last word the previous pass coloured
 
+  // The transcript only grows: all but its last words stop changing. The
+  // alignment of that settled prefix is kept, so each partial re-reads only
+  // its tail (and a long recitation never needs a fresh whisper session).
+  List<String> _fzHeard = const [];
+  int _fzP = 0;
+
+  void _unfreeze() {
+    _fzHeard = const [];
+    _fzP = _base;
+  }
+
   @visibleForTesting
   void debugAlign(List<FollowWord> ws, String transcript) {
     words
       ..clear()
       ..addAll(ws);
     pos = _base = _marked = 0;
+    _unfreeze();
     _align(transcript, '');
   }
 
-  /// Re-aligns the whole transcript of this session from [_base].
+  @visibleForTesting
+  void debugPartial(String transcript) => _align(transcript, '');
+
+  /// Words at the end of a partial that may still change.
+  static const _unsettled = 12;
+
+  /// Aligns the session transcript with the expected words from [_base].
   ///
-  /// The model's transcript is noisy, so a word only counts as missed when the
-  /// reader clearly went on past it: the next word is preferred, a jump ahead
-  /// needs a strong match on a word of three letters or more, and the last
-  /// heard word (still being decoded) never jumps.
+  /// The model's transcript is noisy and it drops a word now and then
+  /// (notably where it commits a window every ~25 s), so:
+  /// * the next expected word is preferred, even when spelled a little off;
+  /// * a jump ahead needs a strong match on a word of three letters or more,
+  ///   confirmed by the next heard word following on; the last heard word
+  ///   (still being decoded) never jumps;
+  /// * a gap of one or two words is taken as the model's drop, not the
+  ///   reader's: only a longer gap counts as missed.
   void _align(String transcript, String path) {
     final heard = normalizeArabic(transcript).split(' ').where((w) => w.isNotEmpty).toList();
-    // Each pass reads the session from its start: clear what the last pass coloured.
-    for (var k = _base; k < math.min(_marked, words.length); k++) {
-      words[k].state = WordState.pending;
+    var i0 = 0, p = _base;
+    final fz = _fzHeard.length;
+    if (fz > 0 && heard.length >= fz && _samePrefix(heard, _fzHeard)) {
+      i0 = fz;
+      p = _fzP;
+    } else {
+      _unfreeze();
     }
-    var p = _base;
-    for (var i = 0; i < heard.length; i++) {
+    // Clear what the last pass coloured after the settled point.
+    for (var k = p; k < math.min(_marked, words.length); k++) {
+      if (words[k].state != WordState.hinted) words[k].state = WordState.pending;
+    }
+    var settledI = 0, settledP = p;
+    for (var i = i0; i < heard.length; i++) {
       final h = heard[i];
       final next = i + 1 < heard.length ? heard[i + 1] : null;
       final last = i == heard.length - 1;
       final m = _match(h, next, p, allowSkip: !last && h.length >= 3);
-      if (m == null) continue;
-      for (var k = p; k < m.start; k++) {
-        words[k].state = WordState.missed;
+      if (m != null) {
+        final gap = m.start - p;
+        final after = i + (m.usedNext ? 2 : 1);
+        if (gap > 0 && !_followsOn(heard, after, m.end)) {
+          // An unconfirmed jump: more likely noise than a skip.
+        } else {
+          for (var k = p; k < m.start; k++) {
+            words[k].state = gap <= 2 ? WordState.read : WordState.missed;
+          }
+          for (var k = m.start; k < m.end; k++) {
+            words[k].state = WordState.read;
+          }
+          p = m.end;
+          if (m.usedNext) i++;
+        }
       }
-      for (var k = m.start; k < m.end; k++) {
-        words[k].state = WordState.read;
+      if (i + 1 <= heard.length - _unsettled) {
+        settledI = i + 1;
+        settledP = p;
       }
-      p = m.end;
-      if (m.usedNext) i++;
+    }
+    if (settledI > fz) {
+      _fzHeard = heard.sublist(0, settledI);
+      _fzP = settledP;
     }
     _marked = math.max(p, _marked);
     if (p != pos) pos = p;
     notifyListeners();
-    // Keep each whisper session short so decoding stays fast.
-    if (heard.length > 45) _restart(path);
+  }
+
+  static bool _samePrefix(List<String> a, List<String> prefix) {
+    for (var k = 0; k < prefix.length; k++) {
+      if (a[k] != prefix[k]) return false;
+    }
+    return true;
+  }
+
+  /// Whether heard word [i] carries on from expected word [e] (or the one after).
+  bool _followsOn(List<String> heard, int i, int e) {
+    if (i >= heard.length || e >= words.length) return false;
+    final h = heard[i], hs = skeleton(h);
+    if (_sim(h, hs, words[e].norm, words[e].skel) >= .6) return true;
+    return e + 1 < words.length && _sim(h, hs, words[e + 1].norm, words[e + 1].skel) >= .75;
   }
 
   /// Best place for heard word [h] at or after expected word [p]. Also tries the
