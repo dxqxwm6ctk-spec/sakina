@@ -53,7 +53,9 @@ jobs:
   upload:
     name: Build & upload to TestFlight
     needs: preflight
-    runs-on: macos-26
+    # Apple requires the iOS 27 SDK from April 2027 (ITMS-90725); the xcode-27
+    # image carries Xcode 27.x, the macos-26 one stops at 26.6.
+    runs-on: xcode-27
     timeout-minutes: 60
     steps:
       - uses: actions/checkout@v4
