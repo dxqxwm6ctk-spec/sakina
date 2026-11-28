@@ -192,15 +192,18 @@ class _MushafScreenState extends State<MushafScreen> {
     final juz = Quran.I.juzOfPage(p);
     final bm = st.bookmarkOnPage(p) != null;
     return SizedBox(
-      height: material ? 56 : 44,
+      height: material ? 56 : 48,
       child: Padding(
-        padding: const EdgeInsetsDirectional.only(start: 20, end: 18),
+        // The iOS row reaches the screen edges so the corners answer too; its
+        // controls keep their inset inside their own tap areas.
+        padding: material ? const EdgeInsetsDirectional.only(start: 12, end: 12) : EdgeInsets.zero,
         child: material
             ? Row(
                 children: [
                   GestureDetector(
+                    behavior: HitTestBehavior.opaque,
                     onTap: () => shell.go(AppTab.fihris),
-                    child: Text(surah.name, style: amiri(19, color: t.ink)),
+                    child: Padding(padding: const EdgeInsets.symmetric(vertical: 12), child: Text(surah.name, style: amiri(19, color: t.ink))),
                   ),
                   Expanded(
                     child: Text(
@@ -210,70 +213,93 @@ class _MushafScreenState extends State<MushafScreen> {
                     ),
                   ),
                   GestureDetector(
+                    behavior: HitTestBehavior.opaque,
                     onTap: () => st.toggleBookmark(p),
-                    child: Ribbon(color: t.mushafGold, width: 12, height: 18, inner: bm ? null : t.page),
+                    child: Padding(
+                      padding: const EdgeInsets.fromLTRB(16, 12, 4, 12),
+                      child: Ribbon(color: t.mushafGold, width: 12, height: 18, inner: bm ? null : t.page),
+                    ),
                   ),
                 ],
               )
+            // Each control answers anywhere in its share of the row (the full
+            // height, with room around it), not only on its glyphs.
             : Row(
+                // Stretched, so each tap area spans the row's full height.
+                crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  GestureDetector(
-                    onTap: () => shell.go(AppTab.fihris),
-                    child: Row(
-                      children: [
-                        Text(surah.name, style: sans(15, color: t.ink)),
-                        const SizedBox(width: 8),
-                        Container(
-                          width: 12,
-                          height: 12,
-                          alignment: Alignment.center,
-                          decoration: BoxDecoration(color: t.mushafGold, borderRadius: BorderRadius.circular(3)),
-                          child: Text(
-                            '‹',
-                            style: TextStyle(fontSize: 9, height: 1, fontWeight: FontWeight.w700, color: t.page),
+                  Expanded(
+                    child: GestureDetector(
+                      behavior: HitTestBehavior.opaque,
+                      onTap: () => shell.go(AppTab.fihris),
+                      child: Padding(
+                        padding: const EdgeInsetsDirectional.only(start: 20),
+                        child: Row(
+                        children: [
+                          Flexible(child: Text(surah.name, maxLines: 1, overflow: TextOverflow.ellipsis, style: sans(15, color: t.ink))),
+                          const SizedBox(width: 8),
+                          Container(
+                            width: 12,
+                            height: 12,
+                            alignment: Alignment.center,
+                            decoration: BoxDecoration(color: t.mushafGold, borderRadius: BorderRadius.circular(3)),
+                            child: Text(
+                              '‹',
+                              style: TextStyle(fontSize: 9, height: 1, fontWeight: FontWeight.w700, color: t.page),
+                            ),
                           ),
-                        ),
-                      ],
+                        ],
+                      ),
+                      ),
                     ),
                   ),
-                  const Spacer(),
                   GestureDetector(
+                    behavior: HitTestBehavior.opaque,
                     onTap: () => shell.go(AppTab.more), // the grid opens the tools (prayer, qibla, adhkar…)
-                    child: Padding(
-                      padding: const EdgeInsets.all(6),
-                      child: SizedBox(
-                        width: 19,
-                        height: 19,
-                        child: Wrap(
-                          spacing: 3,
-                          runSpacing: 3,
-                          children: [
-                            for (var i = 0; i < 4; i++)
-                              Container(
-                                width: 8,
-                                height: 8,
-                                decoration: BoxDecoration(
-                                  border: Border.all(color: t.mushafGold, width: 1.5),
-                                  borderRadius: BorderRadius.circular(2),
+                    child: SizedBox(
+                      width: 72,
+                      height: double.infinity,
+                      child: Center(
+                        child: SizedBox(
+                          width: 19,
+                          height: 19,
+                          child: Wrap(
+                            spacing: 3,
+                            runSpacing: 3,
+                            children: [
+                              for (var i = 0; i < 4; i++)
+                                Container(
+                                  width: 8,
+                                  height: 8,
+                                  decoration: BoxDecoration(
+                                    border: Border.all(color: t.mushafGold, width: 1.5),
+                                    borderRadius: BorderRadius.circular(2),
+                                  ),
                                 ),
-                              ),
-                          ],
+                            ],
+                          ),
                         ),
                       ),
                     ),
                   ),
-                  const Spacer(),
-                  GestureDetector(
-                    onTap: () {
-                      st.toggleBookmark(p);
-                      HapticFeedback.selectionClick();
-                    },
-                    child: Row(
-                      children: [
-                        Text(tr('الجزء {0}', [ar(juz)]), style: sans(15, color: t.ink)),
-                        const SizedBox(width: 8),
-                        Ribbon(color: t.mushafGold, inner: bm ? t.mushafGold : t.page),
-                      ],
+                  Expanded(
+                    child: GestureDetector(
+                      behavior: HitTestBehavior.opaque,
+                      onTap: () {
+                        st.toggleBookmark(p);
+                        HapticFeedback.selectionClick();
+                      },
+                      child: Padding(
+                        padding: const EdgeInsetsDirectional.only(end: 18),
+                        child: Row(
+                          mainAxisAlignment: MainAxisAlignment.end,
+                          children: [
+                            Text(tr('الجزء {0}', [ar(juz)]), style: sans(15, color: t.ink)),
+                            const SizedBox(width: 8),
+                            Ribbon(color: t.mushafGold, inner: bm ? t.mushafGold : t.page),
+                          ],
+                        ),
+                      ),
                     ),
                   ),
                 ],
