@@ -229,11 +229,18 @@ class RecitationFollow extends ChangeNotifier {
     if (!active) return;
     _base = pos;
     _unfreeze();
+    _commits.clear();
+    _clock
+      ..reset()
+      ..start();
+    _nextCommit = _commitSeconds;
     _listening = true;
     final gen = _gen;
     // Bias decoding toward the words that should come next.
     await _engine.open(path, words.skip(pos).take(30).map((w) => w.text).join(' '), (t) {
-      if (active && gen == _gen) _align(t, path);
+      if (!active || gen != _gen) return;
+      _noteCommit(t);
+      _align(t, path);
     });
   }
 
@@ -250,13 +257,34 @@ class RecitationFollow extends ChangeNotifier {
     _fzP = _base;
   }
 
+  // The live model decodes a window of audio and commits it once it passes
+  // ~25 s, starting a new one; a word straddling that cut can be lost. The
+  // transcript position of each cut is estimated from the session clock, and
+  // only there is a short gap forgiven.
+  static const _commitSeconds = 25.0;
+  final _clock = Stopwatch();
+  double _nextCommit = _commitSeconds;
+  final List<int> _commits = []; // heard-word index of each estimated cut
+
+  void _noteCommit(String transcript) {
+    final t = _clock.elapsedMilliseconds / 1000;
+    if (t < _nextCommit) return;
+    _commits.add(normalizeArabic(transcript).split(' ').where((w) => w.isNotEmpty).length);
+    _nextCommit = t + _commitSeconds;
+  }
+
+  bool _nearCommit(int heardIndex) => _commits.any((c) => (heardIndex - c).abs() <= 4);
+
   @visibleForTesting
-  void debugAlign(List<FollowWord> ws, String transcript) {
+  void debugAlign(List<FollowWord> ws, String transcript, {List<int> commits = const []}) {
     words
       ..clear()
       ..addAll(ws);
     pos = _base = _marked = 0;
     _unfreeze();
+    _commits
+      ..clear()
+      ..addAll(commits);
     _align(transcript, '');
   }
 
@@ -274,8 +302,8 @@ class RecitationFollow extends ChangeNotifier {
   /// * a jump ahead needs a strong match on a word of three letters or more,
   ///   confirmed by the next heard word following on; the last heard word
   ///   (still being decoded) never jumps;
-  /// * a gap of one or two words is taken as the model's drop, not the
-  ///   reader's: only a longer gap counts as missed.
+  /// * a skipped word counts as missed, except a gap of one or two words
+  ///   right at one of the model's window cuts, where it drops words itself.
   void _align(String transcript, String path) {
     final heard = normalizeArabic(transcript).split(' ').where((w) => w.isNotEmpty).toList();
     var i0 = 0, p = _base;
@@ -302,8 +330,10 @@ class RecitationFollow extends ChangeNotifier {
         if (gap > 0 && !_followsOn(heard, after, m.end)) {
           // An unconfirmed jump: more likely noise than a skip.
         } else {
+          // A word or two lost at a window cut is the model's, not the reader's.
+          final forgiven = gap <= 2 && _nearCommit(i);
           for (var k = p; k < m.start; k++) {
-            words[k].state = gap <= 2 ? WordState.read : WordState.missed;
+            words[k].state = forgiven ? WordState.read : WordState.missed;
           }
           for (var k = m.start; k < m.end; k++) {
             words[k].state = WordState.read;

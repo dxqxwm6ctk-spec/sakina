@@ -9,9 +9,9 @@ List<FollowWord> _ws(String s) {
 
 const ayah = 'ولكل وجهة هو موليها فاستبقوا الخيرات أين ما تكونوا يأت بكم الله جميعا إن الله على كل شيء قدير';
 
-Map<WordState, int> _run(String heard) {
+Map<WordState, int> _run(String heard, {List<int> commits = const []}) {
   final f = RecitationFollow.I;
-  f.debugAlign(_ws(ayah), heard);
+  f.debugAlign(_ws(ayah), heard, commits: commits);
   final m = {for (final s in WordState.values) s: 0};
   for (final w in f.words) {
     m[w.state] = m[w.state]! + 1;
@@ -38,10 +38,20 @@ void main() {
     final r = _run('ولكل وجهة هو موليها تكونوا يأت بكم الله');
     expect(r[WordState.missed], 4);
   });
-  test('one or two words the model drops are not mistakes', () {
+  test('a single forgotten word is flagged', () {
     final r = _run('ولكل وجهة هو موليها الخيرات أين ما تكونوا يأت بكم');
+    expect(r[WordState.missed], 1);
+    expect(RecitationFollow.I.words[4].state, WordState.missed);
+  });
+  test('a word or two lost at the model\'s window cut are not mistakes', () {
+    // The model committed its window after «موليها» (4 heard words).
+    final r = _run('ولكل وجهة هو موليها أين ما تكونوا يأت بكم', commits: [4]);
     expect(r[WordState.missed], 0);
     expect(RecitationFollow.I.pos, 11);
+  });
+  test('a longer gap at a window cut is still flagged', () {
+    final r = _run('ولكل وجهة هو موليها تكونوا يأت بكم الله', commits: [4]);
+    expect(r[WordState.missed], 4);
   });
   test('a lone stray match ahead does not jump', () {
     // «الله» heard by mistake, then the reader carries on from where they were.
