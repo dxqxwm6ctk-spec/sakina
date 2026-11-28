@@ -303,7 +303,9 @@ class RecitationFollow extends ChangeNotifier {
   ///   confirmed by the next heard word following on; the last heard word
   ///   (still being decoded) never jumps;
   /// * a skipped word counts as missed, except a gap of one or two words
-  ///   right at one of the model's window cuts, where it drops words itself.
+  ///   right at one of the model's window cuts, where it drops words itself;
+  /// * going back to re-read is followed: the place moves back, what was read
+  ///   stays read, and a missed word read again turns right.
   void _align(String transcript, String path) {
     final heard = normalizeArabic(transcript).split(' ').where((w) => w.isNotEmpty).toList();
     var i0 = 0, p = _base;
@@ -324,6 +326,21 @@ class RecitationFollow extends ChangeNotifier {
       final next = i + 1 < heard.length ? heard[i + 1] : null;
       final last = i == heard.length - 1;
       final m = _match(h, next, p, allowSkip: !last && h.length >= 3);
+      // Going back to re-read (the ayah again, or a few words to fix a slip):
+      // follow the reader back. Words already read stay shown, and a word
+      // marked missed turns right once it is read.
+      if (m == null || m.start > p) {
+        final b = _backTo(heard, i, p);
+        if (b != null) {
+          words[b].state = WordState.read;
+          p = b + 1;
+          if (i + 1 <= heard.length - _unsettled) {
+            settledI = i + 1;
+            settledP = p;
+          }
+          continue;
+        }
+      }
       if (m != null) {
         final gap = m.start - p;
         final after = i + (m.usedNext ? 2 : 1);
@@ -354,6 +371,24 @@ class RecitationFollow extends ChangeNotifier {
     _marked = math.max(p, _marked);
     if (p != pos) pos = p;
     notifyListeners();
+  }
+
+  /// How far back a re-reading is looked for: about the ayah before.
+  static const _backReach = 30;
+
+  /// The earlier word heard word [i] re-reads, when the reader went back:
+  /// a close match on the nearest earlier word, with the next heard word
+  /// following on from it (so a common word heard alone does not pull back).
+  int? _backTo(List<String> heard, int i, int p) {
+    if (p == 0 || i + 1 >= heard.length) return null;
+    final h = heard[i], hs = skeleton(h);
+    for (var b = p - 1; b >= math.max(0, p - _backReach); b--) {
+      final w = words[b];
+      final s = _sim(h, hs, w.norm, w.skel);
+      if (s < (h.length >= 3 ? .8 : .99)) continue;
+      if (_followsOn(heard, i + 1, b + 1)) return b;
+    }
+    return null;
   }
 
   static bool _samePrefix(List<String> a, List<String> prefix) {

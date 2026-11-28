@@ -82,4 +82,27 @@ void main() {
     expect(RecitationFollow.I.pos, 13);
   });
 
+  test('going back to fix a forgotten word clears the mistake', () {
+    final r = _run('ولكل وجهة هو موليها الخيرات أين فاستبقوا الخيرات أين ما تكونوا');
+    expect(r[WordState.missed], 0);
+    expect(RecitationFollow.I.pos, 9);
+  });
+  test('re-reading the ayah from its start is followed', () {
+    final r = _run('ولكل وجهة هو موليها ولكل وجهة هو موليها فاستبقوا');
+    expect(r[WordState.missed], 0);
+    expect(RecitationFollow.I.pos, 5);
+  });
+  test('words already read stay shown while re-reading', () {
+    _run('ولكل وجهة هو موليها فاستبقوا الخيرات ولكل وجهة');
+    final f = RecitationFollow.I;
+    expect(f.pos, 2);
+    for (var k = 0; k < 6; k++) {
+      expect(f.words[k].state, WordState.read);
+    }
+  });
+  test('a repeated common word alone does not pull back', () {
+    final r = _run('ولكل وجهة هو موليها فاستبقوا الخيرات أين ما تكونوا يأت بكم الله جميعا إن الله على');
+    expect(r[WordState.missed], 0);
+    expect(RecitationFollow.I.pos, 16);
+  });
 }
