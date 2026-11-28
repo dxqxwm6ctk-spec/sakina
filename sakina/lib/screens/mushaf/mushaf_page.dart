@@ -100,11 +100,21 @@ class _MushafPageState extends State<MushafPage> {
     return LayoutBuilder(
       builder: (context, c) {
         if (l.isShort) return _shortPage(context, l, c);
-        final rowH = c.maxHeight / 15;
-        final sizes = _fit(l, c.maxWidth - 4, rowH, rowH * (l.isQcf ? .6 : .52));
-        return Column(
+        final width = c.maxWidth - 4;
+        final ratio = l.isQcf ? .6 : .52;
+        // A box wider than it is tall (landscape) would squash the fifteen lines
+        // into a strip, so the page keeps the printed proportions instead: the
+        // glyphs fill the width and the page scrolls under the viewport.
+        final rowH = c.maxWidth > c.maxHeight
+            ? math.max(c.maxHeight / 15, _naturalRow(l, width, ratio))
+            : c.maxHeight / 15;
+        final sizes = _fit(l, width, rowH, rowH * ratio);
+        final page = Column(
           children: [for (final (i, line) in l.lines.indexed) SizedBox(height: rowH, child: _line(context, l, line, sizes[i], rowH))],
         );
+        final full = rowH * l.lines.length;
+        if (full <= c.maxHeight + 1) return page;
+        return SingleChildScrollView(child: SizedBox(height: full, child: page));
       },
     );
   }
@@ -113,12 +123,15 @@ class _MushafPageState extends State<MushafPage> {
   /// Mushaf: space above, the title frame about a third of the way down, then
   /// larger centred lines.
   Widget _shortPage(BuildContext context, PageLayout l, BoxConstraints c) {
-    final h = c.maxHeight;
-    final rowH = math.min(h * .068, 62.0);
-    final headerH = math.min(h * .058, 50.0);
-    final width = math.min(c.maxWidth * .9, 560.0);
+    // Landscape: the page keeps its upright proportions and scrolls, rather than
+    // shrinking to a strip the width of the screen.
+    final wide = c.maxWidth > c.maxHeight;
+    final h = wide ? c.maxWidth * 1.25 : c.maxHeight;
+    final rowH = wide ? h * .068 : math.min(h * .068, 62.0);
+    final headerH = wide ? h * .058 : math.min(h * .058, 50.0);
+    final width = math.min(c.maxWidth * .9, wide ? c.maxWidth * .62 : 560.0);
     final sizes = _fit(l, width, rowH, rowH * .52);
-    final children = <Widget>[SizedBox(height: h * .2)];
+    final children = <Widget>[SizedBox(height: h * (wide ? .1 : .2))];
     for (final (i, line) in l.lines.indexed) {
       if (line.kind == LineKind.header) {
         children
@@ -130,7 +143,34 @@ class _MushafPageState extends State<MushafPage> {
         );
       }
     }
-    return Column(children: children);
+    if (!wide) return Column(children: children);
+    // Landscape: the page is taller than the viewport, so it scrolls and ends
+    // with its last line instead of a stretch of empty paper.
+    return SingleChildScrollView(child: Column(mainAxisSize: MainAxisSize.min, children: children));
+  }
+
+  /// Row height the page wants when its glyphs fill [width]: the median line is
+  /// sized to the width, and the row follows it by the same ratio the upright
+  /// layout uses. Fifteen of these make a page with the printed proportions.
+  final Map<String, double> _rowCache = {};
+  double _naturalRow(PageLayout l, double width, double ratio) {
+    final key = '${l.page}|${l.fontFamily}|${width.round()}';
+    final hit = _rowCache[key];
+    if (hit != null) return hit;
+    const base = 20.0;
+    final sizes = <double>[];
+    for (final line in l.lines) {
+      if (line.kind != LineKind.text) continue;
+      var natural = 0.0;
+      for (final w in line.words) {
+        natural += w.isEnd && !l.isQcf ? base * 1.05 : _measure(w.glyph, l.fontFamily ?? kUthmani, base);
+      }
+      final gaps = l.isQcf ? 0.0 : (line.words.length - 1) * 3.0;
+      sizes.add(base * (width - gaps) / math.max(natural, 1));
+    }
+    sizes.sort();
+    final med = sizes.isEmpty ? 0.0 : sizes[sizes.length ~/ 2];
+    return _rowCache[key] = med / ratio;
   }
 
   // Font sizes: each line gets the largest size that fits, then capped by the
@@ -186,7 +226,7 @@ class _MushafPageState extends State<MushafPage> {
       case LineKind.empty:
         return const SizedBox.shrink();
       case LineKind.header:
-        return SurahHeader(surah: line.surah, height: math.min(rowH - 4, 46));
+        return SurahHeader(surah: line.surah, height: rowH - 4);
       case LineKind.basmala:
         return Center(child: Basmala(height: rowH * .78, color: t.ink));
       case LineKind.text:
