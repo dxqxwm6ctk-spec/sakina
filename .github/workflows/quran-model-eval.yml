@@ -1,0 +1,84 @@
+name: Quran ASR model comparison (one-off)
+
+# Compares the shipped model (tarteel-ai/whisper-base-ar-quran, q5_1) with
+# wasimlhr/whisper-quran-v1 (Whisper large-v3 fine-tune; personal / educational /
+# non-commercial licence — evaluated only, not published) on EveryAyah clips.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  eval:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+        with: { sparse-checkout: "ci\nsakina/assets/data/quran.json", sparse-checkout-cone-mode: false }
+      - name: Free disk
+        run: sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache/CodeQL; df -h /
+      - name: Tools
+        run: |
+          sudo apt-get update -qq > /dev/null; sudo apt-get install -y -qq ffmpeg > /dev/null
+          pip install --quiet torch --index-url https://download.pytorch.org/whl/cpu
+          pip install --quiet transformers numpy huggingface_hub safetensors peft accelerate
+          git clone --depth 1 https://github.com/ggml-org/whisper.cpp
+          git clone --depth 1 https://github.com/openai/whisper openai-whisper
+          cd whisper.cpp && cmake -B build -DCMAKE_BUILD_TYPE=Release -DWHISPER_BUILD_TESTS=OFF > /dev/null && cmake --build build --target whisper-quantize whisper-cli -j 4 > /dev/null
+      - name: Shipped model
+        run: |
+          mkdir -p models
+          curl -sL -o models/base-q5_1.bin https://sakina-quran.github.io/sakina-app.github.io/models/ggml-quran-base-q5_1.bin
+          ls -la models
+      - name: Download wasimlhr/whisper-quran-v1
+        run: |
+          python3 - <<'PY'
+          from huggingface_hub import snapshot_download, list_repo_files
+          print(list_repo_files('wasimlhr/whisper-quran-v1'))
+          snapshot_download('wasimlhr/whisper-quran-v1', local_dir='hf', ignore_patterns=['*.msgpack', '*.h5', 'optimizer*', 'training_args*', 'checkpoint-*/*'])
+          PY
+          ls -la hf
+      - name: Merge (if an adapter) and save as one PyTorch checkpoint
+        run: |
+          python3 - <<'PY'
+          import os, json, torch
+          from transformers import WhisperForConditionalGeneration
+          if os.path.exists('hf/adapter_config.json'):
+              from peft import PeftModel
+              base = json.load(open('hf/adapter_config.json'))['base_model_name_or_path']
+              print('adapter on', base)
+              m = WhisperForConditionalGeneration.from_pretrained(base, torch_dtype=torch.float32)
+              m = PeftModel.from_pretrained(m, 'hf').merge_and_unload()
+          else:
+              m = WhisperForConditionalGeneration.from_pretrained('hf', torch_dtype=torch.float32)
+          m.save_pretrained('merged', safe_serialization=False)
+          import shutil
+          for f in os.listdir('hf'):
+              if f.endswith(('.json', '.txt')) and not os.path.exists('merged/' + f) and f != 'adapter_config.json':
+                  shutil.copy('hf/' + f, 'merged/' + f)
+          c = json.load(open('merged/config.json')); c['max_length'] = c.get('max_target_positions', 448); json.dump(c, open('merged/config.json', 'w'))
+          print(c.get('num_mel_bins'), c.get('d_model'), c.get('encoder_layers'))
+          PY
+          rm -rf hf ~/.cache/huggingface; ls -la merged; df -h /
+      - name: Convert & quantise
+        run: |
+          mkdir -p out
+          python3 whisper.cpp/models/convert-h5-to-ggml.py merged openai-whisper out
+          rm -rf merged
+          ./whisper.cpp/build/bin/whisper-quantize out/ggml-model.bin models/large-q5_0.bin q5_0
+          rm -f out/ggml-model.bin
+          ls -la models
+      - name: Clips (two reciters, short to long ayat)
+        run: |
+          mkdir -p clips
+          for r in Alafasy_128kbps Husary_128kbps; do
+            for a in 001002 001006 002002 002255 003026 018010 019004 036001 055013 067001 078001 112001 113001 114001 009108; do
+              curl -sfL -o /tmp/x.mp3 https://everyayah.com/data/$r/$a.mp3 && ffmpeg -loglevel error -y -i /tmp/x.mp3 -ar 16000 -ac 1 clips/${r%%_*}_$a.wav || echo "missing $r/$a"
+            done
+          done
+          ls clips | wc -l
+      - name: Compare
+        run: |
+          python3 ci/asr_eval.py whisper.cpp/build/bin/whisper-cli clips sakina/assets/data/quran.json models/base-q5_1.bin models/large-q5_0.bin | tee result.md
+          cat result.md >> "$GITHUB_STEP_SUMMARY"
