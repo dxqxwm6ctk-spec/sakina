@@ -42,8 +42,13 @@ class RecitationFollow extends ChangeNotifier {
   RecitationFollow._();
   static final I = RecitationFollow._();
 
-  static const modelUrl = 'https://sakina-quran.github.io/sakina-app.github.io/models/ggml-quran-base-q5_1.bin';
-  static const _rel = 'models/ggml-quran-base-q5_1.bin';
+  // q8_0: as accurate as the full-precision model and faster than q5_1 on
+  // EveryAyah clips (5.0% vs 5.6% word errors), for 22 MB more.
+  static const modelUrl = 'https://sakina-quran.github.io/sakina-app.github.io/models/ggml-quran-base-q8_0.bin';
+  static const _rel = 'models/ggml-quran-base-q8_0.bin';
+
+  /// Earlier model files, removed once the current one is in place.
+  static const _old = ['models/ggml-quran-base-q5_1.bin'];
 
   bool get supported => !kIsWeb && (Platform.isIOS || Platform.isAndroid);
 
@@ -54,13 +59,16 @@ class RecitationFollow extends ChangeNotifier {
 
   Future<String> _modelPath() async {
     final f = (await Files.file(_rel))!;
-    if (await f.exists()) return f.path;
+    if (await f.exists()) {
+      _dropOld();
+      return f.path;
+    }
     downloadProgress = 0;
     notifyListeners();
     try {
       final req = await http.Client().send(http.Request('GET', Uri.parse(modelUrl)));
       if (req.statusCode != 200) throw HttpException('model ${req.statusCode}');
-      final total = req.contentLength ?? 60000000;
+      final total = req.contentLength ?? 82000000;
       final tmp = File('${f.path}.part');
       await tmp.parent.create(recursive: true);
       final sink = tmp.openWrite();
@@ -73,10 +81,20 @@ class RecitationFollow extends ChangeNotifier {
       }
       await sink.close();
       await tmp.rename(f.path);
+      _dropOld();
       return f.path;
     } finally {
       downloadProgress = null;
       notifyListeners();
+    }
+  }
+
+  /// Frees the space of a previous model file, if the phone still has one.
+  void _dropOld() {
+    for (final rel in _old) {
+      Files.file(rel).then((f) async {
+        if (f != null && await f.exists()) await f.delete();
+      }).catchError((_) {});
     }
   }
 
