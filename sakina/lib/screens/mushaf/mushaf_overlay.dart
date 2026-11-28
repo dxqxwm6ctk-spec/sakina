@@ -55,34 +55,35 @@ class MushafOverlay extends StatelessWidget {
             top: mq.padding.top + 8,
             left: 16,
             right: 16,
-            child: Column(mainAxisSize: MainAxisSize.min, children: [
-              _TopBar(page: page),
-              const SizedBox(height: 12),
-              const _PrayerStrip(),
-            ]),
+            child: _TopBar(page: page),
           ),
           Positioned(
             left: 16,
             right: 16,
             bottom: tabBarH + 10,
-            child: Column(mainAxisSize: MainAxisSize.min, children: [
-              _PageScrubber(page: page, onJump: onJump),
-              const SizedBox(height: 10),
-              // Listening to a reciter, or reciting yourself (التسميع).
-              ListenableBuilder(
-                listenable: RecitationFollow.I,
-                builder: (context, _) {
-                  final f = RecitationFollow.I;
-                  return Column(mainAxisSize: MainAxisSize.min, children: [
-                    if (f.supported) ...[
-                      _ModeSwitch(reciting: f.open),
-                      const SizedBox(height: 8),
-                    ],
-                    f.open ? const RecitationDock() : _PlayerBar(page: page),
-                  ]);
-                },
-              ),
-            ]),
+            // One panel: the page and its ruler, then listening to a reciter or
+            // reciting yourself (التسميع) — switching changes only the last row.
+            child: GlassBox(
+              radius: 28,
+              padding: const EdgeInsets.fromLTRB(14, 12, 14, 6),
+              child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                _PageScrubber(page: page, onJump: onJump),
+                ListenableBuilder(
+                  listenable: RecitationFollow.I,
+                  builder: (context, _) {
+                    final f = RecitationFollow.I;
+                    return Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                      if (f.supported) ...[
+                        const SizedBox(height: 10),
+                        _ModeSwitch(reciting: f.open),
+                      ],
+                      const SizedBox(height: 4),
+                      f.open ? const RecitationRow() : _PlayerBar(page: page),
+                    ]);
+                  },
+                ),
+              ]),
+            ),
           ),
         ]),
       ),
@@ -143,7 +144,7 @@ class _IconBtn extends StatelessWidget {
       tooltip: label,
       onPressed: onTap,
       icon: Icon(icon, size: size, color: glassInk(context)),
-      constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
+      constraints: const BoxConstraints(minWidth: 40, minHeight: 44),
     );
   }
 }
@@ -157,27 +158,27 @@ class _TopBar extends StatelessWidget {
   Widget build(BuildContext context) {
     final shell = context.read<ShellController>();
     return SizedBox(
-      height: 56,
+      height: 48,
       child: Row(children: [
         GlassBox(
-          radius: 28,
-          child: SizedBox(width: 56, height: 56, child: _IconBtn(icon: Icons.sort_rounded, label: tr('الفهرس'), size: 28, onTap: () => shell.go(AppTab.fihris))),
+          radius: 24,
+          child: SizedBox(width: 48, height: 48, child: _IconBtn(icon: Icons.sort_rounded, label: tr('الفهرس'), size: 24, onTap: () => shell.go(AppTab.fihris))),
         ),
-        Expanded(
-          child: Text(tr('وضع التصفح'),
-              textAlign: TextAlign.center, maxLines: 1, overflow: TextOverflow.ellipsis, style: sans(19, w: FontWeight.w600, color: glassInk(context))),
-        ),
+        const SizedBox(width: 10),
+        // Where you are, and the prayer times under it.
+        Expanded(child: _TitleBlock(page: page)),
+        const SizedBox(width: 8),
         GlassBox(
-          radius: 28,
+          radius: 24,
           child: SizedBox(
-            height: 56,
+            height: 48,
             child: Row(mainAxisSize: MainAxisSize.min, children: [
-              const SizedBox(width: 6),
-              _IconBtn(icon: Icons.more_horiz_rounded, label: tr('المزيد'), size: 28, onTap: () => _moreSheet(context, page)),
-              _IconBtn(icon: Icons.text_fields_rounded, label: tr('خيارات القراءة'), size: 26, onTap: () => _readingSheet(context)),
-              _IconBtn(icon: Icons.search_rounded, label: tr('البحث'), size: 28, onTap: () => _push(context, const SearchScreen())),
-              _IconBtn(icon: Icons.settings, label: tr('الإعدادات'), size: 28, onTap: () => _push(context, const SettingsScreen())),
-              const SizedBox(width: 6),
+              const SizedBox(width: 2),
+              _IconBtn(icon: Icons.more_horiz_rounded, label: tr('المزيد'), size: 22, onTap: () => _moreSheet(context, page)),
+              _IconBtn(icon: Icons.text_fields_rounded, label: tr('خيارات القراءة'), size: 22, onTap: () => _readingSheet(context)),
+              _IconBtn(icon: Icons.search_rounded, label: tr('البحث'), size: 22, onTap: () => _push(context, const SearchScreen())),
+              _IconBtn(icon: Icons.settings, label: tr('الإعدادات'), size: 22, onTap: () => _push(context, const SettingsScreen())),
+              const SizedBox(width: 2),
             ]),
           ),
         ),
@@ -186,8 +187,10 @@ class _TopBar extends StatelessWidget {
   }
 }
 
-class _PrayerStrip extends StatelessWidget {
-  const _PrayerStrip();
+/// «التوبة · ص ٢٠٤» with the prayer just passed and the next one under it.
+class _TitleBlock extends StatelessWidget {
+  const _TitleBlock({required this.page});
+  final int page;
   @override
   Widget build(BuildContext context) {
     final prayer = context.watch<PrayerService>();
@@ -196,26 +199,19 @@ class _PrayerStrip extends StatelessWidget {
     final slots = prayer.today.where((s) => s.key != 'sunrise').toList();
     final current = slots.where((s) => !s.time.isAfter(now)).lastOrNull;
     final next = prayer.next;
-    return GlassBox(
-      radius: 22,
-      height: 44,
-      padding: const EdgeInsets.symmetric(horizontal: 16),
-      child: Row(children: [
-        if (current != null) ...[
-          Icon(Icons.wb_sunny_outlined, size: 18, color: gold),
-          const SizedBox(width: 8),
-          Text(current.name, style: sans(15, w: FontWeight.w700, color: ink)),
-          const SizedBox(width: 6),
-          Text(tr('· منذ {0}', [arCountdown(now.difference(current.time))]), style: sans(14, color: muted)),
-        ],
-        const Spacer(),
-        Icon(Icons.wb_sunny_outlined, size: 18, color: gold),
-        const SizedBox(width: 8),
-        Text(next.name, style: sans(14, color: muted)),
-        const SizedBox(width: 6),
-        Text(tr('بعد {0}', [arCountdown(next.time.difference(now))]), style: sans(15, w: FontWeight.w700, color: ink)),
-      ]),
-    );
+    final s = Quran.I.headerSurahOfPage(page);
+    return Column(mainAxisAlignment: MainAxisAlignment.center, crossAxisAlignment: CrossAxisAlignment.start, children: [
+      Text(tr('{0} · ص {1}', [s.name, ar(page)]), maxLines: 1, overflow: TextOverflow.ellipsis, style: sans(17, w: FontWeight.w700, color: ink, height: 1.25)),
+      Text.rich(
+        TextSpan(children: [
+          if (current != null) TextSpan(text: tr('{0} منذ {1} · ', [current.name, arCountdown(now.difference(current.time))])),
+          TextSpan(text: tr('{0} بعد {1}', [next.name, arCountdown(next.time.difference(now))]), style: TextStyle(color: gold, fontWeight: FontWeight.w600)),
+        ]),
+        maxLines: 1,
+        overflow: TextOverflow.ellipsis,
+        style: sans(12, color: muted, height: 1.3),
+      ),
+    ]);
   }
 }
 
@@ -226,24 +222,26 @@ class _ModeSwitch extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final ink = glassInk(context), gold = glassGold(context);
-    Widget seg(String label, IconData icon, bool on, VoidCallback onTap) => GestureDetector(
-          onTap: on ? null : onTap,
-          child: AnimatedContainer(
-            duration: const Duration(milliseconds: 200),
-            height: 34,
-            padding: const EdgeInsets.symmetric(horizontal: 16),
-            decoration: BoxDecoration(color: on ? gold.withValues(alpha: .22) : Colors.transparent, borderRadius: BorderRadius.circular(17)),
-            child: Row(mainAxisSize: MainAxisSize.min, children: [
-              Icon(icon, size: 17, color: on ? gold : ink.withValues(alpha: .7)),
-              const SizedBox(width: 6),
-              Text(label, style: sans(13, w: FontWeight.w600, color: on ? gold : ink.withValues(alpha: .7))),
-            ]),
+    Widget seg(String label, IconData icon, bool on, VoidCallback onTap) => Expanded(
+          child: GestureDetector(
+            behavior: HitTestBehavior.opaque,
+            onTap: on ? null : onTap,
+            child: AnimatedContainer(
+              duration: const Duration(milliseconds: 200),
+              height: 32,
+              decoration: BoxDecoration(color: on ? gold.withValues(alpha: .22) : Colors.transparent, borderRadius: BorderRadius.circular(14)),
+              child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+                Icon(icon, size: 16, color: on ? gold : ink.withValues(alpha: .65)),
+                const SizedBox(width: 6),
+                Text(label, style: sans(13, w: FontWeight.w600, color: on ? gold : ink.withValues(alpha: .65))),
+              ]),
+            ),
           ),
         );
-    return GlassBox(
-      radius: 21,
-      padding: const EdgeInsets.all(4),
-      child: Row(mainAxisSize: MainAxisSize.min, children: [
+    return Container(
+      padding: const EdgeInsets.all(3),
+      decoration: BoxDecoration(color: ink.withValues(alpha: .06), borderRadius: BorderRadius.circular(17)),
+      child: Row(children: [
         seg(tr('استماع'), Icons.headphones_rounded, !reciting, () => RecitationFollow.I.closeDock()),
         seg(tr('تسميع'), Icons.mic_rounded, reciting, () => openRecitation(context)),
       ]),
@@ -263,14 +261,12 @@ class _PlayerBar extends StatelessWidget {
     final sub = loaded && audio.clipTitle == null
         ? tr('سورة {0} · الآية {1}', [Quran.I.surah(audio.surah!).name, ar(audio.currentAyah)])
         : tr('تشغيل من الصفحة {0}', [ar(page)]);
-    return GlassBox(
-      radius: 30,
-      height: 68,
-      padding: const EdgeInsets.symmetric(horizontal: 14),
+    return SizedBox(
+      height: 66, // same as the recitation row, so switching does not move the panel
       child: Row(children: [
         Expanded(
           child: Column(mainAxisAlignment: MainAxisAlignment.center, crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text((audio.playingReciter ?? audio.reciter).name, maxLines: 1, overflow: TextOverflow.ellipsis, style: sans(15, w: FontWeight.w600, color: t.ink)),
+            Text((audio.playingReciter ?? audio.reciter).name, maxLines: 1, overflow: TextOverflow.ellipsis, style: sans(14, w: FontWeight.w600, color: t.ink)),
             Text(sub, maxLines: 1, overflow: TextOverflow.ellipsis, style: sans(12, color: t.muted)),
           ]),
         ),
@@ -278,8 +274,8 @@ class _PlayerBar extends StatelessWidget {
         GestureDetector(
           onTap: () => loaded ? audio.toggle() : audio.playFrom(Quran.I.firstAyahOnPage(page)),
           child: Container(
-            width: 48,
-            height: 48,
+            width: 46,
+            height: 46,
             decoration: BoxDecoration(color: t.gold, shape: BoxShape.circle),
             child: audio.loading
                 ? const Padding(padding: EdgeInsets.all(14), child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white))
@@ -469,12 +465,9 @@ class _PageScrubberState extends State<_PageScrubber> {
         if (_drag != null) _go(_drag!);
         setState(() => _drag = null);
       },
-      child: GlassBox(
-        radius: 30,
-        padding: const EdgeInsets.fromLTRB(20, 8, 20, 14),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 2),
         child: Column(mainAxisSize: MainAxisSize.min, children: [
-          Container(width: 40, height: 4, decoration: BoxDecoration(color: ink.withValues(alpha: .3), borderRadius: BorderRadius.circular(2))),
-          const SizedBox(height: 8),
           Row(children: [
             // Surah name: opens «وضع التصفح» (all pages as thumbnails).
             Expanded(
@@ -483,12 +476,12 @@ class _PageScrubberState extends State<_PageScrubber> {
                 child: GestureDetector(
                   onTap: () => openBrowsePages(context),
                   child: Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-                    decoration: BoxDecoration(color: gold.withValues(alpha: .16), borderRadius: BorderRadius.circular(18)),
+                    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 5),
+                    decoration: BoxDecoration(color: gold.withValues(alpha: .16), borderRadius: BorderRadius.circular(16)),
                     child: Row(mainAxisSize: MainAxisSize.min, children: [
-                      Icon(Icons.auto_stories_rounded, size: 18, color: gold),
+                      Icon(Icons.auto_stories_rounded, size: 16, color: gold),
                       const SizedBox(width: 6),
-                      Flexible(child: Text(s.name, maxLines: 1, overflow: TextOverflow.ellipsis, style: sans(16, w: FontWeight.w700, color: gold))),
+                      Flexible(child: Text(s.name, maxLines: 1, overflow: TextOverflow.ellipsis, style: sans(14, w: FontWeight.w700, color: gold))),
                     ]),
                   ),
                 ),
@@ -496,13 +489,13 @@ class _PageScrubberState extends State<_PageScrubber> {
             ),
             GestureDetector(
               onTap: widget.onJump,
-              child: Text(tr('الصفحة {0}', [ar(p)]), style: sans(22, w: FontWeight.w700, color: gold)),
+              child: Text(tr('الصفحة {0}', [ar(p)]), style: amiri(24, color: gold, height: 1.2)),
             ),
-            Expanded(child: Text(tr('الجزء {0}', [ar(Quran.I.juzOfPage(p))]), textAlign: TextAlign.end, maxLines: 1, style: sans(15, color: muted))),
+            Expanded(child: Text(tr('الجزء {0}', [ar(Quran.I.juzOfPage(p))]), textAlign: TextAlign.end, maxLines: 1, style: sans(13, color: muted))),
           ]),
-          const SizedBox(height: 12),
+          const SizedBox(height: 8),
           SizedBox(
-            height: 30,
+            height: 28,
             child: CustomPaint(size: Size.infinite, painter: _Ruler(value: value, gap: _gap, tick: ink.withValues(alpha: .35), mark: gold)),
           ),
         ]),

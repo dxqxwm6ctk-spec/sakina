@@ -66,11 +66,7 @@ class _RecitationDockState extends State<RecitationDock> {
     }
   }
 
-  static String _clock(Duration d) {
-    final h = d.inHours, m = d.inMinutes % 60, s = d.inSeconds % 60;
-    String two(int n) => n.toString().padLeft(2, '0');
-    return ar(h > 0 ? '$h:${two(m)}:${two(s)}' : '${two(m)}:${two(s)}');
-  }
+
 
   @override
   Widget build(BuildContext context) {
@@ -218,10 +214,116 @@ class _RecitationDockState extends State<RecitationDock> {
       );
 }
 
+/// The recitation row inside the overlay's panel, in place of the player:
+/// the mic, the ayah reached with the timer and mistakes (tap for the list),
+/// the memorisation tools and the hold-to-peek button.
+class RecitationRow extends StatefulWidget {
+  const RecitationRow({super.key});
+  @override
+  State<RecitationRow> createState() => _RecitationRowState();
+}
+
+class _RecitationRowState extends State<RecitationRow> {
+  Timer? _tick;
+
+  @override
+  void dispose() {
+    _tick?.cancel();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final f = context.watch<RecitationFollow>();
+    if (f.active && _tick == null) {
+      _tick = Timer.periodic(const Duration(seconds: 1), (_) {
+        if (mounted) setState(() {});
+      });
+    } else if (!f.active && _tick != null) {
+      _tick!.cancel();
+      _tick = null;
+    }
+    final ink = glassInk(context), gold = glassGold(context), muted = glassMuted(context);
+    final cur = f.current;
+    final mistakes = f.mistakes;
+    final title = f.downloadProgress != null
+        ? tr('يُحمَّل النموذج… {0}٪', [ar((f.downloadProgress! * 100).round())])
+        : cur == null
+            ? tr('أحسنت، انتهى المقطع')
+            : (f.active || f.pos > 0)
+                ? tr('{0} · الآية {1}', [Quran.I.surah(cur.ayah.surah).name, ar(cur.ayah.number)])
+                : tr('اضغط المايك وابدأ');
+    return SizedBox(
+      height: 66,
+      child: Directionality(
+        textDirection: TextDirection.rtl,
+        child: Row(children: [
+          _Mic(listening: f.active, loading: f.downloadProgress != null, size: 54, onTap: () => toggleListening(context)),
+          const SizedBox(width: 10),
+          Expanded(
+            child: GestureDetector(
+              behavior: HitTestBehavior.opaque,
+              onTap: () => _mistakesSheet(context),
+              child: Column(mainAxisAlignment: MainAxisAlignment.center, crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Text(title, maxLines: 1, overflow: TextOverflow.ellipsis, style: sans(14, w: FontWeight.w600, color: ink)),
+                if (f.active || f.readingTime > Duration.zero || mistakes > 0)
+                Text.rich(
+                  TextSpan(children: [
+                    TextSpan(text: '⏱ ${_clock(f.readingTime)}'),
+                    if (mistakes > 0) TextSpan(text: '  ·  ${tr('{0} أخطاء', [ar(mistakes)])}', style: const TextStyle(color: _red, fontWeight: FontWeight.w600)),
+                  ]),
+                  maxLines: 1,
+                  style: sans(12, color: muted).copyWith(fontFeatures: const [FontFeature.tabularFigures()]),
+                ),
+              ]),
+            ),
+          ),
+          Container(
+            padding: const EdgeInsets.all(2),
+            decoration: BoxDecoration(color: ink.withValues(alpha: .06), borderRadius: BorderRadius.circular(18)),
+            child: Row(mainAxisSize: MainAxisSize.min, children: [
+              _Tool(
+                icon: f.hide ? Icons.visibility_off_rounded : Icons.visibility_rounded,
+                label: f.hide ? tr('إظهار الآيات') : tr('إخفاء الآيات'),
+                on: f.hide,
+                size: 34,
+                onTap: f.toggleHide,
+              ),
+              _Tool(icon: Icons.chevron_right_rounded, label: tr('تلميح بكلمة'), size: 34, onTap: cur == null ? null : f.hintWord),
+              _Tool(icon: Icons.keyboard_double_arrow_left_rounded, label: tr('تلميح بالآية'), size: 34, onTap: cur == null ? null : f.hintAyah),
+            ]),
+          ),
+          const SizedBox(width: 6),
+          Tooltip(
+            message: tr('اضغط مطولاً لرؤية الصفحة'),
+            child: GestureDetector(
+              onLongPressStart: (_) => f.setPeek(true),
+              onLongPressEnd: (_) => f.setPeek(false),
+              child: Container(
+                width: 36,
+                height: 36,
+                decoration: BoxDecoration(color: f.peek ? gold.withValues(alpha: .2) : ink.withValues(alpha: .06), shape: BoxShape.circle),
+                child: Icon(Icons.auto_stories_rounded, size: 19, color: f.peek ? gold : ink),
+              ),
+            ),
+          ),
+        ]),
+      ),
+    );
+  }
+}
+
+String _clock(Duration d) {
+  final h = d.inHours, m = d.inMinutes % 60, s = d.inSeconds % 60;
+  String two(int n) => n.toString().padLeft(2, '0');
+  return ar(h > 0 ? '$h:${two(m)}:${two(s)}' : '${two(m)}:${two(s)}');
+}
+
 class _Mic extends StatelessWidget {
-  const _Mic({required this.listening, required this.loading, required this.onTap});
+  const _Mic({required this.listening, required this.loading, required this.onTap, this.size = 60});
   final bool listening, loading;
   final VoidCallback onTap;
+  final double size;
   @override
   Widget build(BuildContext context) {
     final gold = glassGold(context);
@@ -233,16 +335,16 @@ class _Mic extends StatelessWidget {
         onTap: onTap,
         child: AnimatedContainer(
           duration: const Duration(milliseconds: 250),
-          width: 60,
-          height: 60,
+          width: size,
+          height: size,
           decoration: BoxDecoration(
             color: c,
             shape: BoxShape.circle,
             boxShadow: [BoxShadow(color: c.withValues(alpha: listening ? .55 : .25), blurRadius: listening ? 22 : 10)],
           ),
           child: loading
-              ? const Padding(padding: EdgeInsets.all(18), child: CircularProgressIndicator(strokeWidth: 2.4, color: Colors.white))
-              : Icon(listening ? Icons.stop_rounded : Icons.mic_rounded, color: Colors.white, size: 32),
+              ? Padding(padding: EdgeInsets.all(size * .3), child: const CircularProgressIndicator(strokeWidth: 2.4, color: Colors.white))
+              : Icon(listening ? Icons.stop_rounded : Icons.mic_rounded, color: Colors.white, size: size * .53),
         ),
       ),
     );
@@ -250,11 +352,12 @@ class _Mic extends StatelessWidget {
 }
 
 class _Tool extends StatelessWidget {
-  const _Tool({required this.icon, required this.label, required this.onTap, this.on = false});
+  const _Tool({required this.icon, required this.label, required this.onTap, this.on = false, this.size = 38});
   final IconData icon;
   final String label;
   final VoidCallback? onTap;
   final bool on;
+  final double size;
   @override
   Widget build(BuildContext context) {
     final ink = glassInk(context), gold = glassGold(context);
@@ -268,10 +371,10 @@ class _Tool extends StatelessWidget {
                 onTap!();
               },
         child: Container(
-          width: 40,
-          height: 38,
-          decoration: BoxDecoration(color: on ? gold.withValues(alpha: .2) : Colors.transparent, borderRadius: BorderRadius.circular(19)),
-          child: Icon(icon, size: 22, color: onTap == null ? ink.withValues(alpha: .3) : (on ? gold : ink)),
+          width: size + 2,
+          height: size,
+          decoration: BoxDecoration(color: on ? gold.withValues(alpha: .2) : Colors.transparent, borderRadius: BorderRadius.circular(size / 2)),
+          child: Icon(icon, size: size * .56, color: onTap == null ? ink.withValues(alpha: .3) : (on ? gold : ink)),
         ),
       ),
     );
