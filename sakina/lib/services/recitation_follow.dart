@@ -108,6 +108,11 @@ class RecitationFollow extends ChangeNotifier {
 
   int get mistakes => words.where((w) => w.state == WordState.missed).length;
 
+  /// Time spent reciting in this session: runs while listening, pauses with
+  /// the mic, starts over with a new session (another page, restart, close).
+  final _reading = Stopwatch();
+  Duration get readingTime => _reading.elapsed;
+
   /// Expected words of [ayahId] in this session (empty when outside it).
   List<FollowWord> wordsOf(int ayahId) {
     final r = _ayahRange[ayahId];
@@ -132,6 +137,9 @@ class RecitationFollow extends ChangeNotifier {
     _base = 0;
     _marked = 0;
     _unfreeze();
+    _reading
+      ..stop()
+      ..reset();
   }
 
   /// Opens the recitation dock on the page that starts with [from].
@@ -152,6 +160,7 @@ class RecitationFollow extends ChangeNotifier {
     words.clear();
     _ayahRange.clear();
     pos = 0;
+    _reading.reset();
     notifyListeners();
   }
 
@@ -218,6 +227,7 @@ class RecitationFollow extends ChangeNotifier {
       if (!await _engine.hasPermission()) throw Exception('mic');
       final path = _path = await _modelPath();
       await _open(path);
+      if (active) _reading.start();
     } catch (e) {
       error = e.toString().contains('mic') ? 'mic' : 'model';
       active = true;
@@ -459,6 +469,7 @@ class RecitationFollow extends ChangeNotifier {
   Future<void> stop() async {
     if (!active && !_listening) return;
     active = false;
+    _reading.stop();
     _gen++;
     notifyListeners();
     try {

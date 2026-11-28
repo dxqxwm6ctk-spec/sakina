@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
@@ -45,10 +47,35 @@ class RecitationDock extends StatefulWidget {
 
 class _RecitationDockState extends State<RecitationDock> {
   int _lastPos = -1;
+  Timer? _tick; // redraws the reading timer each second while listening
+
+  @override
+  void dispose() {
+    _tick?.cancel();
+    super.dispose();
+  }
+
+  void _syncTick(bool listening) {
+    if (listening && _tick == null) {
+      _tick = Timer.periodic(const Duration(seconds: 1), (_) {
+        if (mounted) setState(() {});
+      });
+    } else if (!listening && _tick != null) {
+      _tick!.cancel();
+      _tick = null;
+    }
+  }
+
+  static String _clock(Duration d) {
+    final h = d.inHours, m = d.inMinutes % 60, s = d.inSeconds % 60;
+    String two(int n) => n.toString().padLeft(2, '0');
+    return ar(h > 0 ? '$h:${two(m)}:${two(s)}' : '${two(m)}:${two(s)}');
+  }
 
   @override
   Widget build(BuildContext context) {
     final f = context.watch<RecitationFollow>();
+    _syncTick(f.open && f.active);
     if (!f.open) return const SizedBox.shrink();
     final ink = glassInk(context), gold = glassGold(context), muted = glassMuted(context);
     final cur = f.current;
@@ -82,7 +109,20 @@ class _RecitationDockState extends State<RecitationDock> {
               decoration: BoxDecoration(color: f.active ? _red : muted.withValues(alpha: .5), shape: BoxShape.circle),
             ),
             Expanded(child: Text(f.active || f.pos > 0 ? status : tr('التسميع · اضغط الميكروفون وابدأ القراءة'), maxLines: 1, overflow: TextOverflow.ellipsis, style: sans(14, w: FontWeight.w600, color: ink))),
-            if (mistakes > 0) Text(tr('{0} أخطاء', [ar(mistakes)]), style: sans(13, w: FontWeight.w600, color: _red)),
+            // How long you have been reciting.
+            if (f.active || f.readingTime > Duration.zero)
+              Padding(
+                padding: const EdgeInsetsDirectional.only(start: 8, end: 4),
+                child: Row(mainAxisSize: MainAxisSize.min, children: [
+                  Icon(Icons.timer_outlined, size: 15, color: f.active ? ink : muted),
+                  const SizedBox(width: 3),
+                  Text(
+                    _clock(f.readingTime),
+                    style: sans(13, w: FontWeight.w600, color: f.active ? ink : muted).copyWith(fontFeatures: const [FontFeature.tabularFigures()]),
+                  ),
+                ]),
+              ),
+            if (mistakes > 0) Padding(padding: const EdgeInsetsDirectional.only(start: 6), child: Text(tr('{0} أخطاء', [ar(mistakes)]), style: sans(13, w: FontWeight.w600, color: _red))),
             IconButton(
               tooltip: tr('إغلاق التسميع'),
               visualDensity: VisualDensity.compact,
