@@ -1,15 +1,17 @@
 import 'dart:math' as math;
 import 'dart:ui' as ui;
 
-import 'package:material_ui/material_ui.dart';
 import 'package:flutter/scheduler.dart';
+import 'package:flutter/services.dart';
+import 'package:material_ui/material_ui.dart';
 
-import '../theme/tokens.dart';
 import '../l10n/tr.dart';
+import '../theme/tokens.dart';
 
-/// Animated splash (≈4.5 s), a port of the prototype's CSS keyframes:
-/// star spin-in, rings, rising particles, moon → crescent cut, gold pulse,
-/// name reveal with a light sweep, then zoom/blur/fade into the app.
+/// Splash (≈1.9 s), «النجمة»: a line of light draws the eight-pointed star,
+/// the crescent fills inside it, the name is written right to left with a
+/// glint, and the star then opens as a window onto the app underneath.
+/// A tap skips straight to the opening.
 class SplashScreen extends StatefulWidget {
   const SplashScreen({super.key, required this.onDone});
   final VoidCallback onDone;
@@ -20,15 +22,20 @@ class SplashScreen extends StatefulWidget {
 class _SplashScreenState extends State<SplashScreen> with SingleTickerProviderStateMixin {
   late final Ticker _ticker;
   double t = 0; // seconds since start
-  bool _done = false;
+  double _skip = 0; // time jumped ahead by a tap
+  bool _done = false, _buzzed = false;
 
-  static const _outAt = 3.9, _end = 4.5;
+  static const _openAt = 1.35, _end = 1.9;
 
   @override
   void initState() {
     super.initState();
     _ticker = createTicker((e) {
-      setState(() => t = e.inMicroseconds / 1e6);
+      setState(() => t = e.inMicroseconds / 1e6 + _skip);
+      if (!_buzzed && t >= .62) {
+        _buzzed = true;
+        HapticFeedback.lightImpact();
+      }
       if (t >= _end && !_done) {
         _done = true;
         _ticker.stop();
@@ -46,238 +53,244 @@ class _SplashScreenState extends State<SplashScreen> with SingleTickerProviderSt
 
   static const _ease = Cubic(.2, .8, .2, 1);
 
-  /// Progress of an animation with the given delay and duration (fill-mode both).
-  double seg(double delay, double dur, [Curve c = _ease]) => c.transform(((t - delay) / dur).clamp(0.0, 1.0));
-  double lin(double delay, double dur) => ((t - delay) / dur).clamp(0.0, 1.0);
+  /// Progress of a step with the given start and length.
+  double seg(double at, double dur, [Curve c = _ease]) => c.transform(((t - at) / dur).clamp(0.0, 1.0));
 
   @override
   Widget build(BuildContext context) {
-    final sk = context.sk;
     final size = MediaQuery.sizeOf(context);
-    final k = size.width / 390;
-    final cy = size.height / 2 - 90;
+    final k = (size.width / 390).clamp(.85, 1.6);
+    final center = Offset(size.width / 2, size.height * .42);
+    final r = 70.0 * k;
 
-    // skStar: 0% op0 s.25 r-120 · 55% op1 · 100% op.16 s1 r0
-    final ps = lin(.1, 1.6), es = _ease.transform(ps);
-    final starOp = ps < .55 ? ps / .55 : 1 - (ps - .55) / .45 * .84;
-    final star = Positioned(
-      left: size.width / 2 - 115,
-      top: cy - 115,
-      child: Opacity(
-        opacity: t < .1 ? 0 : starOp.clamp(0, 1),
-        child: Transform.rotate(
-          angle: -120 * (1 - es) * math.pi / 180,
-          child: Transform.scale(
-            scale: .25 + .75 * es,
-            child: SizedBox(
-              width: 230,
-              height: 230,
-              child: Stack(children: [
-                for (final r in [0.0, 45.0])
-                  Positioned.fill(
-                    child: Transform.rotate(
-                      angle: r * math.pi / 180,
-                      child: Container(decoration: BoxDecoration(border: Border.all(color: sk.gold, width: 1.5))),
-                    ),
-                  ),
-              ]),
-            ),
-          ),
-        ),
-      ),
-    );
+    final draw = seg(0, .55, Curves.easeInOutCubic); // the star's outline
+    final fill = seg(.3, .45); // circle, crescent and glow
+    final write = seg(.6, .5, const Cubic(.6, 0, .25, 1)); // the name, right to left
+    final tagline = seg(.9, .35);
+    final open = seg(_openAt, _end - _openAt, Curves.easeInCubic); // the window opening
+    final fadeOut = 1 - seg(_openAt, .25, Curves.easeOut);
 
-    Widget ring(double s, double o, double d) {
-      final p = seg(d, 1.8);
-      return Positioned(
-        left: size.width / 2 - s / 2,
-        top: cy - s / 2,
-        child: Opacity(
-          opacity: p,
-          child: Transform.scale(
-            scale: .7 + .3 * p,
-            child: Container(
-              width: s,
-              height: s,
-              decoration: BoxDecoration(shape: BoxShape.circle, border: Border.all(color: sk.gold.withValues(alpha: o))),
-            ),
-          ),
-        ),
-      );
-    }
+    // The window grows from the star to beyond the screen's corners.
+    final far = math.sqrt(size.width * size.width + size.height * size.height);
+    final hole = open == 0 ? 0.0 : r * .9 + (far * 1.25 - r * .9) * open;
 
-    final dots = <Widget>[];
-    for (var i = 0; i < 16; i++) {
-      final x = ((i * 37) % 100) / 100, s = 2.0 + (i % 3);
-      final dur = 2.4 + (i % 5) * .35, delay = .8 + (i % 7) * .22;
-      if (t < delay) continue;
-      final ph = ((t - delay) % dur) / dur;
-      final eo = Curves.easeOut.transform(ph);
-      final op = ph < .25 ? ph / .25 : 1 - (ph - .25) / .75;
-      dots.add(Positioned(
-        left: (60 + x * 270) * k,
-        bottom: 180.0 + (i * 23) % 120 + 220 * eo,
-        child: Opacity(
-          opacity: op.clamp(0, 1),
-          child: Transform.scale(
-            scale: .6 + .4 * eo,
-            child: Container(width: s, height: s, decoration: BoxDecoration(color: sk.gold, shape: BoxShape.circle)),
-          ),
-        ),
-      ));
-    }
-
-    // Moon: glow, pulse, disc and the sliding cut that turns it into a crescent.
-    final pg = lin(.5, 1.8), eg = _ease.transform(pg);
-    final glowOp = pg < .45 ? pg / .45 : 1 - (pg - .45) / .55 * .55;
-    final pp = seg(1.35, 1.3, Curves.easeOut);
-    final pd = lin(.45, .9);
-    // Clamp: float division can land at 1.0000000000000002, which Curve.transform asserts against.
-    final discScale = pd < .7
-        ? .3 + (1.06 - .3) * _ease.transform((pd / .7).clamp(0.0, 1.0))
-        : 1.06 - .06 * _ease.transform(((pd - .7) / .3).clamp(0.0, 1.0));
-    final pc = seg(1.15, .9, const Cubic(.7, 0, .2, 1));
-    final moon = SizedBox(
-      width: 140,
-      height: 140,
-      child: Stack(clipBehavior: Clip.none, alignment: Alignment.center, children: [
-        Positioned(
-          left: -40,
-          top: -40,
-          right: -40,
-          bottom: -40,
-          child: Opacity(
-            opacity: t < .5 ? 0 : glowOp.clamp(0, 1),
-            child: Transform.scale(
-              scale: .4 + .8 * eg,
-              child: Container(
-                decoration: BoxDecoration(
-                  shape: BoxShape.circle,
-                  gradient: RadialGradient(colors: [sk.gold.withValues(alpha: .35), sk.gold.withValues(alpha: 0)], stops: const [0, .65]),
-                ),
-              ),
-            ),
-          ),
-        ),
-        if (t >= 1.35)
-          Opacity(
-            opacity: .7 * (1 - pp),
-            child: Transform.scale(
-              scale: .5 + 2.1 * pp,
-              child: Container(
-                  width: 110, height: 110, decoration: BoxDecoration(shape: BoxShape.circle, border: Border.all(color: sk.gold, width: 1.5))),
-            ),
-          ),
-        Opacity(
-          opacity: pd,
+    return GestureDetector(
+      behavior: HitTestBehavior.opaque,
+      onTap: () {
+        if (t < _openAt) _skip += _openAt - t;
+      },
+      child: Stack(children: [
+        Positioned.fill(
           child: CustomPaint(
-            size: const Size(112, 112),
-            // Disc minus a circle sliding in from the right = the crescent (skDisc + skCut).
-            painter: _MoonPainter(color: sk.gold, scale: discScale, cut: 90 * (1 - pc)),
+            painter: _StarPainter(center: center, r: r, draw: draw, fill: fill * fadeOut, hole: hole, ring: open),
+          ),
+        ),
+        // «سَكِينة», written right to left with a glint running ahead of it.
+        Positioned(
+          left: 0,
+          right: 0,
+          top: center.dy + r + 34 * k,
+          child: Opacity(
+            opacity: fadeOut,
+            child: Column(mainAxisSize: MainAxisSize.min, children: [
+              _Written(progress: write, size: 56 * k),
+              SizedBox(height: 10 * k),
+              Opacity(
+                opacity: tagline,
+                child: Column(mainAxisSize: MainAxisSize.min, children: [
+                  Container(width: 36 * k, height: 1, color: _gold.withValues(alpha: .7)),
+                  SizedBox(height: 8 * k),
+                  Text(tr('مصحف · تلاوة · حفظ'), style: sans(13 * k, color: const Color(0xFF9B9B9B)).copyWith(letterSpacing: 1)),
+                ]),
+              ),
+            ]),
+          ),
+        ),
+        // The ayah of tranquillity, quietly at the foot.
+        Positioned(
+          left: 24,
+          right: 24,
+          bottom: MediaQuery.paddingOf(context).bottom + 40,
+          child: Opacity(
+            opacity: tagline * fadeOut * .85,
+            child: Text(
+              'هُوَ ٱلَّذِيٓ أَنزَلَ ٱلسَّكِينَةَ فِي قُلُوبِ ٱلۡمُؤۡمِنِينَ',
+              textAlign: TextAlign.center,
+              textDirection: TextDirection.rtl,
+              style: TextStyle(fontFamily: kAmiriQuran, fontSize: 15 * k, height: 2, color: const Color(0xFF7E7E7E)),
+            ),
           ),
         ),
       ]),
     );
+  }
+}
 
-    // Name: right-to-left reveal with letter-spacing tightening, then a gold sweep.
-    final pr = seg(1.7, 1, const Cubic(.6, 0, .2, 1));
-    final sh = seg(2.5, 1.4, Curves.easeInOut);
-    final name = ClipRect(
-      clipper: _RevealClipper(pr),
-      child: ShaderMask(
-        blendMode: BlendMode.srcIn,
-        shaderCallback: (r) {
-          final centre = r.width * (1.3 - 1.6 * sh);
-          final band = r.width * .35;
-          return LinearGradient(colors: [sk.ink, sk.gold, sk.ink], stops: const [0, .5, 1])
-              .createShader(Rect.fromLTWH(centre - band, 0, band * 2, r.height));
-        },
-        child: Text(tr('سَكِينة'),
-            style: TextStyle(fontFamily: kAmiri, fontWeight: FontWeight.w700, fontSize: 60, height: 1.2, color: sk.ink, letterSpacing: 6 * (1 - pr))),
+const _gold = Color(0xFFE2BE76);
+
+/// The name revealed from the right edge, with a soft bar of light at the edge.
+class _Written extends StatelessWidget {
+  const _Written({required this.progress, required this.size});
+  final double progress, size;
+  @override
+  Widget build(BuildContext context) {
+    final text = ShaderMask(
+      shaderCallback: (b) => const LinearGradient(
+        begin: Alignment.centerRight,
+        end: Alignment.centerLeft,
+        colors: [Color(0xFFB98B3E), Color(0xFFFBE7B0), Color(0xFFC79A4A)],
+        stops: [0, .45, 1],
+      ).createShader(b),
+      child: Text(
+        'سَكِينة',
+        textDirection: TextDirection.rtl,
+        style: TextStyle(fontFamily: kAmiri, fontWeight: FontWeight.w700, fontSize: size, height: 1.35, color: Colors.white),
       ),
     );
-
-    Widget fade(double d, double dur, Widget c) {
-      final p = seg(d, dur);
-      return Opacity(opacity: p, child: Transform.translate(offset: Offset(0, 10 * (1 - p)), child: c));
-    }
-
-    final content = Stack(children: [
-      star,
-      ring(300, .14, .3),
-      ring(460, .08, .5),
-      ...dots,
-      Positioned.fill(
-        child: Column(children: [
-          Expanded(
-            child: Transform.translate(
-              offset: const Offset(0, -90),
-              child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
-                moon,
-                const SizedBox(height: 26),
-                Padding(padding: const EdgeInsets.symmetric(horizontal: 8), child: name),
-                const SizedBox(height: 14),
-                Container(height: 1, width: 36 * seg(2.4, .8), color: sk.gold2),
-                const SizedBox(height: 14),
-                fade(2.6, .9, Text(tr('مصحف · تلاوة · حفظ'), style: sans(13, color: sk.muted).copyWith(letterSpacing: .5))),
-              ]),
+    return Stack(alignment: Alignment.center, children: [
+        ClipRect(child: Align(alignment: Alignment.centerRight, widthFactor: progress, child: text)),
+        if (progress > 0 && progress < 1)
+          // The glint sits at the writing edge; its offset follows the revealed width.
+          Positioned.fill(
+            child: Align(
+              alignment: Alignment.center,
+              child: _Glint(progress: progress, size: size),
             ),
           ),
-          fade(
-            2.9,
-            1,
-            Padding(
-              padding: EdgeInsets.fromLTRB(40, 0, 40, 58 + MediaQuery.paddingOf(context).bottom * .3),
-              child: Column(children: [
-                Text('هُوَ ٱلَّذِىٓ أَنزَلَ ٱلسَّكِينَةَ فِى قُلُوبِ ٱلْمُؤْمِنِينَ',
-                    textAlign: TextAlign.center, style: TextStyle(fontFamily: kAmiriQuran, fontSize: 19, height: 2, color: sk.muted)),
-                Text(tr('الفتح · ٤'), style: sans(11, color: sk.muted.withValues(alpha: .7))),
-              ]),
-            ),
-          ),
-        ]),
-      ),
-    ]);
+      ]);
+  }
+}
 
-    // skOut: fade, zoom and blur into the app.
-    final po = Curves.easeIn.transform(((t - _outAt) / (_end - _outAt)).clamp(0.0, 1.0));
-    Widget out = ColoredBox(color: sk.bg, child: content);
-    if (po > 0) {
-      out = Opacity(
-        opacity: 1 - po,
-        child: Transform.scale(
-          scale: 1 + .12 * po,
-          child: ImageFiltered(imageFilter: ui.ImageFilter.blur(sigmaX: 8 * po, sigmaY: 8 * po), child: out),
+class _Glint extends StatelessWidget {
+  const _Glint({required this.progress, required this.size});
+  final double progress, size;
+  @override
+  Widget build(BuildContext context) {
+    // Width of the written word, measured once at this size.
+    final tp = TextPainter(
+      text: TextSpan(text: 'سَكِينة', style: TextStyle(fontFamily: kAmiri, fontWeight: FontWeight.w700, fontSize: size, height: 1.35)),
+      textDirection: TextDirection.rtl,
+    )..layout();
+    final w = tp.width;
+    // From the right edge (+w/2) to the left edge (−w/2).
+    final x = w / 2 - w * progress;
+    return Transform.translate(
+      offset: Offset(x, 0),
+      child: Container(
+        width: 3,
+        height: size * 1.05,
+        decoration: BoxDecoration(
+          color: const Color(0xFFFFF3D0),
+          borderRadius: BorderRadius.circular(2),
+          boxShadow: [BoxShadow(color: const Color(0xFFF3D9A0).withValues(alpha: .6), blurRadius: 12, spreadRadius: 2)],
         ),
+      ),
+    );
+  }
+}
+
+class _StarPainter extends CustomPainter {
+  _StarPainter({required this.center, required this.r, required this.draw, required this.fill, required this.hole, required this.ring});
+  final Offset center;
+  final double r, draw, fill, hole, ring;
+
+  static Path star(Offset c, double r) {
+    final p = Path();
+    for (var i = 0; i < 16; i++) {
+      final a = math.pi / 8 * i - math.pi / 2;
+      final rr = i.isOdd ? r * .77 : r;
+      final pt = c + Offset(rr * math.cos(a), rr * math.sin(a));
+      i == 0 ? p.moveTo(pt.dx, pt.dy) : p.lineTo(pt.dx, pt.dy);
+    }
+    return p..close();
+  }
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final full = Offset.zero & size;
+    // Black, with a star-shaped window onto the app once it opens.
+    if (hole > 0) {
+      final bg = Path()
+        ..fillType = PathFillType.evenOdd
+        ..addRect(full)
+        ..addPath(star(center, hole), Offset.zero);
+      canvas.drawPath(bg, Paint()..color = Colors.black);
+      // The window's gold edge, fading as it grows.
+      canvas.drawPath(
+        star(center, hole),
+        Paint()
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 2
+          ..strokeJoin = StrokeJoin.round
+          ..color = _gold.withValues(alpha: (1 - ring).clamp(0.0, 1.0)),
+      );
+      return;
+    }
+    canvas.drawRect(full, Paint()..color = Colors.black);
+
+    // Soft glow behind the emblem.
+    if (fill > 0) {
+      canvas.drawCircle(
+        center,
+        r * 2.6,
+        Paint()
+          ..shader = ui.Gradient.radial(center, r * 2.6, [
+            const Color(0xFFC9A25A).withValues(alpha: .22 * fill),
+            const Color(0xFFC9A25A).withValues(alpha: 0),
+          ]),
       );
     }
-    return IgnorePointer(ignoring: po > .5, child: Material(type: MaterialType.transparency, child: out));
+
+    // The outline, drawn by a moving point of light.
+    final outline = star(center, r);
+    final stroke = Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 1.7
+      ..strokeJoin = StrokeJoin.round
+      ..strokeCap = StrokeCap.round
+      ..color = _gold;
+    if (draw >= 1) {
+      canvas.drawPath(outline, stroke);
+    } else if (draw > 0) {
+      for (final m in outline.computeMetrics()) {
+        final len = m.length * draw;
+        canvas.drawPath(m.extractPath(0, len), stroke);
+        final tip = m.getTangentForOffset(len)?.position;
+        if (tip != null) {
+          canvas.drawCircle(tip, 11, Paint()..color = const Color(0xFFF3D9A0).withValues(alpha: .22));
+          canvas.drawCircle(tip, 3, Paint()..color = const Color(0xFFFFF3D0));
+        }
+      }
+    }
+
+    if (fill <= 0) return;
+    // Inner ring.
+    canvas.drawCircle(
+      center,
+      r * .56,
+      Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 1
+        ..color = _gold.withValues(alpha: .45 * fill),
+    );
+    // Crescent, growing into place.
+    final cr = r * .34 * (.6 + .4 * fill);
+    final moon = Path.combine(
+      PathOperation.difference,
+      Path()..addOval(Rect.fromCircle(center: center, radius: cr)),
+      Path()..addOval(Rect.fromCircle(center: center + Offset(cr * .42, -cr * .24), radius: cr * .84)),
+    );
+    canvas.drawPath(
+      moon,
+      Paint()
+        ..shader = ui.Gradient.linear(center - Offset(cr, cr), center + Offset(cr, cr), [
+          const Color(0xFFF7E2A6).withValues(alpha: fill),
+          const Color(0xFFE0B866).withValues(alpha: fill),
+          const Color(0xFFA97E36).withValues(alpha: fill),
+        ], [0, .55, 1]),
+    );
   }
-}
-
-class _RevealClipper extends CustomClipper<Rect> {
-  _RevealClipper(this.p);
-  final double p;
-  @override
-  Rect getClip(Size s) => Rect.fromLTRB(s.width * (1 - p), -20, s.width, s.height + 20);
-  @override
-  bool shouldReclip(_RevealClipper o) => o.p != p;
-}
-
-class _MoonPainter extends CustomPainter {
-  _MoonPainter({required this.color, required this.scale, required this.cut});
-  final Color color;
-  final double scale, cut;
-  @override
-  void paint(Canvas canvas, Size s) {
-    // Geometry from the design: disc 100px at (6,6); cut 88px at (36,0) in a 112px box.
-    const c = Offset(56, 56);
-    final disc = Path()..addOval(Rect.fromCircle(center: c, radius: 50 * scale));
-    final bite = Path()..addOval(Rect.fromLTWH(36 + cut, 0, 88, 88));
-    final clip = Path()..addRect(Offset.zero & s);
-    canvas.drawPath(Path.combine(PathOperation.intersect, Path.combine(PathOperation.difference, disc, bite), clip), Paint()..color = color);
-  }
 
   @override
-  bool shouldRepaint(_MoonPainter o) => o.scale != scale || o.cut != cut || o.color != color;
+  bool shouldRepaint(_StarPainter o) => o.draw != draw || o.fill != fill || o.hole != hole || o.ring != ring;
 }
