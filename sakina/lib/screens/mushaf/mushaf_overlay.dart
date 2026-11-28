@@ -1,3 +1,4 @@
+import 'dart:math' as math;
 import 'dart:ui' as ui;
 
 import 'package:flutter/services.dart';
@@ -424,6 +425,10 @@ void _moreSheet(BuildContext context, int page) {
 
 /// «وضع التصفح»: surah, page and juz over a tick ruler; drag it right or left to run
 /// through the pages (one tick per page), with a light tick of haptics per page.
+/// Pages per pixel multiplier for the page ruler at a finger speed in px/ms:
+/// 1× up to an easy drag (~0.25), ~6× at 1 px/ms, capped at 12× for a swipe.
+double scrubAcceleration(double pxPerMs) => (1 + math.pow(math.max(0, pxPerMs - .25), 1.4) * 7).clamp(1.0, 12.0).toDouble();
+
 class _PageScrubber extends StatefulWidget {
   const _PageScrubber({required this.page, required this.onJump});
   final int page;
@@ -432,10 +437,42 @@ class _PageScrubber extends StatefulWidget {
   State<_PageScrubber> createState() => _PageScrubberState();
 }
 
-class _PageScrubberState extends State<_PageScrubber> {
-  static const _gap = 15.0; // px per page
+class _PageScrubberState extends State<_PageScrubber> with SingleTickerProviderStateMixin {
+  static const _gap = 15.0; // px per page at a slow drag
   double? _drag; // fractional page while dragging
   double _start = 0;
+  Duration? _lastT; // time of the previous drag update
+
+  // A flick carries on and eases out.
+  late final AnimationController _fling = AnimationController(vsync: this)..addListener(_onFling);
+  double _flingFrom = 0, _flingTo = 0;
+
+  @override
+  void dispose() {
+    _fling.dispose();
+    super.dispose();
+  }
+
+  /// Pages per pixel grows with the finger's speed: a slow drag moves page by
+  /// page, a quick one sweeps through the Mushaf (up to ~12× faster).
+  final _clock = Stopwatch()..start(); // when the platform gives no timestamp
+
+  double _accel(double dx, Duration? stamp) {
+    final t = stamp ?? _clock.elapsed;
+    final last = _lastT;
+    _lastT = t;
+    if (last == null) return 1;
+    final ms = (t - last).inMicroseconds / 1000;
+    if (ms <= 0) return 1;
+    return scrubAcceleration(dx.abs() / ms);
+  }
+
+  void _onFling() {
+    final v = _flingFrom + (_flingTo - _flingFrom) * Curves.easeOutCubic.transform(_fling.value);
+    setState(() => _drag = v);
+    _go(v);
+    if (_fling.isCompleted) setState(() => _drag = null);
+  }
 
   void _go(double v) {
     final p = v.round().clamp(1, 604);
@@ -454,15 +491,33 @@ class _PageScrubberState extends State<_PageScrubber> {
     final ink = glassInk(context), muted = glassMuted(context), gold = glassGold(context);
     return GestureDetector(
       behavior: HitTestBehavior.opaque,
-      onHorizontalDragStart: (_) => setState(() => _drag = _start = widget.page.toDouble()),
-      // The ruler follows the finger; later pages lie to the left, as in the printed Mushaf.
+      onHorizontalDragStart: (_) {
+        _fling.stop();
+        _lastT = null;
+        setState(() => _drag = _start = _drag ?? widget.page.toDouble());
+      },
+      // The ruler follows the finger, faster the faster it moves; later pages
+      // lie to the left, as in the printed Mushaf.
       onHorizontalDragUpdate: (d) {
-        final v = ((_drag ?? _start) + d.delta.dx / _gap).clamp(1.0, 604.0);
+        final k = _accel(d.delta.dx, d.sourceTimeStamp);
+        final v = ((_drag ?? _start) + d.delta.dx / _gap * k).clamp(1.0, 604.0);
         setState(() => _drag = v);
         _go(v);
       },
-      onHorizontalDragEnd: (_) {
-        if (_drag != null) _go(_drag!);
+      onHorizontalDragEnd: (d) {
+        final from = _drag ?? widget.page.toDouble();
+        final vel = d.primaryVelocity ?? 0; // px per second
+        if (vel.abs() > 500) {
+          // Momentum: the faster the flick, the further it carries.
+          final pages = vel / _gap * .18 * (1 + vel.abs() / 2500);
+          _flingFrom = from;
+          _flingTo = (from + pages).clamp(1.0, 604.0);
+          _fling
+            ..duration = Duration(milliseconds: (350 + vel.abs() / 8).clamp(350, 900).round())
+            ..forward(from: 0);
+          return;
+        }
+        _go(from);
         setState(() => _drag = null);
       },
       child: Padding(
