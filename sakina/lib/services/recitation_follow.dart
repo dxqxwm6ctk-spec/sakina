@@ -380,7 +380,8 @@ class RecitationFollow extends ChangeNotifier {
   ///   confirmed by the next heard word following on; the last heard word
   ///   (still being decoded) never jumps;
   /// * a skipped word counts as missed, except a gap of one or two words
-  ///   right at one of the model's window cuts, where it drops words itself;
+  ///   right at one of the model's window cuts, where it drops words itself,
+  ///   and a lone short word (two letters or fewer) between two read ones;
   /// * going back to re-read is followed: the place moves back, what was read
   ///   stays read, and a missed word read again turns right.
   void _align(String transcript, String path) {
@@ -433,8 +434,10 @@ class RecitationFollow extends ChangeNotifier {
         if (gap > 0 && !_followsOn(heard, after, m.end)) {
           // An unconfirmed jump: more likely noise than a skip.
         } else {
-          // A word or two lost at a window cut is the model's, not the reader's.
-          final forgiven = gap <= 2 && _nearCommit(i);
+          // A word or two lost at a window cut is the model's, not the reader's;
+          // so is a lone short word (ما، من، لا، في…), which the model often
+          // drops or glues onto its neighbour.
+          final forgiven = (gap <= 2 && _nearCommit(i)) || (gap == 1 && words[p].norm.length <= 2);
           for (var k = p; k < m.start; k++) {
             words[k].state = forgiven ? WordState.read : WordState.missed;
           }

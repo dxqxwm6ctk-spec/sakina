@@ -105,6 +105,19 @@ void main() {
     expect(r[WordState.missed], 0);
     expect(RecitationFollow.I.pos, 16);
   });
+  test('a lone short word the model drops is not a mistake', () {
+    final f = RecitationFollow.I;
+    final a = Ayah(1, 41, 48, 482, 0, 0, 25, 'وضل عنهم ما كانوا يدعون من قبل وظنوا ما لهم من محيص', 'وضل عنهم ما كانوا يدعون من قبل وظنوا ما لهم من محيص');
+    f.debugAlign([for (final w in a.plain.split(' ')) FollowWord(a, w)], 'وضل عنهم ما كانوا يدعون من قبل وظنوا لهم من محيص');
+    expect(f.words.where((w) => w.state == WordState.missed), isEmpty);
+    expect(f.pos, 12);
+  });
+  test('a lone long word skipped is still a mistake', () {
+    final f = RecitationFollow.I;
+    final a = Ayah(1, 41, 48, 482, 0, 0, 25, 'وضل عنهم ما كانوا يدعون من قبل وظنوا ما لهم من محيص', 'وضل عنهم ما كانوا يدعون من قبل وظنوا ما لهم من محيص');
+    f.debugAlign([for (final w in a.plain.split(' ')) FollowWord(a, w)], 'وضل عنهم ما يدعون من قبل وظنوا ما لهم من محيص');
+    expect(f.words.where((w) => w.state == WordState.missed).map((w) => w.text), ['كانوا']);
+  });
   test('the first time, the place jumps to the ayah the reader starts from', () {
     final f = RecitationFollow.I;
     f.debugAlign(_multi(_page), 'أولئك على هدى من ربهم وأولئك', seek: true);
