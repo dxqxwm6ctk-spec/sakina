@@ -74,7 +74,11 @@ class _SplashScreenState extends State<SplashScreen> with SingleTickerProviderSt
     final far = math.sqrt(size.width * size.width + size.height * size.height);
     final hole = open == 0 ? 0.0 : r * .9 + (far * 1.25 - r * .9) * open;
 
-    return GestureDetector(
+    // The splash sits above the app with no Scaffold: a transparent Material
+    // gives its text a proper style (otherwise Flutter underlines it in yellow).
+    return Material(
+      type: MaterialType.transparency,
+      child: GestureDetector(
       behavior: HitTestBehavior.opaque,
       onTap: () {
         if (t < _openAt) _skip += _openAt - t;
@@ -118,6 +122,7 @@ class _SplashScreenState extends State<SplashScreen> with SingleTickerProviderSt
           ),
         ),
       ]),
+      ),
     );
   }
 }
