@@ -105,4 +105,50 @@ void main() {
     expect(r[WordState.missed], 0);
     expect(RecitationFollow.I.pos, 16);
   });
+  test('the first time, the place jumps to the ayah the reader starts from', () {
+    final f = RecitationFollow.I;
+    f.debugAlign(_multi(_page), 'أولئك على هدى من ربهم وأولئك', seek: true);
+    expect(f.words.where((w) => w.state == WordState.missed), isEmpty);
+    expect(f.current!.ayah.number, 3);
+    expect(f.pos, 20 + 6);
+  });
+  test('أعوذ بالله and the basmala before it are skipped', () {
+    final f = RecitationFollow.I;
+    f.debugAlign(_multi(_page), 'اعوذ بالله من الشيطان الرجيم بسم الله الرحمن الرحيم إن الذين كفروا سواء عليهم', seek: true);
+    expect(f.words.where((w) => w.state == WordState.missed), isEmpty);
+    expect(f.current!.ayah.number, 4);
+  });
+  test('two heard words are not enough to decide', () {
+    final f = RecitationFollow.I;
+    f.debugAlign(_multi(_page), 'والذين يؤمنون', seek: true);
+    expect(f.pos, 0);
+    expect(f.words.every((w) => w.state == WordState.pending), isTrue);
+  });
+  test('starting from the top still works', () {
+    final f = RecitationFollow.I;
+    f.debugAlign(_multi(_page), 'الذين يؤمنون بالغيب ويقيمون الصلاة', seek: true);
+    expect(f.pos, 5);
+    expect(f.words.where((w) => w.state == WordState.missed), isEmpty);
+  });
 }
+
+// ---------------------------------------------------------------- start anywhere
+
+List<FollowWord> _multi(List<String> ayat) {
+  final out = <FollowWord>[];
+  for (final (i, t) in ayat.indexed) {
+    final a = Ayah(100 + i, 2, 1 + i, 3, 0, 0, 1, t, t);
+    for (final w in t.split(' ')) {
+      out.add(FollowWord(a, w));
+    }
+  }
+  return out;
+}
+
+const _page = [
+  'الذين يؤمنون بالغيب ويقيمون الصلاة ومما رزقناهم ينفقون',
+  'والذين يؤمنون بما أنزل إليك وما أنزل من قبلك وبالآخرة هم يوقنون',
+  'أولئك على هدى من ربهم وأولئك هم المفلحون',
+  'إن الذين كفروا سواء عليهم أأنذرتهم أم لم تنذرهم لا يؤمنون',
+];
+

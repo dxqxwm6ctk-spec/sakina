@@ -97,11 +97,7 @@ class _SplashScreenState extends State<SplashScreen> with SingleTickerProviderSt
               SizedBox(height: 10 * k),
               Opacity(
                 opacity: tagline,
-                child: Column(mainAxisSize: MainAxisSize.min, children: [
-                  Container(width: 36 * k, height: 1, color: _gold.withValues(alpha: .7)),
-                  SizedBox(height: 8 * k),
-                  Text(tr('مصحف · تلاوة · حفظ'), style: sans(13 * k, color: const Color(0xFF9B9B9B)).copyWith(letterSpacing: 1)),
-                ]),
+                child: Text(tr('مصحف · تلاوة · حفظ'), style: sans(13 * k, color: const Color(0xFF9B9B9B)).copyWith(letterSpacing: 1)),
               ),
             ]),
           ),

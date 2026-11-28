@@ -136,6 +136,8 @@ class RecitationFollow extends ChangeNotifier {
     pos = 0;
     _base = 0;
     _marked = 0;
+    _seeking = true;
+    _skipHeard = 0;
     _unfreeze();
     _reading
       ..stop()
@@ -196,6 +198,7 @@ class RecitationFollow extends ChangeNotifier {
 
   void _hint(int end) {
     if (pos >= words.length) return;
+    _seeking = false;
     end = math.min(end, words.length);
     for (var k = pos; k < end; k++) {
       words[k].state = WordState.hinted;
@@ -238,6 +241,8 @@ class RecitationFollow extends ChangeNotifier {
   Future<void> _open(String path) async {
     if (!active) return;
     _base = pos;
+    _skipHeard = 0;
+    _seeking = pos == 0 && words.every((w) => w.state == WordState.pending);
     _unfreeze();
     _commits.clear();
     _clock
@@ -267,6 +272,48 @@ class RecitationFollow extends ChangeNotifier {
     _fzP = _base;
   }
 
+  // ---------------------------------------------------------------- start
+
+  /// A fresh session first finds where the reader began: anywhere from the
+  /// page's first ayah on, not necessarily its start.
+  bool _seeking = false;
+
+  /// Heard words before the place found (أعوذ بالله، البسملة، a false start).
+  int _skipHeard = 0;
+
+  /// Where the first heard words sit among the expected ones: (word index,
+  /// heard words to skip), or null until three words agree clearly.
+  (int, int)? _seek(List<String> heard) {
+    const n = 3, maxSkip = 14; // أعوذ بالله (5) and the basmala (4), with room to spare
+    if (heard.length < n) return null;
+    final cands = <(double, int, int)>[]; // (score, word, skipped)
+    final skipEnd = math.min(maxSkip, heard.length - n);
+    for (var k = 0; k <= skipEnd; k++) {
+      final h0 = heard[k], h0s = skeleton(h0);
+      // The page being read and a few after it (~800 words): fast, and a
+      // similar phrase far away cannot take the place.
+      for (var j = 0; j + n <= math.min(words.length, 800); j++) {
+        final first = _sim(h0, h0s, words[j].norm, words[j].skel);
+        if (first < .7) continue;
+        var sum = first;
+        for (var q = 1; q < n; q++) {
+          final h = heard[k + q];
+          sum += _sim(h, skeleton(h), words[j + q].norm, words[j + q].skel);
+        }
+        // Prefer an ayah's first word, the nearer place, and fewer skipped words.
+        final ayahStart = _ayahRange[words[j].ayah.id]?.$1 == j;
+        cands.add((sum / n + (ayahStart ? .04 : 0) - j * .00002 - k * .01, j, k));
+      }
+    }
+    if (cands.isEmpty) return null;
+    cands.sort((a, b) => b.$1.compareTo(a.$1));
+    final top = cands.first;
+    // The best place somewhere else (a repeated phrase): it must be clearly behind.
+    final other = cands.where((c) => (c.$2 - top.$2).abs() > n).firstOrNull;
+    if (top.$1 < .8 || (other != null && top.$1 - other.$1 < .05)) return null;
+    return (top.$2, top.$3);
+  }
+
   // The live model decodes a window of audio and commits it once it passes
   // ~25 s, starting a new one; a word straddling that cut can be lost. The
   // transcript position of each cut is estimated from the session clock, and
@@ -286,11 +333,13 @@ class RecitationFollow extends ChangeNotifier {
   bool _nearCommit(int heardIndex) => _commits.any((c) => (heardIndex - c).abs() <= 4);
 
   @visibleForTesting
-  void debugAlign(List<FollowWord> ws, String transcript, {List<int> commits = const []}) {
+  void debugAlign(List<FollowWord> ws, String transcript, {List<int> commits = const [], bool seek = false}) {
     words
       ..clear()
       ..addAll(ws);
     pos = _base = _marked = 0;
+    _seeking = seek;
+    _skipHeard = 0;
     _unfreeze();
     _commits
       ..clear()
@@ -318,7 +367,16 @@ class RecitationFollow extends ChangeNotifier {
   ///   stays read, and a missed word read again turns right.
   void _align(String transcript, String path) {
     final heard = normalizeArabic(transcript).split(' ').where((w) => w.isNotEmpty).toList();
-    var i0 = 0, p = _base;
+    if (_seeking) {
+      final found = _seek(heard);
+      if (found == null) return; // not sure yet where the reader began
+      _seeking = false;
+      _base = pos = _marked = found.$1;
+      _skipHeard = found.$2;
+      _unfreeze();
+      notifyListeners();
+    }
+    var i0 = _skipHeard, p = _base;
     final fz = _fzHeard.length;
     if (fz > 0 && heard.length >= fz && _samePrefix(heard, _fzHeard)) {
       i0 = fz;
