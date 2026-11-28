@@ -204,9 +204,10 @@ class _TitleBlock extends StatelessWidget {
     return Column(mainAxisAlignment: MainAxisAlignment.center, crossAxisAlignment: CrossAxisAlignment.start, children: [
       Text(tr('{0} · ص {1}', [s.name, ar(page)]), maxLines: 1, overflow: TextOverflow.ellipsis, style: sans(17, w: FontWeight.w700, color: ink, height: 1.25)),
       Text.rich(
+        // The next prayer first, so a narrow line cuts the one that has passed.
         TextSpan(children: [
-          if (current != null) TextSpan(text: tr('{0} منذ {1} · ', [current.name, arCountdown(now.difference(current.time))])),
           TextSpan(text: tr('{0} بعد {1}', [next.name, arCountdown(next.time.difference(now))]), style: TextStyle(color: gold, fontWeight: FontWeight.w600)),
+          if (current != null) TextSpan(text: tr(' · {0} منذ {1}', [current.name, arCountdown(now.difference(current.time))])),
         ]),
         maxLines: 1,
         overflow: TextOverflow.ellipsis,

@@ -2,7 +2,7 @@
 // Strings missing here show in Arabic.
 // Hadith translations: Sunnah.com English (via the hadith-json dataset), quoted verbatim; none are our own.
 const enStrings = <String, String>{
-  '{0} منذ {1} · ': '{0} {1} ago · ',
+  ' · {0} منذ {1}': ' · {0} {1} ago',
   '{0} بعد {1}': '{0} in {1}',
   'يُحمَّل النموذج… {0}٪': 'Loading model… {0}%',
   'اضغط المايك وابدأ': 'Tap the mic and begin',
