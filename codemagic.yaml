@@ -1,0 +1,40 @@
+# Codemagic (codemagic.io) — builds the iOS app and uploads it to TestFlight,
+# the same steps as .github/workflows/testflight.yml (sakina/ci/ios_build_upload.sh),
+# on Codemagic's free macOS minutes and its latest Xcode (iOS 27 SDK, ITMS-90725).
+#
+# Use a personal Codemagic account (the 500 free macOS minutes a month are not
+# given to Teams). One-time setup: the app's «Environment variables» tab, a group
+# named  app_store  holding, each marked «Secure»:
+#   TEAM_ID        10-character Apple Team ID
+#   ASC_KEY_ID     App Store Connect API key ID
+#   ASC_ISSUER_ID  Issuer ID shown above the keys list
+#   ASC_KEY_P8     the whole contents of the AuthKey_XXXX.p8 file
+# Never commit the .p8 file itself.
+#
+# Start a build: Codemagic → سَكِينة → Start new build → workflow «iOS · TestFlight».
+# Optional: add BUILD_NAME (e.g. 1.0.2) when starting, to set the store version.
+
+workflows:
+  ios-testflight:
+    name: iOS · TestFlight
+    instance_type: mac_mini_m2
+    max_build_duration: 60
+    working_directory: sakina
+    environment:
+      groups:
+        - app_store
+      flutter: 3.50.0
+      xcode: latest
+      cocoapods: default
+    cache:
+      cache_paths:
+        - $HOME/.pub-cache
+    scripts:
+      - name: Build, sign & upload to App Store Connect
+        script: |
+          # The script was written for GitHub Actions: give it the equivalents.
+          export RUNNER_TEMP="$CM_BUILD_DIR/.ci-tmp"
+          export GITHUB_ENV="$CM_ENV"
+          mkdir -p "$RUNNER_TEMP"
+          xcodebuild -version
+          bash ci/ios_build_upload.sh
