@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- Same as Sk.light.bg / Sk.darkGold.bg so the system splash blends into the Flutter one. -->
-    <color name="splash_bg">#F6F2EA</color>
+    <!-- Same as Sk.darkGold.bg (the default night look) so the system splash blends into the Flutter one. -->
+    <color name="splash_bg">#000000</color>
 </resources>
