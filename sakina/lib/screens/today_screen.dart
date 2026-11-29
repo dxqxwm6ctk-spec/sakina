@@ -106,7 +106,8 @@ class TodayScreen extends StatelessWidget {
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 16),
         decoration: BoxDecoration(border: Border.all(color: t.line), borderRadius: BorderRadius.circular(18)),
-        child: Row(children: [
+        child: Column(children: [
+          Row(children: [
           Expanded(
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
               Text(tr('الصلاة القادمة · {0}', [prayer.cityLabel]), style: sans(12, color: t.muted)),
@@ -120,6 +121,21 @@ class TodayScreen extends StatelessWidget {
           left.inHours > 0
               ? Text('−${arCountdown(left)}', textDirection: TextDirection.ltr, style: sans(22, w: FontWeight.w500, color: t.gold))
               : Text(tr('بعد {0}', [arCountdown(left)]), style: sans(20, w: FontWeight.w500, color: t.gold)),
+          ]),
+          Padding(padding: const EdgeInsets.symmetric(vertical: 12), child: Divider(height: 1, color: t.line)),
+          Row(children: [
+            for (final s in prayer.slotsOn(DateTime.now(), sunrise: false))
+              Expanded(
+                child: Builder(builder: (_) {
+                  final on = s.key == next.key;
+                  return Column(children: [
+                    Text(s.name, style: sans(11, color: on ? t.gold : t.muted)),
+                    const SizedBox(height: 2),
+                    Text(arTime(s.time, suffix: false), style: sans(14, w: on ? FontWeight.w700 : FontWeight.w500, color: on ? t.gold : t.ink)),
+                  ]);
+                }),
+              ),
+          ]),
         ]),
       ),
     );
