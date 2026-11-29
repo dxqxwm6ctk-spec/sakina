@@ -18,10 +18,14 @@ class HifzScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final h = context.watch<HifzState>();
-    final Widget body = h.draft != null ? const _Setup() : (h.plan == null ? const _Plans() : const _Dashboard());
+    final Widget body = h.pickingSurahs
+        ? const _SurahPicker()
+        : h.draft != null
+            ? const _Setup()
+            : (h.plan == null ? const _Plans() : const _Dashboard());
     return SafeArea(
       bottom: false,
-      child: AnimatedSwitcher(duration: const Duration(milliseconds: 200), child: KeyedSubtree(key: ValueKey(body.runtimeType), child: body)),
+      child: AnimatedSwitcher(duration: const Duration(milliseconds: 200), child: KeyedSubtree(key: ValueKey('${body.runtimeType}${h.pickingSurahs}'), child: body)),
     );
   }
 }
@@ -44,14 +48,23 @@ class _Plans extends StatelessWidget {
             onTap: () => h.pick(p),
             child: Container(
               padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
-              decoration: BoxDecoration(border: Border.all(color: t.line), borderRadius: BorderRadius.circular(18)),
+              decoration: BoxDecoration(border: Border.all(color: p.custom ? t.gold.withValues(alpha: .4) : t.line), borderRadius: BorderRadius.circular(18)),
               child: Row(children: [
-                Container(
-                  width: 46,
-                  height: 46,
-                  decoration: BoxDecoration(color: t.soft, borderRadius: BorderRadius.circular(14)),
-                  child: DiamondNumber(p.badge, size: 46, square: 26, textStyle: sans(13, w: FontWeight.w700, color: t.gold)),
-                ),
+                if (p.custom)
+                  Container(
+                    width: 46,
+                    height: 46,
+                    alignment: Alignment.center,
+                    decoration: BoxDecoration(color: t.gold.withValues(alpha: .12), borderRadius: BorderRadius.circular(14)),
+                    child: Icon(Icons.edit_note_rounded, color: t.gold, size: 26),
+                  )
+                else
+                  Container(
+                    width: 46,
+                    height: 46,
+                    decoration: BoxDecoration(color: t.soft, borderRadius: BorderRadius.circular(14)),
+                    child: DiamondNumber(p.badge, size: 46, square: 26, textStyle: sans(13, w: FontWeight.w700, color: t.gold)),
+                  ),
                 const SizedBox(width: 14),
                 Expanded(
                   child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -76,7 +89,7 @@ class _Setup extends StatelessWidget {
     final h = context.watch<HifzState>();
     final d = h.draft!;
     final pre = d.preset;
-    final total = HifzState.planPages(d.id, d.dir).length;
+    final total = HifzState.planPages(d.id, d.dir, surahs: d.surahs).length;
     final e = HifzState.estimate(total, 0, d.per, d.days);
     Widget label(String s) => Padding(padding: const EdgeInsets.only(bottom: 10), child: Text(s, style: sans(12, color: t.muted)));
 
@@ -89,7 +102,7 @@ class _Setup extends StatelessWidget {
         const SizedBox(width: 30),
       ]),
       const SizedBox(height: 18),
-      Text(pre.name, style: amiri(30, color: t.ink, height: 1.3)),
+      Text(d.id == 'custom' ? HifzState.customDraftName(d.surahs) : pre.name, style: amiri(30, color: t.ink, height: 1.3)),
       Text(pagesLabel(total), style: sans(13, color: t.muted)),
       const SizedBox(height: 18),
       label(tr('المقدار اليومي')),
@@ -321,6 +334,127 @@ class _Dashboard extends StatelessWidget {
         ]),
       const SizedBox(height: 10),
       Center(child: TextButton(onPressed: h.reset, child: Text(tr('اختيار خطة أخرى'), style: sans(13, color: t.muted)))),
+    ]);
+  }
+}
+
+class _SurahPicker extends StatefulWidget {
+  const _SurahPicker();
+  @override
+  State<_SurahPicker> createState() => _SurahPickerState();
+}
+
+class _SurahPickerState extends State<_SurahPicker> {
+  String _query = '';
+
+  @override
+  Widget build(BuildContext context) {
+    final t = context.sk;
+    final h = context.watch<HifzState>();
+    final d = h.draft!;
+    final q = Quran.I;
+    final surahs = q.surahs;
+    final filtered = _query.isEmpty
+        ? surahs
+        : surahs.where((s) => s.nameAr.contains(_query) || s.en.toLowerCase().contains(_query.toLowerCase()) || '${s.n}' == _query).toList();
+    final totalPages = d.surahs.isEmpty ? 0 : HifzState.customPages(d.surahs).length;
+
+    return Column(children: [
+      Padding(
+        padding: const EdgeInsets.fromLTRB(22, 14, 22, 0),
+        child: Row(children: [
+          GestureDetector(onTap: h.cancelDraft, child: Text(tr('رجوع'), style: sans(13, color: t.accent))),
+          const Spacer(),
+          Text(tr('اختر السور'), style: sans(13, color: t.muted)),
+          const Spacer(),
+          const SizedBox(width: 30),
+        ]),
+      ),
+      const SizedBox(height: 10),
+      Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 22),
+        child: Container(
+          height: 40,
+          decoration: BoxDecoration(color: t.soft, borderRadius: BorderRadius.circular(12)),
+          child: TextField(
+            onChanged: (v) => setState(() => _query = v),
+            textDirection: TextDirection.rtl,
+            style: sans(14, color: t.ink),
+            decoration: InputDecoration(
+              hintText: tr('ابحث عن سورة'),
+              hintStyle: sans(14, color: t.muted),
+              prefixIcon: Icon(Icons.search, size: 20, color: t.muted),
+              border: InputBorder.none,
+              contentPadding: const EdgeInsets.symmetric(vertical: 10),
+            ),
+          ),
+        ),
+      ),
+      if (d.surahs.isNotEmpty) ...[
+        const SizedBox(height: 10),
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 22),
+          child: Row(children: [
+            Text(tr('{0} سورة · {1}', [ar(d.surahs.length), pagesLabel(totalPages)]), style: sans(12, color: t.gold)),
+            const Spacer(),
+            GestureDetector(
+              onTap: h.clearSurahs,
+              child: Text(tr('مسح الكل'), style: sans(12, color: t.muted)),
+            ),
+          ]),
+        ),
+      ],
+      const SizedBox(height: 8),
+      Expanded(
+        child: ListView.builder(
+          padding: const EdgeInsets.fromLTRB(22, 0, 22, 12),
+          itemCount: filtered.length,
+          itemBuilder: (_, i) {
+            final s = filtered[i];
+            final sel = d.surahs.contains(s.n);
+            return GestureDetector(
+              onTap: () => h.toggleSurah(s.n),
+              child: Container(
+                padding: const EdgeInsets.symmetric(vertical: 12),
+                decoration: BoxDecoration(border: Border(bottom: BorderSide(color: t.line.withValues(alpha: .3)))),
+                child: Row(children: [
+                  AnimatedContainer(
+                    duration: const Duration(milliseconds: 150),
+                    width: 24,
+                    height: 24,
+                    alignment: Alignment.center,
+                    decoration: BoxDecoration(
+                      shape: BoxShape.circle,
+                      color: sel ? t.accent : Colors.transparent,
+                      border: sel ? null : Border.all(color: t.line, width: 1.5),
+                    ),
+                    child: sel ? Icon(Icons.check_rounded, size: 14, color: t.onAccent) : null,
+                  ),
+                  const SizedBox(width: 12),
+                  DiamondNumber(ar(s.n), size: 34, square: 22, textStyle: sans(10, w: FontWeight.w600, color: t.gold)),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                      Text(s.nameAr, style: amiri(17, color: t.ink, height: 1.3)),
+                      Text('${ar(s.verses)} ${tr('آية')} · ${s.meccan ? tr('مكية') : tr('مدنية')}', style: sans(11, color: t.muted)),
+                    ]),
+                  ),
+                  Text(tr('ص {0}', [ar(s.page)]), style: sans(11, color: t.muted)),
+                ]),
+              ),
+            );
+          },
+        ),
+      ),
+      Container(
+        // Clears the floating tab bar, which overlays the tab's bottom.
+        padding: EdgeInsets.fromLTRB(22, 12, 22, MediaQuery.paddingOf(context).bottom + 96),
+        decoration: BoxDecoration(border: Border(top: BorderSide(color: t.line))),
+        child: PrimaryButton(
+          tr('التالي · {0} سورة', [ar(d.surahs.length)]),
+          onTap: d.surahs.isEmpty ? null : h.confirmSurahs,
+        ),
+      ),
     ]);
   }
 }

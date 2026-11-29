@@ -10,10 +10,11 @@ import '../l10n/tr.dart';
 List<int> _range(int a, int b) => [for (var i = a; i <= b; i++) i];
 
 class HifzPreset {
-  const HifzPreset(this.id, this.name, this.badge, this.sub, {this.pages, this.full = false});
+  const HifzPreset(this.id, this.name, this.badge, this.sub, {this.pages, this.full = false, this.custom = false});
   final String id, name, badge, sub;
   final List<int>? pages;
   final bool full;
+  final bool custom;
 }
 
 final hifzPresets = [
@@ -24,15 +25,18 @@ final hifzPresets = [
       pages: [..._range(415, 417), ..._range(440, 445), ..._range(496, 498), ..._range(534, 537), ..._range(562, 564)]),
   HifzPreset('kahf', tr('سورة الكهف'), tr('١٨'), tr('١٢ صفحة · لقراءة الجمعة'), pages: _range(293, 304)),
   HifzPreset('baqara', tr('سورة البقرة'), tr('٢'), tr('٤٨ صفحة · ٢٨٦ آية'), pages: _range(2, 49)),
+  HifzPreset('custom', tr('خطة مخصصة'), '✦', tr('اختر السور التي تريد حفظها'), custom: true),
 ];
 
 class HifzDraft {
-  HifzDraft({required this.id, this.per = .5, this.days = 6, this.dir = 'amma', this.near = true, this.far = true});
+  HifzDraft({required this.id, this.per = .5, this.days = 6, this.dir = 'amma', this.near = true, this.far = true, List<int>? surahs})
+      : surahs = surahs ?? [];
   String id;
   double per; // pages per study day
   int days; // study days per week
   String dir; // 'amma' | 'fatiha' (full plan only)
   bool near, far;
+  List<int> surahs; // custom plan: selected surah numbers (1-114)
   HifzPreset get preset => hifzPresets.firstWhere((p) => p.id == id);
 }
 
@@ -50,14 +54,17 @@ class HifzPlan {
     this.streak = 0,
     Map<String, bool>? today,
     DateTime? lastDay,
+    List<int>? surahs,
   })  : today = today ?? {},
-        lastDay = lastDay ?? DateTime.now();
+        lastDay = lastDay ?? DateTime.now(),
+        surahs = surahs ?? const [];
 
   final String id, name, dir;
   final double per;
   final int days;
   final bool near, far;
-  double done; // pages memorised (may be fractional)
+  final List<int> surahs; // custom plan only
+  double done;
   int day, streak;
   Map<String, bool> today;
   DateTime lastDay;
@@ -65,6 +72,7 @@ class HifzPlan {
   Map<String, dynamic> toJson() => {
         'id': id, 'name': name, 'per': per, 'days': days, 'dir': dir, 'near': near, 'far': far,
         'done': done, 'day': day, 'streak': streak, 'today': today, 'lastDay': lastDay.millisecondsSinceEpoch,
+        if (surahs.isNotEmpty) 'surahs': surahs,
       };
 
   static HifzPlan fromJson(Map<String, dynamic> j) => HifzPlan(
@@ -72,6 +80,7 @@ class HifzPlan {
         near: j['near'], far: j['far'], done: (j['done'] as num).toDouble(), day: j['day'], streak: j['streak'],
         today: Map<String, bool>.from(j['today'] ?? {}),
         lastDay: j['lastDay'] == null ? null : DateTime.fromMillisecondsSinceEpoch(j['lastDay']),
+        surahs: j['surahs'] != null ? List<int>.from(j['surahs']) : null,
       );
 }
 
@@ -97,12 +106,26 @@ class HifzState extends ChangeNotifier {
   HifzPlan? plan;
   HifzDraft? draft;
 
-  static List<int> planPages(String id, String dir) {
+  static List<int> planPages(String id, String dir, {List<int> surahs = const []}) {
+    if (id == 'custom' && surahs.isNotEmpty) return customPages(surahs);
     final p = hifzPresets.firstWhere((x) => x.id == id);
     if (!p.full) return p.pages!;
     final q = Quran.I;
     List<int> juzP(int j) => _range(q.juzStartPage(j), j < 30 ? q.juzStartPage(j + 1) - 1 : 604);
     return dir == 'amma' ? [for (final j in _range(1, 30).reversed) ...juzP(j)] : _range(1, 604);
+  }
+
+  static List<int> customPages(List<int> surahs) {
+    final q = Quran.I;
+    final pages = <int>{};
+    for (final sn in surahs) {
+      final s = q.surah(sn);
+      for (var id = s.start; id <= s.end; id++) {
+        pages.add(q.byId(id).page);
+      }
+    }
+    final sorted = pages.toList()..sort();
+    return sorted;
   }
 
   static Estimate estimate(int total, double done, double per, int days, {DateTime? from}) {
@@ -120,14 +143,43 @@ class HifzState extends ChangeNotifier {
 
   static int dailyMinutes(HifzDraft d) => (d.per * 12 + (d.near ? 6 : 0) + (d.far ? 10 : 0)).round();
 
+  bool pickingSurahs = false;
+
   void pick(HifzPreset p) {
+    if (p.custom) {
+      pickingSurahs = true;
+      draft = HifzDraft(id: p.id, per: .5);
+      notifyListeners();
+      return;
+    }
     draft = HifzDraft(id: p.id, per: p.full ? 1 : .5);
+    notifyListeners();
+  }
+
+  void toggleSurah(int n) {
+    final d = draft!;
+    if (d.surahs.contains(n)) {
+      d.surahs.remove(n);
+    } else {
+      d.surahs.add(n);
+      d.surahs.sort();
+    }
+    notifyListeners();
+  }
+
+  void clearSurahs() {
+    draft!.surahs.clear();
+    notifyListeners();
+  }
+
+  void confirmSurahs() {
+    pickingSurahs = false;
     notifyListeners();
   }
 
   void edit() {
     final p = plan!;
-    draft = HifzDraft(id: p.id, per: p.per, days: p.days, dir: p.dir, near: p.near, far: p.far);
+    draft = HifzDraft(id: p.id, per: p.per, days: p.days, dir: p.dir, near: p.near, far: p.far, surahs: List.of(p.surahs));
     notifyListeners();
   }
 
@@ -137,20 +189,47 @@ class HifzState extends ChangeNotifier {
   }
 
   void cancelDraft() {
-    draft = null;
+    if (pickingSurahs) {
+      pickingSurahs = false;
+      draft = null;
+    } else if (draft?.id == 'custom') {
+      pickingSurahs = true;
+    } else {
+      draft = null;
+    }
     notifyListeners();
   }
 
   /// Starts (or updates) the plan; progress is kept when the plan and direction are unchanged.
   void start() {
     final d = draft!;
-    final old = plan != null && plan!.id == d.id && plan!.dir == d.dir ? plan : null;
+    final sameCustom = d.id == 'custom' && plan?.id == 'custom' && _listEq(d.surahs, plan!.surahs);
+    final old = plan != null && ((plan!.id == d.id && plan!.dir == d.dir && d.id != 'custom') || sameCustom) ? plan : null;
+    final name = d.id == 'custom' ? _customName(d.surahs) : d.preset.name;
     plan = HifzPlan(
-      id: d.id, name: d.preset.name, per: d.per, days: d.days, dir: d.dir, near: d.near, far: d.far,
+      id: d.id, name: name, per: d.per, days: d.days, dir: d.dir, near: d.near, far: d.far,
       done: old?.done ?? 0, day: old?.day ?? 1, streak: old?.streak ?? 0, today: old?.today, lastDay: old?.lastDay,
+      surahs: d.surahs,
     );
     draft = null;
+    pickingSurahs = false;
     _save();
+  }
+
+  static bool _listEq(List<int> a, List<int> b) {
+    if (a.length != b.length) return false;
+    for (var i = 0; i < a.length; i++) {
+      if (a[i] != b[i]) return false;
+    }
+    return true;
+  }
+
+  static String customDraftName(List<int> surahs) => _customName(surahs);
+
+  static String _customName(List<int> surahs) {
+    if (surahs.isEmpty) return tr('خطة مخصصة');
+    if (surahs.length <= 3) return surahs.map((s) => Quran.I.surah(s).nameAr).join(' · ');
+    return tr('{0} سورة', [ar(surahs.length)]);
   }
 
   void reset() {
@@ -164,7 +243,7 @@ class HifzState extends ChangeNotifier {
     notifyListeners();
   }
 
-  List<int> get order => plan == null ? const [] : planPages(plan!.id, plan!.dir);
+  List<int> get order => plan == null ? const [] : planPages(plan!.id, plan!.dir, surahs: plan!.surahs);
   int get total => order.length;
   double get done => plan == null ? 0 : plan!.done.clamp(0, total.toDouble()).toDouble();
   bool get finished => plan != null && done >= total;
