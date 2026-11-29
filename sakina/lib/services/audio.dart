@@ -5,6 +5,7 @@ import 'package:flutter/foundation.dart';
 import 'package:just_audio/just_audio.dart';
 import 'package:just_audio_background/just_audio_background.dart';
 
+import '../data/adhan_voices.dart';
 import '../data/azkar.dart';
 import '../data/quran.dart';
 import '../state/app_state.dart';
@@ -391,6 +392,21 @@ class AudioService extends ChangeNotifier {
     loading = false;
     notifyListeners();
     return ok;
+  }
+
+  /// Plays a bundled adhan voice in the sound settings: the two takbirs only, or all of it.
+  Future<void> playAdhanPreview(AdhanVoice v, {required bool takbir}) async {
+    final item = MediaItem(id: 'adhan/${v.id}/${takbir ? 't' : 'f'}', title: tr('الأذان'), artist: tr(v.name), album: tr('سَكِينة'));
+    surah = null;
+    timings = [];
+    stopAfterAyah = null;
+    currentKey.value = null;
+    clipTitle = tr('الأذان · {0}', [tr(v.name)]);
+    final src = AudioSource.asset('assets/adhan/${v.id}.mp3', tag: item);
+    await player.setAudioSource(takbir ? ClippingAudioSource(child: src, end: Duration(milliseconds: (v.takbirEnd * 1000).round()), tag: item) : src);
+    await player.setSpeed(1);
+    player.play();
+    notifyListeners();
   }
 
   bool _asking = false;

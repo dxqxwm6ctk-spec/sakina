@@ -62,6 +62,8 @@ class AppState extends ChangeNotifier {
   late bool wirdReminder;
   late TimeOfDay wirdTime;
   late bool adhanAlerts;
+  late String adhanSound; // 'silent' | 'takbir' | 'full'
+  late String adhanVoice; // id in adhanVoices
   late String calcMethod;
   late bool hanafiAsr;
   late int pageTint; // index into pageTints (light mode)
@@ -102,6 +104,8 @@ class AppState extends ChangeNotifier {
     final wt = prefs.getInt('wirdTime') ?? (20 * 60);
     wirdTime = TimeOfDay(hour: wt ~/ 60, minute: wt % 60);
     adhanAlerts = prefs.getBool('adhanAlerts') ?? false;
+    adhanSound = prefs.getString('adhanSound') ?? 'full';
+    adhanVoice = prefs.getString('adhanVoice') ?? '';
     calcMethod = prefs.getString('calcMethod') ?? 'muslim_world_league';
     hanafiAsr = prefs.getBool('hanafiAsr') ?? false;
     pageTint = prefs.getInt('pageTint') ?? 0;
@@ -303,6 +307,12 @@ class AppState extends ChangeNotifier {
   void setAdhanAlerts(bool v) {
     adhanAlerts = v;
     prefs.setBool('adhanAlerts', v);
+    notifyListeners();
+  }
+
+  void setAdhanSound({String? sound, String? voice}) {
+    if (sound != null) prefs.setString('adhanSound', adhanSound = sound);
+    if (voice != null) prefs.setString('adhanVoice', adhanVoice = voice);
     notifyListeners();
   }
 

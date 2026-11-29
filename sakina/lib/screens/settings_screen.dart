@@ -10,6 +10,7 @@ import '../services/files.dart';
 import '../services/mushaf_source.dart';
 import '../services/tafsir.dart';
 import '../services/notify.dart';
+import 'adhan_sound_sheet.dart';
 import '../services/prayer.dart';
 import '../services/push.dart';
 import '../state/app_state.dart';
@@ -188,7 +189,8 @@ class SettingsScreen extends StatelessWidget {
                 tr('صفحات المصحف وخطوطها: Quran.com (QCF).\n') +
                 tr('التلاوات: EveryAyah وmp3quran.\n') +
                 tr('التفسير: التفسير الميسّر وغيره عبر Quran.com.\n') +
-                tr('مواقيت الصلاة: مكتبة adhan.\n\n') +
+                tr('مواقيت الصلاة: مكتبة adhan.\n') +
+                tr('أصوات الأذان من Wikimedia Commons: أذان المغرب في المسجد الحرام (3omar Faruq، CC BY 3.0)، أذان صباح فخري (ملكية عامة)، أذان عاقب عزيز (Atcovi، CC BY-SA 4.0)، بعد قصّها وتسوية صوتها.\n\n') +
                 tr('جزى الله خيراً كل من أسهم في خدمة كتابه.'),
                 style: sans(13, color: t.body2, height: 2),
               ),
@@ -257,6 +259,7 @@ class SettingsScreen extends StatelessWidget {
             trailing: SkSwitch(value: app.wirdReminder, onChanged: (v) => toggleNotify(v, app.setWird)),
           ),
           RowTile(label: tr('تنبيهات مواقيت الصلوات'), trailing: SkSwitch(value: app.adhanAlerts, onChanged: (v) => toggleNotify(v, app.setAdhanAlerts))),
+          if (app.adhanAlerts) RowTile(label: tr('صوت الأذان'), value: adhanSoundLabel(app), chevron: true, onTap: () => showAdhanSoundSheet(context)),
           if (Push.supported) // Firebase announcements: iOS only
             RowTile(
             label: tr('إشعارات من سَكِينة'),

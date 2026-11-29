@@ -1,11 +1,15 @@
 import 'dart:convert';
+import 'dart:io';
 
 import 'package:flutter/foundation.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:flutter_timezone/flutter_timezone.dart';
+import 'package:path_provider/path_provider.dart';
 import 'package:timezone/data/latest_all.dart' as tzdata;
 import 'package:timezone/timezone.dart' as tz;
 
+import '../data/adhan_voices.dart';
 import '../data/azkar.dart';
 import '../data/daily.dart';
 import '../data/quran.dart';
@@ -50,12 +54,49 @@ class Notify {
     return await ios?.requestPermissions(alert: true, sound: true, badge: false) ?? false;
   }
 
-  static NotificationDetails get _adhanDetails => NotificationDetails(
-    android: AndroidNotificationDetails('adhan', tr('تنبيه الأذان'),
-        channelDescription: tr('تنبيه عند دخول وقت الصلاة'), importance: Importance.high, priority: Priority.high),
-    // Time Sensitive: the adhan alert still arrives during Focus / Do Not Disturb.
-    iOS: DarwinNotificationDetails(presentSound: true, interruptionLevel: InterruptionLevel.timeSensitive),
-  );
+  /// The adhan alert in the chosen mode and voice. Android fixes a channel's sound when it
+  /// is created, so each mode/voice has its own channel and the unused ones are removed.
+  static Future<NotificationDetails> _adhanDetails(AppState app) async {
+    final v = adhanVoiceOf(app.adhanVoice);
+    final silent = app.adhanSound == 'silent' || v == null;
+    final mode = app.adhanSound == 'takbir' ? 'takbir' : 'full';
+    final sound = silent ? null : 'adhan_${v.id}_$mode';
+    final channel = sound ?? 'adhan_silent';
+    final android = _p.resolvePlatformSpecificImplementation<AndroidFlutterLocalNotificationsPlugin>();
+    if (android != null) {
+      for (final c in await android.getNotificationChannels() ?? const <AndroidNotificationChannel>[]) {
+        if (c.id.startsWith('adhan') && c.id != channel) await android.deleteNotificationChannel(channelId: c.id);
+      }
+    }
+    if (sound != null && defaultTargetPlatform == TargetPlatform.iOS) await _installIosSound(v!.id, mode, sound);
+    final label = silent ? tr('بدون صوت') : '${mode == 'takbir' ? tr('تكبيرتان') : tr('الأذان كاملاً')} · ${tr(v.name)}';
+    return NotificationDetails(
+      android: AndroidNotificationDetails(channel, tr('تنبيه الأذان · {0}', [label]),
+          channelDescription: tr('تنبيه عند دخول وقت الصلاة'),
+          importance: Importance.high,
+          priority: Priority.high,
+          playSound: !silent,
+          sound: sound == null ? null : RawResourceAndroidNotificationSound(sound)),
+      // Time Sensitive: the adhan alert still arrives during Focus / Do Not Disturb.
+      iOS: DarwinNotificationDetails(
+          presentSound: !silent, sound: sound == null ? null : '$sound.caf', interruptionLevel: InterruptionLevel.timeSensitive),
+    );
+  }
+
+  /// iOS plays alert sounds from the app's Library/Sounds folder.
+  static Future<void> _installIosSound(String id, String mode, String name) async {
+    try {
+      final dir = Directory('${(await getLibraryDirectory()).path}/Sounds');
+      final f = File('${dir.path}/$name.caf');
+      if (await f.exists()) return;
+      await dir.create(recursive: true);
+      final data = await rootBundle.load('assets/adhan/${id}_$mode.caf');
+      await f.writeAsBytes(data.buffer.asUint8List(), flush: true);
+    } catch (e) {
+      debugPrint('adhan sound install failed: $e');
+    }
+  }
+
   static NotificationDetails get _remindDetails => NotificationDetails(
     android: AndroidNotificationDetails('reminders', tr('التذكيرات'), channelDescription: tr('الكهف وآية اليوم والأذكار')),
     iOS: DarwinNotificationDetails(),
@@ -75,6 +116,7 @@ class Notify {
     await _p.cancelAll();
     final now = DateTime.now();
     if (app.adhanAlerts) {
+      final details = await _adhanDetails(app);
       var id = 100;
       for (var d = 0; d < 7; d++) {
         for (final s in prayer.slotsOn(now.add(Duration(days: d)), sunrise: false)) {
@@ -84,7 +126,7 @@ class Notify {
             title: _app,
             body: tr('حان الآن موعد صلاة {0}', [s.name]),
             scheduledDate: tz.TZDateTime.from(s.time, tz.local),
-            notificationDetails: _adhanDetails,
+            notificationDetails: details,
             androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,
           );
         }

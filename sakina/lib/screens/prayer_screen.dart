@@ -7,6 +7,7 @@ import 'package:flutter_compass/flutter_compass.dart';
 import 'package:provider/provider.dart';
 
 import '../services/notify.dart';
+import 'adhan_sound_sheet.dart';
 import '../services/prayer.dart';
 import '../state/app_state.dart';
 import '../theme/tokens.dart';
@@ -101,6 +102,7 @@ class PrayerScreen extends StatelessWidget {
               },
             ),
           ),
+          if (app.adhanAlerts) RowTile(label: tr('صوت الأذان'), value: adhanSoundLabel(app), chevron: true, onTap: () => showAdhanSoundSheet(context)),
         ]),
       ]),
     );
