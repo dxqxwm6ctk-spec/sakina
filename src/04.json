@@ -1,0 +1,263 @@
+{
+	"systeminfo": "WHISPER : VITISAI = 0 | COREML = 0 | OPENVINO = 0 | CPU : SSE3 = 1 | SSSE3 = 1 | AVX = 1 | AVX2 = 1 | F16C = 1 | FMA = 1 | BMI2 = 1 | OPENMP = 1 | REPACK = 1 | ",
+	"model": {
+		"type": "small",
+		"multilingual": true,
+		"vocab": 51865,
+		"audio": {
+			"ctx": 1500,
+			"state": 768,
+			"head": 12,
+			"layer": 12
+		},
+		"text": {
+			"ctx": 448,
+			"state": 768,
+			"head": 12,
+			"layer": 12
+		},
+		"mels": 80,
+		"ftype": 1
+	},
+	"params": {
+		"model": "whisper.cpp/models/ggml-small.bin",
+		"language": "ar",
+		"translate": false
+	},
+	"result": {
+		"language": "ar"
+	},
+	"transcription": [
+		{
+			"timestamps": {
+				"from": "00:00:00,000",
+				"to": "00:00:00,200"
+			},
+			"offsets": {
+				"from": 0,
+				"to": 200
+			},
+			"text": ""
+		},
+		{
+			"timestamps": {
+				"from": "00:00:00,200",
+				"to": "00:00:06,000"
+			},
+			"offsets": {
+				"from": 200,
+				"to": 6000
+			},
+			"text": " الله"
+		},
+		{
+			"timestamps": {
+				"from": "00:00:06,000",
+				"to": "00:00:12,000"
+			},
+			"offsets": {
+				"from": 6000,
+				"to": 12000
+			},
+			"text": " أكبر"
+		},
+		{
+			"timestamps": {
+				"from": "00:00:12,000",
+				"to": "00:00:13,760"
+			},
+			"offsets": {
+				"from": 12000,
+				"to": 13760
+			},
+			"text": " أشهد"
+		},
+		{
+			"timestamps": {
+				"from": "00:00:13,760",
+				"to": "00:00:14,650"
+			},
+			"offsets": {
+				"from": 13760,
+				"to": 14650
+			},
+			"text": " أن"
+		},
+		{
+			"timestamps": {
+				"from": "00:00:14,650",
+				"to": "00:00:15,530"
+			},
+			"offsets": {
+				"from": 14650,
+				"to": 15530
+			},
+			"text": " لا"
+		},
+		{
+			"timestamps": {
+				"from": "00:00:15,530",
+				"to": "00:00:16,860"
+			},
+			"offsets": {
+				"from": 15530,
+				"to": 16860
+			},
+			"text": " إله"
+		},
+		{
+			"timestamps": {
+				"from": "00:00:16,860",
+				"to": "00:00:18,180"
+			},
+			"offsets": {
+				"from": 16860,
+				"to": 18180
+			},
+			"text": " إلا"
+		},
+		{
+			"timestamps": {
+				"from": "00:00:18,180",
+				"to": "00:00:20,000"
+			},
+			"offsets": {
+				"from": 18180,
+				"to": 20000
+			},
+			"text": " الله"
+		},
+		{
+			"timestamps": {
+				"from": "00:00:20,000",
+				"to": "00:00:21,760"
+			},
+			"offsets": {
+				"from": 20000,
+				"to": 21760
+			},
+			"text": " أشهد"
+		},
+		{
+			"timestamps": {
+				"from": "00:00:21,760",
+				"to": "00:00:22,650"
+			},
+			"offsets": {
+				"from": 21760,
+				"to": 22650
+			},
+			"text": " أن"
+		},
+		{
+			"timestamps": {
+				"from": "00:00:22,650",
+				"to": "00:00:23,530"
+			},
+			"offsets": {
+				"from": 22650,
+				"to": 23530
+			},
+			"text": " لا"
+		},
+		{
+			"timestamps": {
+				"from": "00:00:23,530",
+				"to": "00:00:24,860"
+			},
+			"offsets": {
+				"from": 23530,
+				"to": 24860
+			},
+			"text": " إله"
+		},
+		{
+			"timestamps": {
+				"from": "00:00:24,860",
+				"to": "00:00:26,180"
+			},
+			"offsets": {
+				"from": 24860,
+				"to": 26180
+			},
+			"text": " إلا"
+		},
+		{
+			"timestamps": {
+				"from": "00:00:26,180",
+				"to": "00:00:28,000"
+			},
+			"offsets": {
+				"from": 26180,
+				"to": 28000
+			},
+			"text": " الله"
+		},
+		{
+			"timestamps": {
+				"from": "00:00:28,000",
+				"to": "00:00:28,200"
+			},
+			"offsets": {
+				"from": 28000,
+				"to": 28200
+			},
+			"text": ""
+		},
+		{
+			"timestamps": {
+				"from": "00:00:28,200",
+				"to": "00:00:30,570"
+			},
+			"offsets": {
+				"from": 28200,
+				"to": 30570
+			},
+			"text": " أشهد"
+		},
+		{
+			"timestamps": {
+				"from": "00:00:30,570",
+				"to": "00:00:31,870"
+			},
+			"offsets": {
+				"from": 30570,
+				"to": 31870
+			},
+			"text": " أن"
+		},
+		{
+			"timestamps": {
+				"from": "00:00:31,870",
+				"to": "00:00:34,450"
+			},
+			"offsets": {
+				"from": 31870,
+				"to": 34450
+			},
+			"text": " محمد"
+		},
+		{
+			"timestamps": {
+				"from": "00:00:34,450",
+				"to": "00:00:38,320"
+			},
+			"offsets": {
+				"from": 34450,
+				"to": 38320
+			},
+			"text": " الرسول"
+		},
+		{
+			"timestamps": {
+				"from": "00:00:38,320",
+				"to": "00:00:41,000"
+			},
+			"offsets": {
+				"from": 38320,
+				"to": 41000
+			},
+			"text": " الله"
+		}
+	]
+}

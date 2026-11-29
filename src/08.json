@@ -1,0 +1,164 @@
+{
+	"systeminfo": "WHISPER : VITISAI = 0 | COREML = 0 | OPENVINO = 0 | CPU : SSE3 = 1 | SSSE3 = 1 | AVX = 1 | AVX2 = 1 | F16C = 1 | FMA = 1 | BMI2 = 1 | OPENMP = 1 | REPACK = 1 | ",
+	"model": {
+		"type": "small",
+		"multilingual": true,
+		"vocab": 51865,
+		"audio": {
+			"ctx": 1500,
+			"state": 768,
+			"head": 12,
+			"layer": 12
+		},
+		"text": {
+			"ctx": 448,
+			"state": 768,
+			"head": 12,
+			"layer": 12
+		},
+		"mels": 80,
+		"ftype": 1
+	},
+	"params": {
+		"model": "whisper.cpp/models/ggml-small.bin",
+		"language": "ar",
+		"translate": false
+	},
+	"result": {
+		"language": "ar"
+	},
+	"transcription": [
+		{
+			"timestamps": {
+				"from": "00:00:00,000",
+				"to": "00:00:00,160"
+			},
+			"offsets": {
+				"from": 0,
+				"to": 160
+			},
+			"text": ""
+		},
+		{
+			"timestamps": {
+				"from": "00:00:00,160",
+				"to": "00:00:04,210"
+			},
+			"offsets": {
+				"from": 160,
+				"to": 4210
+			},
+			"text": " أشهد"
+		},
+		{
+			"timestamps": {
+				"from": "00:00:04,210",
+				"to": "00:00:06,320"
+			},
+			"offsets": {
+				"from": 4210,
+				"to": 6320
+			},
+			"text": " أن"
+		},
+		{
+			"timestamps": {
+				"from": "00:00:06,320",
+				"to": "00:00:10,530"
+			},
+			"offsets": {
+				"from": 6320,
+				"to": 10530
+			},
+			"text": " محمد"
+		},
+		{
+			"timestamps": {
+				"from": "00:00:10,530",
+				"to": "00:00:14,740"
+			},
+			"offsets": {
+				"from": 10530,
+				"to": 14740
+			},
+			"text": " رسول"
+		},
+		{
+			"timestamps": {
+				"from": "00:00:14,740",
+				"to": "00:00:19,000"
+			},
+			"offsets": {
+				"from": 14740,
+				"to": 19000
+			},
+			"text": " الله"
+		},
+		{
+			"timestamps": {
+				"from": "00:00:19,000",
+				"to": "00:00:19,160"
+			},
+			"offsets": {
+				"from": 19000,
+				"to": 19160
+			},
+			"text": ""
+		},
+		{
+			"timestamps": {
+				"from": "00:00:19,160",
+				"to": "00:00:20,920"
+			},
+			"offsets": {
+				"from": 19160,
+				"to": 20920
+			},
+			"text": " أشهد"
+		},
+		{
+			"timestamps": {
+				"from": "00:00:20,920",
+				"to": "00:00:21,890"
+			},
+			"offsets": {
+				"from": 20920,
+				"to": 21890
+			},
+			"text": " أن"
+		},
+		{
+			"timestamps": {
+				"from": "00:00:21,890",
+				"to": "00:00:23,810"
+			},
+			"offsets": {
+				"from": 21890,
+				"to": 23810
+			},
+			"text": " محمد"
+		},
+		{
+			"timestamps": {
+				"from": "00:00:23,810",
+				"to": "00:00:25,730"
+			},
+			"offsets": {
+				"from": 23810,
+				"to": 25730
+			},
+			"text": " رسول"
+		},
+		{
+			"timestamps": {
+				"from": "00:00:25,730",
+				"to": "00:00:27,720"
+			},
+			"offsets": {
+				"from": 25730,
+				"to": 27720
+			},
+			"text": " الله"
+		}
+	]
+}
