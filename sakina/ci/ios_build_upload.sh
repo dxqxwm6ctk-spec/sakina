@@ -59,6 +59,13 @@ AUTH=(-allowProvisioningUpdates
       -authenticationKeyIssuerID "$ASC_ISSUER_ID")
 ARCHIVE="$RUNNER_TEMP/Runner.xcarchive"
 
+# Each run's fresh machine makes Xcode create a new development certificate; clear the
+# earlier throwaway ones first so the account's certificate limit is never reached.
+echo "::group::Revoke throwaway development certificates"
+python3 ci/revoke_api_dev_certs.py "$KEY_DIR/AuthKey.p8" "$ASC_KEY_ID" "$ASC_ISSUER_ID" \
+  || echo "::warning::Could not clean up the development certificates; signing may fail if the limit is reached"
+echo "::endgroup::"
+
 echo "::group::Archive"
 xcodebuild archive \
   -workspace ios/Runner.xcworkspace -scheme Runner -configuration Release \
