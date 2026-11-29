@@ -197,10 +197,13 @@ class _MushafPageState extends State<MushafPage> {
     // Landscape: the page keeps its upright proportions and scrolls, rather than
     // shrinking to a strip the width of the screen.
     final wide = c.maxWidth > c.maxHeight;
+    // On a tablet the opening pages grow with the screen; on a phone the caps
+    // keep the lines from outgrowing the narrow page.
+    final tablet = MediaQuery.sizeOf(context).shortestSide >= 600;
     final h = wide ? c.maxWidth * 1.25 : c.maxHeight;
-    final rowH = wide ? h * .068 : math.min(h * .068, 62.0);
-    final headerH = wide ? h * .058 : math.min(h * .058, 50.0);
-    final width = math.min(c.maxWidth * .9, wide ? c.maxWidth * .62 : 560.0);
+    final rowH = wide || tablet ? h * .068 : math.min(h * .068, 62.0);
+    final headerH = wide || tablet ? h * .058 : math.min(h * .058, 50.0);
+    final width = wide ? c.maxWidth * .62 : (tablet ? c.maxWidth * .72 : math.min(c.maxWidth * .9, 560.0));
     final sizes = _fit(l, width, rowH, rowH * .52);
     final children = <Widget>[SizedBox(height: h * (wide ? .1 : .2))];
     for (final (i, line) in l.lines.indexed) {
