@@ -11,6 +11,7 @@ import '../../state/app_state.dart';
 import '../../theme/tokens.dart';
 import '../../util/arabic.dart';
 import 'mushaf_overlay.dart';
+import 'mutashabih_sheet.dart';
 
 const _green = Color(0xFF5FB37A);
 const _red = Color(0xFFE5675F);
@@ -47,6 +48,7 @@ class RecitationDock extends StatefulWidget {
 
 class _RecitationDockState extends State<RecitationDock> {
   int _lastPos = -1;
+  Object? _lastDrift;
   Timer? _tick; // redraws the reading timer each second while listening
 
   @override
@@ -83,6 +85,8 @@ class _RecitationDockState extends State<RecitationDock> {
       }
     }
     _lastPos = f.pos;
+    if (f.drift != null && !identical(f.drift, _lastDrift)) HapticFeedback.heavyImpact();
+    _lastDrift = f.drift;
     final ayahWords = cur == null ? const <FollowWord>[] : f.wordsOf(cur.ayah.id);
     final mistakes = f.mistakes;
     final status = f.downloadProgress != null
@@ -126,6 +130,7 @@ class _RecitationDockState extends State<RecitationDock> {
               icon: Icon(Icons.close_rounded, color: muted, size: 22),
             ),
           ]),
+          if (f.drift != null) _DriftBanner(f),
           if (f.downloadProgress != null)
             Padding(
               padding: const EdgeInsets.fromLTRB(6, 2, 6, 8),
@@ -263,9 +268,11 @@ class _RecitationRowState extends State<RecitationRow> {
           Expanded(
             child: GestureDetector(
               behavior: HitTestBehavior.opaque,
-              onTap: () => _mistakesSheet(context),
+              onTap: () => f.drift != null ? showDriftSheet(context, f.drifts) : _mistakesSheet(context),
               child: Column(mainAxisAlignment: MainAxisAlignment.center, crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Text(title, maxLines: 1, overflow: TextOverflow.ellipsis, style: sans(14, w: FontWeight.w600, color: ink)),
+                f.drift != null
+                    ? Text(tr('تشابه: انتقلت إلى {0}', [ayahRef(f.drift!.said)]), maxLines: 1, overflow: TextOverflow.ellipsis, style: sans(14, w: FontWeight.w700, color: gold))
+                    : Text(title, maxLines: 1, overflow: TextOverflow.ellipsis, style: sans(14, w: FontWeight.w600, color: ink)),
                 if (f.active || f.readingTime > Duration.zero || mistakes > 0)
                 Text.rich(
                   TextSpan(children: [
@@ -307,6 +314,35 @@ class _RecitationRowState extends State<RecitationRow> {
               ),
             ),
           ),
+        ]),
+      ),
+    );
+  }
+}
+
+/// «تشابه»: the reader went on with a similar ayah; tap to compare the two.
+class _DriftBanner extends StatelessWidget {
+  const _DriftBanner(this.f);
+  final RecitationFollow f;
+  @override
+  Widget build(BuildContext context) {
+    final gold = glassGold(context), muted = glassMuted(context);
+    return GestureDetector(
+      onTap: () => showDriftSheet(context, f.drifts),
+      child: Container(
+        margin: const EdgeInsets.fromLTRB(2, 2, 2, 8),
+        padding: const EdgeInsetsDirectional.fromSTEB(12, 6, 4, 6),
+        decoration: BoxDecoration(color: gold.withValues(alpha: .14), borderRadius: BorderRadius.circular(16), border: Border.all(color: gold.withValues(alpha: .4))),
+        child: Row(children: [
+          Icon(Icons.compare_arrows_rounded, color: gold, size: 20),
+          const SizedBox(width: 8),
+          Expanded(
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Text(tr('تشابه: انتقلت إلى {0}', [ayahRef(f.drift!.said)]), maxLines: 1, overflow: TextOverflow.ellipsis, style: sans(13, w: FontWeight.w700, color: gold)),
+              Text(tr('اضغط للمقارنة بين الآيتين'), style: sans(11, color: muted)),
+            ]),
+          ),
+          IconButton(visualDensity: VisualDensity.compact, onPressed: f.dismissDrift, icon: Icon(Icons.close_rounded, size: 18, color: muted)),
         ]),
       ),
     );
@@ -402,6 +438,27 @@ void _mistakesSheet(BuildContext context) {
             padding: const EdgeInsets.fromLTRB(20, 14, 20, 6),
             child: Text(tr('أخطاء التسميع'), style: amiri(22, color: t.ink)),
           ),
+          if (f.drifts.isNotEmpty)
+            Padding(
+              padding: const EdgeInsets.fromLTRB(20, 0, 20, 8),
+              child: InkWell(
+                borderRadius: BorderRadius.circular(16),
+                onTap: () {
+                  Navigator.pop(c);
+                  showDriftSheet(context, f.drifts);
+                },
+                child: Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+                  decoration: BoxDecoration(color: t.gold.withValues(alpha: .12), borderRadius: BorderRadius.circular(16), border: Border.all(color: t.gold.withValues(alpha: .4))),
+                  child: Row(children: [
+                    Icon(Icons.compare_arrows_rounded, color: t.gold, size: 20),
+                    const SizedBox(width: 10),
+                    Expanded(child: Text(tr('آيات متشابهة انتقلت إليها: {0}', [ar(f.drifts.length)]), style: sans(14, w: FontWeight.w600, color: t.ink))),
+                    Icon(Icons.chevron_right_rounded, color: t.muted),
+                  ]),
+                ),
+              ),
+            ),
           Expanded(
             child: byAyah.isEmpty
                 ? Center(child: Text(tr('لا أخطاء حتى الآن، بارك الله فيك'), style: sans(14, color: t.muted)))

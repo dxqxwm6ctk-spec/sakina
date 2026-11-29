@@ -68,6 +68,7 @@ class AppState extends ChangeNotifier {
   late bool hanafiAsr;
   late int pageTint; // index into pageTints (light mode)
   late bool showClock; // status bar visible while reading
+  late bool showWeak; // weakness map tint on the Mushaf
   bool? autoDownloadAudio; // null until the first «حمّل التسجيل؟» answer
   late int hijriOffset; // manual Hijri adjustment in days (−2…+2)
   late bool kahfReminder, dailyAyahReminder, adhkarReminder, smartReminders, quranDaily;
@@ -115,6 +116,7 @@ class AppState extends ChangeNotifier {
       pageTint = 3;
     }
     showClock = prefs.getBool('showClock') ?? true;
+    showWeak = prefs.getBool('showWeak') ?? true;
     autoDownloadAudio = prefs.getBool('autoDownloadAudio');
     hijriOffset = prefs.getInt('hijriOffset') ?? 0;
     kahfReminder = prefs.getBool('kahfReminder') ?? false;
@@ -178,6 +180,12 @@ class AppState extends ChangeNotifier {
   void setShowClock(bool v) {
     showClock = v;
     prefs.setBool('showClock', v);
+    notifyListeners();
+  }
+
+  void setShowWeak(bool v) {
+    showWeak = v;
+    prefs.setBool('showWeak', v);
     notifyListeners();
   }
 

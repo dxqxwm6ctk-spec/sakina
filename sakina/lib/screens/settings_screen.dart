@@ -9,6 +9,7 @@ import '../services/azkar_audio.dart';
 import '../services/files.dart';
 import '../services/mushaf_source.dart';
 import '../services/tafsir.dart';
+import '../services/weakness.dart';
 import '../services/notify.dart';
 import 'adhan_sound_sheet.dart';
 import '../services/prayer.dart';
@@ -233,6 +234,28 @@ class SettingsScreen extends StatelessWidget {
           ),
           RowTile(label: tr('تثبيت الشاشة أثناء القراءة'), trailing: SkSwitch(value: app.keepAwake, onChanged: app.setKeepAwake)),
           RowTile(label: tr('إظهار الساعة'), sub: tr('شريط الحالة أعلى صفحة المصحف'), trailing: SkSwitch(value: app.showClock, onChanged: app.setShowClock)),
+          RowTile(
+            label: tr('خريطة الضعف'),
+            sub: tr('تلوين خفيف للآيات التي أخطأت فيها بالتسميع، يخفّ مع كل تسميع صحيح'),
+            trailing: SkSwitch(value: app.showWeak, onChanged: app.setShowWeak),
+          ),
+          if (!Weakness.I.isEmpty)
+            RowTile(
+              label: tr('مسح خريطة الضعف'),
+              onTap: () async {
+                final ok = await showDialog<bool>(
+                  context: context,
+                  builder: (c) => AlertDialog(
+                    content: Text(tr('تُمسح مواضع الضعف المسجّلة من كل التسميعات السابقة.')),
+                    actions: [
+                      TextButton(onPressed: () => Navigator.pop(c, false), child: Text(tr('إلغاء'))),
+                      TextButton(onPressed: () => Navigator.pop(c, true), child: Text(tr('مسح'))),
+                    ],
+                  ),
+                );
+                if (ok == true) Weakness.I.clear();
+              },
+            ),
           RowTile(label: tr('الرواية'), value: tr('حفص عن عاصم')),
           RowTile(
             label: tr('القارئ الافتراضي'),

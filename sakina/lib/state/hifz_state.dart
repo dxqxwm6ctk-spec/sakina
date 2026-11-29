@@ -4,6 +4,7 @@ import 'package:flutter/foundation.dart';
 
 import '../data/quran.dart';
 import '../util/arabic.dart';
+import '../services/weakness.dart';
 import 'app_state.dart';
 import '../l10n/tr.dart';
 
@@ -85,9 +86,13 @@ class HifzPlan {
 }
 
 class HifzTask {
-  const HifzTask(this.key, this.kind, this.title, this.sub, this.page, this.fromPage, this.toPage);
+  const HifzTask(this.key, this.kind, this.title, this.sub, this.page, this.fromPage, this.toPage, {this.pages});
   final String key, kind, title, sub;
   final int page, fromPage, toPage;
+
+  /// Pages not in one run (the weak-places review); otherwise [fromPage]..[toPage].
+  final List<int>? pages;
+  List<int> get allPages => pages ?? [for (var p = fromPage; p <= toPage; p++) p];
 }
 
 class Estimate {
@@ -101,6 +106,7 @@ class HifzState extends ChangeNotifier {
   HifzState() {
     final raw = prefs.getString('hifz');
     if (raw != null) plan = HifzPlan.fromJson(jsonDecode(raw));
+    Weakness.I.addListener(notifyListeners);
   }
 
   HifzPlan? plan;
@@ -273,6 +279,12 @@ class HifzState extends ChangeNotifier {
         to = o[b];
       }
       out.add(HifzTask('new', tr('حفظ جديد'), title, sub, o[i0], o[i0], to));
+    }
+    // The pages most missed in recitation tests come first in the review.
+    final weak = Weakness.I.weakestPages(o.sublist(0, i0), 3);
+    if (weak.isNotEmpty) {
+      out.add(HifzTask('weak', tr('مراجعة مواضع الضعف'), tr('{0} · ص {1}', [_surahAt(weak.first), weak.map(ar).join('، ')]),
+          tr('أكثر ما أخطأت فيه بالتسميع'), weak.first, weak.first, weak.last, pages: weak));
     }
     if (p.near && i0 > 0) {
       final a = (i0 - 5).clamp(0, total);

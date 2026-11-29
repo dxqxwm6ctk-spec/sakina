@@ -262,7 +262,7 @@ class _Dashboard extends StatelessWidget {
       const SizedBox(height: 14),
       if (testTask != null) ...[
         PrimaryButton(tr('ابدأ التسميع'), height: 50, radius: 14, fontSize: 15, onTap: () {
-          final ayat = [for (var pg = testTask.fromPage; pg <= testTask.toPage; pg++) ...Quran.I.ayatOnPage(pg)];
+          final ayat = [for (final pg in testTask.allPages) ...Quran.I.ayatOnPage(pg)];
           Navigator.of(context).push(MaterialPageRoute(builder: (_) => TasmeeScreen(ayat: ayat, title: testTask.title)));
         }),
         if (RecitationFollow.I.supported) ...[

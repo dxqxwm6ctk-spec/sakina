@@ -8,6 +8,8 @@ import 'package:http/http.dart' as http;
 import '../data/quran.dart';
 import '../util/arabic.dart';
 import 'files.dart';
+import 'mutashabih.dart';
+import 'weakness.dart';
 import 'recitation_engine_stub.dart' if (dart.library.ffi) 'recitation_engine_io.dart';
 
 /// State of one expected word while following a recitation.
@@ -141,6 +143,13 @@ class RecitationFollow extends ChangeNotifier {
   int? get firstAyah => words.isEmpty ? null : words.first.ayah.id;
 
   void _build(Ayah from) {
+    _commitWeakness();
+    drifts.clear();
+    _driftsCommitted = 0;
+    drift = null;
+    _driftSeen.clear();
+    _driftTried.clear();
+    _committed.clear();
     words.clear();
     _ayahRange.clear();
     for (var id = from.id; id <= math.min(from.id + 400, 6236); id++) {
@@ -169,6 +178,8 @@ class RecitationFollow extends ChangeNotifier {
     open = true;
     hide = hidden || hide;
     notifyListeners();
+    // Builds the whole-Quran word index ahead of the first similar-ayah check.
+    Future.delayed(const Duration(milliseconds: 400), () => _index);
   }
 
   /// Closes the dock: stops listening and forgets the session.
@@ -177,8 +188,11 @@ class RecitationFollow extends ChangeNotifier {
     hide = false;
     peek = false;
     await stop();
+    _commitWeakness();
     words.clear();
     _ayahRange.clear();
+    drifts.clear();
+    drift = null;
     pos = 0;
     _reading.reset();
     notifyListeners();
@@ -356,6 +370,10 @@ class RecitationFollow extends ChangeNotifier {
       ..clear()
       ..addAll(ws);
     pos = _base = _marked = 0;
+    drifts.clear();
+    drift = null;
+    _driftSeen.clear();
+    _driftTried.clear();
     _seeking = seek;
     _skipHeard = 0;
     _unfreeze();
@@ -408,7 +426,9 @@ class RecitationFollow extends ChangeNotifier {
       if (words[k].state != WordState.hinted) words[k].state = WordState.pending;
     }
     var settledI = 0, settledP = p;
+    var run = -1; // first of the heard words in a row that fit nowhere near
     for (var i = i0; i < heard.length; i++) {
+      final before = p;
       final h = heard[i];
       final next = i + 1 < heard.length ? heard[i + 1] : null;
       final last = i == heard.length - 1;
@@ -419,6 +439,7 @@ class RecitationFollow extends ChangeNotifier {
       if (m == null || m.start > p) {
         final b = _backTo(heard, i, p);
         if (b != null) {
+          run = -1;
           words[b].state = WordState.read;
           p = b + 1;
           if (i + 1 <= heard.length - _unsettled) {
@@ -438,6 +459,9 @@ class RecitationFollow extends ChangeNotifier {
           // so is a lone short word (ما، من، لا، في…), which the model often
           // drops or glues onto its neighbour.
           final forgiven = (gap <= 2 && _nearCommit(i)) || (gap == 1 && words[p].norm.length <= 2);
+          // A real skip may be a similar ayah's wording (فإن الله غفور رحيم for
+          // فلا إثم عليه إن الله غفور رحيم): look where the heard words come from.
+          if (gap > 0 && !forgiven) _checkDrift(heard, math.max(0, run >= 0 ? run : i - 1), math.min(heard.length - 1, i + 3), p);
           for (var k = p; k < m.start; k++) {
             words[k].state = forgiven ? WordState.read : WordState.missed;
           }
@@ -447,6 +471,12 @@ class RecitationFollow extends ChangeNotifier {
           p = m.end;
           if (m.usedNext) i++;
         }
+      }
+      if (p != before) {
+        run = -1;
+      } else if (!last) {
+        if (run < 0) run = i;
+        if (i - run >= 2) _checkDrift(heard, run, i, p);
       }
       if (i + 1 <= heard.length - _unsettled) {
         settledI = i + 1;
@@ -460,6 +490,104 @@ class RecitationFollow extends ChangeNotifier {
     _marked = math.max(p, _marked);
     if (p != pos) pos = p;
     notifyListeners();
+  }
+
+  // ------------------------------------------------------------ similar ayat
+
+  /// Slips into a similar ayah in this session, and the latest one (shown until dismissed).
+  final List<Drift> drifts = [];
+  Drift? drift;
+  final Set<String> _driftSeen = {}, _driftTried = {};
+
+  @visibleForTesting
+  QuranIndex? debugIndex;
+  QuranIndex? get _index {
+    if (debugIndex != null) return debugIndex;
+    try {
+      return QuranIndex.all;
+    } catch (_) {
+      return null; // the Quran text is not loaded (tests)
+    }
+  }
+
+  void dismissDrift() {
+    drift = null;
+    notifyListeners();
+  }
+
+  /// Heard words [from]..[to] fit nowhere near expected word [p]: when they are
+  /// read in another ayah that carries on from the same words (or shares most of
+  /// its words with this one), the reader has slipped into a similar ayah.
+  void _checkDrift(List<String> heard, int from, int to, int p) {
+    if (p <= 0 || p >= words.length) return;
+    final run = heard.sublist(from, math.min(to + 1, from + 6));
+    if (!_driftTried.add('$p|${run.join(' ')}')) return;
+    final idx = _index;
+    if (idx == null) return;
+    final exp = words[p].ayah;
+    final near0 = words[math.max(0, p - _backReach)].ayah.id, near1 = words[math.min(words.length - 1, p + 8)].ayah.id;
+    for (final (start, score) in idx.find(run, _sim)) {
+      if (score < .8) break;
+      final said = idx.ayah[start];
+      if (said.id >= near0 && said.id <= near1) continue; // re-reading or a skip on the page
+      if (!_sameLeadIn(idx, start, p) && !_sharedWords(idx, start, exp)) continue;
+      if (_driftSeen.add('${exp.id}-${said.id}')) {
+        drift = Drift(exp, said);
+        drifts.add(drift!);
+      }
+      return;
+    }
+  }
+
+  bool _sameLeadIn(QuranIndex idx, int start, int p) {
+    final need = math.min(2, math.min(p, start));
+    if (need == 0) return false;
+    for (var k = 1; k <= need; k++) {
+      final w = words[p - k];
+      if (_sim(w.norm, w.skel, idx.norm[start - k], idx.skel[start - k]) < .85) return false;
+    }
+    return true;
+  }
+
+  bool _sharedWords(QuranIndex idx, int start, Ayah exp) {
+    final a = {for (final w in wordsOf(exp.id)) w.skel}, b = idx.ayahSkeletons(start);
+    final union = a.union(b).length;
+    return union > 0 && a.intersection(b).length / union >= .5;
+  }
+
+  // ------------------------------------------------------------ weakness
+
+  final Set<int> _committed = {}; // ayat already recorded this session
+  int _driftsCommitted = 0;
+
+  /// Records each ayah recited through in this session into [Weakness]: once
+  /// per ayah, when none of its words is still waiting.
+  void _commitWeakness() {
+    if (words.isEmpty) return;
+    final add = <int, double>{}, clean = <int>{};
+    for (final e in _ayahRange.entries) {
+      if (_committed.contains(e.key)) continue;
+      final ws = words.sublist(e.value.$1, e.value.$2);
+      if (ws.isEmpty || ws.any((w) => w.state == WordState.pending)) continue;
+      _committed.add(e.key);
+      final weight = ws.where((w) => w.state == WordState.missed).length + ws.where((w) => w.state == WordState.hinted).length * .5;
+      if (weight == 0) {
+        clean.add(e.key);
+      } else {
+        add[e.key] = weight;
+      }
+    }
+    for (final d in drifts.skip(_driftsCommitted)) {
+      add[d.expected.id] = (add[d.expected.id] ?? 0) + 1;
+      clean.remove(d.expected.id);
+    }
+    _driftsCommitted = drifts.length;
+    if (add.isEmpty && clean.isEmpty) return;
+    try {
+      Weakness.I.record(add, clean);
+    } catch (e) {
+      debugPrint('weakness: $e');
+    }
   }
 
   /// How far back a re-reading is looked for: about the ayah before.
@@ -549,6 +677,7 @@ class RecitationFollow extends ChangeNotifier {
     if (!active && !_listening) return;
     active = false;
     _reading.stop();
+    _commitWeakness();
     _gen++;
     notifyListeners();
     try {
