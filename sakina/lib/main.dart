@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
 import 'data/azkar.dart';
+import 'data/mutashabihat.dart';
 import 'data/quran.dart';
 import 'screens/onboarding.dart';
 import 'screens/shell.dart';
@@ -27,6 +28,7 @@ Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   await initPrefs();
   await Future.wait([Quran.load(), Azkar.load()]);
+  Mutashabihat.load().ignore(); // ready for the ayah sheet's «متشابهات»
   await MushafSource.I.loadBundled();
   if (!kIsWeb) {
     try {

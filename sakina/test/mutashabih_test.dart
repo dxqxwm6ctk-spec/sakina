@@ -1,3 +1,6 @@
+import 'dart:convert';
+import 'dart:io';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:sakina/data/quran.dart';
 import 'package:sakina/services/mutashabih.dart';
@@ -44,5 +47,28 @@ void main() {
     final (a, b) = wordDiff('فلا إثم عليه إن الله غفور رحيم'.split(' '), 'فإن الله غفور رحيم'.split(' '));
     expect(a, [false, false, false, false, true, true, true]);
     expect(b, [false, true, true, true]);
+  });
+
+  test('group diff marks what differs inside the shared stretch only', () {
+    final m = groupDiff([
+      'يبتغون فضلا من ربهم ورضوانا'.split(' '),
+      'محمد رسول الله يبتغون فضلا من الله ورضوانا'.split(' '),
+    ]);
+    expect(m[0], [WordMark.shared, WordMark.shared, WordMark.shared, WordMark.differs, WordMark.shared]);
+    expect(m[1].take(3), everyElement(WordMark.outside));
+    expect(m[1][6], WordMark.differs);
+  });
+
+  test('the bundled mutashabihat are well formed', () {
+    final doc = jsonDecode(File('assets/data/mutashabihat.json').readAsStringSync()) as Map<String, dynamic>;
+    final groups = doc['groups'] as List;
+    expect(groups.length, greaterThan(1000));
+    for (final g in groups) {
+      expect((g['n'] as String).trim(), isNotEmpty);
+      for (final r in g['a'] as List) {
+        expect(r[0], inInclusiveRange(1, 114));
+        expect(r[1], greaterThanOrEqualTo(1));
+      }
+    }
   });
 }

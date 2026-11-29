@@ -4,7 +4,9 @@ import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 import 'package:share_plus/share_plus.dart';
 
+import '../../data/mutashabihat.dart';
 import '../../data/quran.dart';
+import '../mutashabihat_screen.dart';
 import '../../services/audio.dart';
 import '../../services/tafsir.dart';
 import '../../state/app_state.dart';
@@ -241,6 +243,27 @@ class _AyahActionsState extends State<_AyahActions> {
               child: Text(a.text, maxLines: 1, softWrap: false, style: quranText(26, color: glassInk(context), height: 1.9)),
             ),
           ),
+          if (Mutashabihat.loaded?.ofAyah(a.id) case final gs? when gs.isNotEmpty)
+            Align(
+              alignment: AlignmentDirectional.centerStart,
+              child: GestureDetector(
+                onTap: () {
+                  final ctx = nav.context;
+                  nav.pop();
+                  Navigator.of(ctx).push(MaterialPageRoute(builder: (_) => gs.length == 1 ? MGroupScreen(gs.first) : MutashabihatScreen(only: gs, title: ayahRef(a))));
+                },
+                child: Container(
+                  margin: const EdgeInsets.only(top: 2),
+                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                  decoration: BoxDecoration(color: gold.withValues(alpha: .14), borderRadius: BorderRadius.circular(12)),
+                  child: Row(mainAxisSize: MainAxisSize.min, children: [
+                    Icon(Icons.compare_arrows_rounded, size: 15, color: gold),
+                    const SizedBox(width: 5),
+                    Text(tr('متشابهات هذه الآية: {0}', [ar(gs.fold<int>(0, (n, g) => n + g.ayat.length - 1))]), style: sans(12, w: FontWeight.w600, color: gold)),
+                  ]),
+                ),
+              ),
+            ),
           Divider(height: 18, thickness: 1, color: glassInk(context).withValues(alpha: .1)),
           Row(
             children: [

@@ -191,6 +191,7 @@ class SettingsScreen extends StatelessWidget {
                 tr('التلاوات: EveryAyah وmp3quran.\n') +
                 tr('التفسير: التفسير الميسّر وغيره عبر Quran.com.\n') +
                 tr('مواقيت الصلاة: مكتبة adhan.\n') +
+                tr('المتشابهات وضوابطها: الموسوعة القرآنية quranpedia.net.\n') +
                 tr('أصوات الأذان من Wikimedia Commons: أذان المغرب في المسجد الحرام (3omar Faruq، CC BY 3.0)، أذان صباح فخري (ملكية عامة)، أذان عاقب عزيز (Atcovi، CC BY-SA 4.0)، بعد قصّها وتسوية صوتها.\n\n') +
                 tr('جزى الله خيراً كل من أسهم في خدمة كتابه.'),
                 style: sans(13, color: t.body2, height: 2),

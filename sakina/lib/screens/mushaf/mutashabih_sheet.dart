@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../../data/mutashabihat.dart';
 import '../../data/quran.dart';
 import '../../l10n/tr.dart';
 import '../../services/mutashabih.dart';
@@ -20,7 +21,8 @@ class MutashabihCompare extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final t = context.sk;
-    final a = d.expected.plain.split(' '), b = d.said.plain.split(' ');
+    final a = d.expected.text.split(' '), b = d.said.text.split(' ');
+    final rule = Mutashabihat.loaded?.pair(d.expected.id, d.said.id);
     final (ka, kb) = wordDiff(a, b);
     Widget block(String label, Ayah ayah, List<String> ws, List<bool> keep, Color mark) => Container(
           padding: const EdgeInsets.all(14),
@@ -38,7 +40,7 @@ class MutashabihCompare extends StatelessWidget {
               textDirection: TextDirection.rtl,
               child: Wrap(spacing: 6, runSpacing: 4, children: [
                 for (final (i, w) in ws.indexed)
-                  Text(w, style: amiri(19, color: keep[i] ? t.ink : mark, height: 1.7).copyWith(fontWeight: keep[i] ? FontWeight.w400 : FontWeight.w700)),
+                  Text(w, style: TextStyle(fontFamily: kAmiriQuran, fontSize: 19, height: 1.9, color: keep[i] ? t.ink : mark, fontWeight: keep[i] ? FontWeight.w400 : FontWeight.w700)),
               ]),
             ),
           ]),
@@ -47,6 +49,20 @@ class MutashabihCompare extends StatelessWidget {
       block(tr('الصواب هنا'), d.expected, a, ka, _green),
       const SizedBox(height: 10),
       block(tr('ما قرأته يشبه'), d.said, b, kb, _red),
+      if (rule != null) ...[
+        const SizedBox(height: 10),
+        Container(
+          padding: const EdgeInsets.all(14),
+          decoration: BoxDecoration(color: t.gold.withValues(alpha: .1), borderRadius: BorderRadius.circular(16), border: Border.all(color: t.gold.withValues(alpha: .35))),
+          child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+            Text(tr('الضابط'), style: sans(12, w: FontWeight.w700, color: t.gold)),
+            const SizedBox(height: 4),
+            Text(rule.note, style: sans(14, color: t.ink, height: 1.8)),
+            const SizedBox(height: 4),
+            Text(tr('الموسوعة القرآنية'), style: sans(10, color: t.faint)),
+          ]),
+        ),
+      ],
     ]);
   }
 }

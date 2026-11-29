@@ -20,6 +20,7 @@ import 'azkar_screen.dart';
 import 'bookmarks_screen.dart';
 import 'downloads_screen.dart';
 import 'khatma_screen.dart';
+import 'mutashabihat_screen.dart';
 import 'mushaf/mushaf_overlay.dart';
 import 'prayer_month_screen.dart';
 import 'prayer_screen.dart';
@@ -70,6 +71,7 @@ class MoreScreen extends StatelessWidget {
 
     final tools = <_Tool>[
       _Tool(tr('كلمة كلمة'), Icons.text_fields_rounded, const Color(0xFFB08A3E), tr('اقرأ القرآن كلمة بكلمة بسرعتك'), () => push(const WordReaderScreen())),
+      _Tool(tr('المتشابهات'), Icons.compare_arrows_rounded, const Color(0xFF8A5A9A), tr('الآيات المتشابهة وضوابطها'), () => push(const MutashabihatScreen())),
       _Tool(tr('المسبحة'), Icons.apps_rounded, const Color(0xFF7A8B3C), tr('{0} اليوم · {1} دورة', [ar(w.today), ar(w.cycles)]), () => push(const TasbeehScreen())),
       _Tool(
         tr('التقويم الهجري'),

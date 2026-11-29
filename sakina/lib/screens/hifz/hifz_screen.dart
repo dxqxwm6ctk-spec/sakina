@@ -1,7 +1,9 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
+import '../../data/mutashabihat.dart';
 import '../../data/quran.dart';
+import '../mutashabihat_screen.dart';
 import '../../services/recitation_follow.dart';
 import '../../state/hifz_state.dart';
 import '../../theme/tokens.dart';
@@ -259,6 +261,27 @@ class _Dashboard extends StatelessWidget {
             ),
           ]),
         ),
+      // The similar ayat of the surah being memorised, with their rules.
+      if (testTask != null)
+        Builder(builder: (context) {
+          final sn = Quran.I.surahOfPage(testTask.fromPage).n;
+          final n = Mutashabihat.loaded?.groups.where((g) => g.ayat.any((a) => a.surah == sn)).length ?? 0;
+          if (n == 0) return const SizedBox.shrink();
+          return GestureDetector(
+            onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => MutashabihatScreen(surah: sn))),
+            child: Container(
+              margin: const EdgeInsets.only(top: 12),
+              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+              decoration: BoxDecoration(border: Border.all(color: t.line), borderRadius: BorderRadius.circular(14)),
+              child: Row(children: [
+                Icon(Icons.compare_arrows_rounded, size: 20, color: t.gold),
+                const SizedBox(width: 10),
+                Expanded(child: Text(tr('متشابهات سورة {0} · {1} مجموعة', [Quran.I.surah(sn).name, ar(n)]), style: sans(14, w: FontWeight.w600, color: t.ink))),
+                Text('‹', style: sans(18, color: t.muted)),
+              ]),
+            ),
+          );
+        }),
       const SizedBox(height: 14),
       if (testTask != null) ...[
         PrimaryButton(tr('ابدأ التسميع'), height: 50, radius: 14, fontSize: 15, onTap: () {
