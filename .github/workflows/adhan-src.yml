@@ -1,0 +1,48 @@
+name: Adhan recordings (one-off)
+
+# Fetches the freely licensed adhan recordings in Wikimedia Commons' «Adhan»
+# category with their licence and author, plus a timed transcript of each
+# (whisper.cpp), onto the «adhan-src» branch so they can be cut for the app.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  fetch:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Tools
+        run: |
+          sudo apt-get update -qq > /dev/null; sudo apt-get install -y -qq ffmpeg jq > /dev/null
+          git clone --depth 1 https://github.com/ggml-org/whisper.cpp
+          cd whisper.cpp && cmake -B build -DCMAKE_BUILD_TYPE=Release -DWHISPER_BUILD_TESTS=OFF > /dev/null && cmake --build build --target whisper-cli -j 4 > /dev/null
+          bash models/download-ggml-model.sh small > /dev/null
+      - name: Download
+        run: |
+          mkdir -p pub/src
+          UA="SakinaBuild/1.0 (GitHub Actions)"
+          api="https://commons.wikimedia.org/w/api.php?format=json&formatversion=2"
+          curl -s -A "$UA" "$api&action=query&generator=categorymembers&gcmtitle=Category:Adhan&gcmtype=file&gcmlimit=200&prop=imageinfo&iiprop=url|size|mime|extmetadata&iiextmetadatafilter=LicenseShortName|Artist|Credit|UsageTerms" > pub/meta.json
+          jq -r '.query.pages[] | select(.imageinfo[0].mime|test("audio|ogg|video/webm")) | [.title, .imageinfo[0].url, .imageinfo[0].size, .imageinfo[0].extmetadata.LicenseShortName.value] | @tsv' pub/meta.json | tee pub/list.tsv
+          i=0
+          while IFS=$'\t' read -r title url size lic; do
+            [ "$size" -gt 40000000 ] && continue
+            i=$((i+1)); n=$(printf "%02d" $i)
+            curl -sL -A "$UA" -o "raw" "$url" || continue
+            ffmpeg -loglevel error -y -i raw -vn -ac 1 -ar 44100 -c:a libmp3lame -q:a 3 "pub/src/$n.mp3" || continue
+            ffmpeg -loglevel error -y -i raw -vn -ac 1 -ar 16000 "w.wav"
+            dur=$(ffprobe -v error -show_entries format=duration -of csv=p=0 "pub/src/$n.mp3")
+            printf "%s\t%s\t%s\t%s\n" "$n" "$dur" "$lic" "$title" >> pub/index.tsv
+            ./whisper.cpp/build/bin/whisper-cli -m whisper.cpp/models/ggml-small.bin -l ar -f w.wav -ml 1 -sow -oj -of "pub/src/$n" > /dev/null 2>&1 || true
+            ffmpeg -hide_banner -i w.wav -af silencedetect=n=-35dB:d=0.4 -f null - 2>&1 | grep -o 'silence_\(start\|end\): [0-9.]*' > "pub/src/$n.silence" || true
+          done < pub/list.tsv
+          cat pub/index.tsv
+      - name: Publish on the «adhan-src» branch
+        run: |
+          cd pub && git init -q
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add . && git commit -qm "Adhan recordings from Wikimedia Commons (Category:Adhan) with licences"
+          git push -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" HEAD:refs/heads/adhan-src
