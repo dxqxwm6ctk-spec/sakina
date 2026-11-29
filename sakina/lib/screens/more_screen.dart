@@ -179,7 +179,8 @@ class MoreScreen extends StatelessWidget {
             SizedBox(
               height: 330,
               child: PageView(
-                controller: PageController(viewportFraction: .92),
+                // Side by side on a wide screen, one at a time on a phone.
+                controller: PageController(viewportFraction: MediaQuery.sizeOf(context).width >= 700 ? .5 : .92),
                 padEnds: false,
                 children: [
                   _WeekChart(
@@ -201,7 +202,8 @@ class MoreScreen extends StatelessWidget {
             ),
             heading(tr('استكشف')),
             GridView.count(
-              crossAxisCount: 2,
+              // Two cards a row on a phone; more on wider screens (iPad), each about 250 wide.
+              crossAxisCount: ((MediaQuery.sizeOf(context).width - 20) / 262).floor().clamp(2, 5),
               shrinkWrap: true,
               physics: const NeverScrollableScrollPhysics(),
               mainAxisSpacing: 12,
