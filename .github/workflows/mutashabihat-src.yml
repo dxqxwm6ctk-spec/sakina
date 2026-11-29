@@ -1,0 +1,46 @@
+name: Mutashabihat sources (one-off)
+
+# Fetches the public pages and data files of the candidate mutashabihat
+# sources (Tarteel QUL, Quranpedia) onto the «mutashabihat-src» branch, to check
+# their origin, terms and structure before bundling any of them.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  fetch:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Fetch
+        run: |
+          mkdir -p pub && cd pub
+          UA="Mozilla/5.0 (compatible; SakinaBuild/1.0)"
+          get() { curl -sL -A "$UA" -m 120 -o "$1" -w "%{http_code} %{size_download} $2\n" "$2" | tee -a log.txt || true; }
+          get qul_resources.html https://qul.tarteel.ai/resources/mutashabihat
+          get qul_tutorial.html https://qul.tarteel.ai/docs/tutorial-mutashabihat-end-to-end
+          get qul_faq.html https://qul.tarteel.ai/faq
+          get qul_terms.html https://qul.tarteel.ai/terms
+          get qp_dumps.html "https://quranpedia.net/dumps?lang=ar"
+          get qp_about.html https://quranpedia.net/about
+          grep -oE 'href="[^"]+"' qul_resources.html | sort -u > qul_links.txt || true
+          for l in $(grep -oE '/resources/mutashabihat/[0-9]+' qul_links.txt | sort -u); do get "qul_card_${l##*/}.html" "https://qul.tarteel.ai$l"; done
+          grep -ohE 'href="[^"]*(download|\.zip|\.json|\.gz|\.sqlite)[^"]*"' qul_*.html qp_*.html | sort -u > data_links.txt || true
+          cat data_links.txt
+          i=0
+          while read -r l; do
+            u=$(echo "$l" | sed -E 's/^href="//; s/"$//; s/&amp;/\&/g')
+            case "$u" in /*) u="https://qul.tarteel.ai$u";; esac
+            i=$((i+1)); get "data_$i.bin" "$u"
+          done < data_links.txt
+          for f in data_*.bin; do [ -s "$f" ] || continue; case "$(file -b "$f")" in *gzip*) gunzip -c "$f" > "${f%.bin}.json" ;; *Zip*) mkdir -p "${f%.bin}" && unzip -o -q "$f" -d "${f%.bin}" ;; esac; done
+          find . -type f -size +45M -delete
+          ls -laR | head -80
+      - name: Publish on the «mutashabihat-src» branch
+        run: |
+          cd pub && git init -q
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add . && git commit -qm "Mutashabihat source pages and files"
+          git push -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" HEAD:refs/heads/mutashabihat-src
