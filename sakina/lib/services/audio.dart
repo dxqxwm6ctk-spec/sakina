@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:convert';
 
 import 'package:flutter/foundation.dart';
+import 'package:flutter/services.dart';
 import 'package:just_audio/just_audio.dart';
 import 'package:just_audio_background/just_audio_background.dart';
 
@@ -122,6 +123,7 @@ final defaultReciters = [
   Reciter(9, 'محمد صديق المنشاوي', 'مرتّل', nameEn: 'Muhammad Siddiq Al-Minshawi'),
   Reciter(10, 'سعود الشريم', 'مرتّل', nameEn: 'Saud Al-Shuraim'),
   Reciter(12, 'محمود خليل الحصري', 'معلّم', nameEn: 'Mahmoud Khalil Al-Husary'),
+  Reciter(161, 'خليفة الطنيجي', 'مرتّل', nameEn: 'Khalifa Al-Tunaiji'),
 ];
 
 /// Arabic names for reciters Quran.com lists in Latin letters only.
@@ -209,6 +211,12 @@ class AudioService extends ChangeNotifier {
     if (cached2 != null) {
       try {
         mp3Reciters = (jsonDecode(cached2) as List).map((e) => Reciter.fromJson(e)).toList();
+      } catch (_) {}
+    }
+    if (mp3Reciters.isEmpty) {
+      try {
+        final str = await rootBundle.loadString('assets/data/reciters_mp3q.json');
+        mp3Reciters = (jsonDecode(str) as List).map((e) => Reciter.fromJson(e as Map<String, dynamic>)).toList();
       } catch (_) {}
     }
     reciterSizes = (jsonDecode(prefs.getString('reciterSizes') ?? '{}') as Map).map((k, v) => MapEntry(int.parse(k), v as int));

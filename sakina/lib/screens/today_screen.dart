@@ -4,6 +4,9 @@ import 'package:provider/provider.dart';
 
 import '../data/daily.dart';
 import '../data/quran.dart';
+import '../features/dhikr_bank/screens/dhikr_bank_screen.dart';
+import '../features/dhikr_bank/state/dhikr_bank_state.dart';
+import '../features/dhikr_bank/widgets/dhikr_sheets.dart';
 import '../services/prayer.dart';
 import '../state/app_state.dart';
 import '../theme/tokens.dart';
@@ -40,6 +43,7 @@ class TodayScreen extends StatelessWidget {
     final t = context.sk;
     final app = context.watch<AppState>();
     final prayer = context.watch<PrayerService>();
+    final dhikrBank = context.watch<DhikrBankState>();
     final shell = context.read<ShellController>();
     final material = context.isMaterial;
     final q = Quran.I;
@@ -184,6 +188,37 @@ class TodayScreen extends StatelessWidget {
       ]),
     ]);
 
+    final dhikrBankCard = GestureDetector(
+      onTap: () => push(const DhikrBankScreen()),
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 14),
+        decoration: BoxDecoration(
+          color: t.soft,
+          border: Border.all(color: t.line),
+          borderRadius: BorderRadius.circular(18),
+        ),
+        child: Row(children: [
+          Expanded(
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Text('بنك الذكر والاستغفار', style: sans(14, w: FontWeight.w700, color: t.ink)),
+              Text(
+                'اليوم ${formatCount(dhikrBank.grandTotalToday)} · الإجمالي ${formatCount(dhikrBank.grandTotalLifetime)}',
+                style: sans(12, color: t.muted),
+              ),
+            ]),
+          ),
+          GestureDetector(
+            onTap: () => showManualDhikrSheet(context),
+            child: Container(
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
+              decoration: BoxDecoration(color: t.accent, borderRadius: BorderRadius.circular(14)),
+              child: Text('+ إضافة', style: sans(12, color: t.onAccent, w: FontWeight.w600)),
+            ),
+          ),
+        ]),
+      ),
+    );
+
     final ayahBlock = Column(children: [
       Row(children: [
         Text(tr('آية اليوم'), style: sans(12, color: t.muted)),
@@ -228,7 +263,9 @@ class TodayScreen extends StatelessWidget {
           prayerCard,
           const SizedBox(height: 22),
           grid,
-          const SizedBox(height: 26),
+          const SizedBox(height: 16),
+          dhikrBankCard,
+          const SizedBox(height: 22),
           ayahBlock,
         ],
       ),

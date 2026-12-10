@@ -7,6 +7,7 @@ import 'package:provider/provider.dart';
 import 'data/azkar.dart';
 import 'data/mutashabihat.dart';
 import 'data/quran.dart';
+import 'features/dhikr_bank/state/dhikr_bank_state.dart';
 import 'screens/onboarding.dart';
 import 'screens/shell.dart';
 import 'screens/splash.dart';
@@ -27,7 +28,7 @@ import 'services/recitation_follow.dart';
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   await initPrefs();
-  await Future.wait([Quran.load(), Azkar.load()]);
+  await Future.wait([Quran.load(), Azkar.load(), TafsirService.I.preload()]);
   Mutashabihat.load().ignore(); // ready for the ayah sheet's «متشابهات»
   await MushafSource.I.loadBundled();
   if (!kIsWeb) {
@@ -58,12 +59,14 @@ class _SakinaAppState extends State<SakinaApp> with WidgetsBindingObserver {
   final hifz = HifzState();
   final worship = WorshipState();
   Timer? _widgetsTimer;
+  final dhikrBank = DhikrBankState();
 
   @override
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
     AudioService.I.init(app);
+    dhikrBank.init().ignore();
     // Keep scheduled notifications and home-screen widgets in step with settings.
     Notify.reschedule(app, prayer).ignore();
     Push.init(announcements: app.announcements).ignore();
@@ -97,6 +100,7 @@ class _SakinaAppState extends State<SakinaApp> with WidgetsBindingObserver {
         ChangeNotifierProvider.value(value: worship),
         ChangeNotifierProvider.value(value: MushafSource.I),
         ChangeNotifierProvider.value(value: RecitationFollow.I),
+        ChangeNotifierProvider.value(value: dhikrBank),
         ChangeNotifierProvider.value(value: AudioService.I),
         ChangeNotifierProvider.value(value: TafsirService.I),
       ],

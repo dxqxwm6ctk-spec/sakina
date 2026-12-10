@@ -1,15 +1,17 @@
-import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
-import '../state/app_state.dart';
+import '../features/dhikr_bank/screens/dhikr_bank_screen.dart';
+import '../features/dhikr_bank/state/dhikr_bank_state.dart';
+import '../features/dhikr_bank/widgets/dhikr_sheets.dart';
 import '../state/worship_state.dart';
 import '../theme/tokens.dart';
 import '../util/arabic.dart';
 import '../widgets/common.dart';
 import '../l10n/tr.dart';
 
-/// «المسبحة» (screen 18).
+/// «المسبحة» (screen 18) — linked directly to the selected dhikr in Dhikr Bank.
 class TasbeehScreen extends StatelessWidget {
   const TasbeehScreen({super.key});
 
@@ -17,21 +19,53 @@ class TasbeehScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     final t = context.sk;
     final w = context.watch<WorshipState>();
-    void tap() => w.tap() ? HapticFeedback.heavyImpact() : HapticFeedback.selectionClick();
+    final bank = context.watch<DhikrBankState>();
+    final selected = bank.selectedDhikr;
+    final bal = bank.balanceOf(selected.id);
+
+    void tap() {
+      final cycleDone = w.tap();
+      bank.recordTasbeehTap(selected.id);
+      cycleDone ? HapticFeedback.heavyImpact() : HapticFeedback.selectionClick();
+    }
 
     return SkScaffold(
       padding: const EdgeInsets.fromLTRB(22, 10, 22, 0),
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         const BackHeader(title: ''),
-        PageTitle(tr('المسبحة'), action: tr('السجل'), onAction: () => _history(context, w)),
-        const SizedBox(height: 22),
+        PageTitle(
+          tr('المسبحة'),
+          action: tr('بنك الذكر'),
+          onAction: () => Navigator.of(context).push(
+            MaterialPageRoute(builder: (_) => const DhikrBankScreen()),
+          ),
+        ),
+        const SizedBox(height: 18),
         SizedBox(
           height: 36,
           child: ListView(scrollDirection: Axis.horizontal, children: [
-            for (final (i, p) in tasbeehPhrases.indexed) ...[
-              SkChip(p.$1, selected: w.phrase == i, height: 36, fontSize: 13, onTap: () => w.setPhrase(i)),
+            for (final d in bank.activeTypes) ...[
+              SkChip(
+                d.name,
+                selected: d.id == selected.id,
+                height: 36,
+                fontSize: 13,
+                onTap: () {
+                  if (d.id != selected.id) {
+                    bank.selectDhikr(d.id);
+                    w.reset();
+                  }
+                },
+              ),
               const SizedBox(width: 8),
             ],
+            SkChip(
+              '+ مخصص',
+              selected: false,
+              height: 36,
+              fontSize: 13,
+              onTap: () => showCustomDhikrSheet(context),
+            ),
           ]),
         ),
         Expanded(
@@ -58,8 +92,26 @@ class TasbeehScreen extends StatelessWidget {
                   ]),
                 ),
               ),
-              const SizedBox(height: 22),
-              Text(tasbeehPhrases[w.phrase].$2, textAlign: TextAlign.center, style: amiri(26, color: t.ink)),
+              const SizedBox(height: 20),
+              Text(selected.text, textAlign: TextAlign.center, style: amiri(26, color: t.ink)),
+              const SizedBox(height: 10),
+              GestureDetector(
+                onTap: () => Navigator.of(context).push(
+                  MaterialPageRoute(builder: (_) => const DhikrBankScreen()),
+                ),
+                child: Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
+                  decoration: BoxDecoration(
+                    color: t.soft,
+                    borderRadius: BorderRadius.circular(14),
+                    border: Border.all(color: t.line),
+                  ),
+                  child: Text(
+                    'رصيد ${selected.name} مدى الحياة: ${formatCount(bal.lifetime)}',
+                    style: sans(12, color: t.gold, w: FontWeight.w600),
+                  ),
+                ),
+              ),
             ]),
           ),
         ),
@@ -70,19 +122,20 @@ class TasbeehScreen extends StatelessWidget {
             child: Row(children: [
               _stat(t, ar(w.cycles), tr('دورات')),
               VerticalDivider(width: 1, color: t.line),
-              _stat(t, ar(w.today), tr('اليوم')),
+              _stat(t, formatCount(bal.today), '${selected.name} ${tr('اليوم')}'),
               VerticalDivider(width: 1, color: t.line),
               Expanded(
                 child: InkWell(
                   onTap: () {
                     w.reset();
+                    bank.resetTasbeehSession();
                     HapticFeedback.lightImpact();
                   },
                   child: Padding(
                     padding: const EdgeInsets.all(14),
                     child: Column(children: [
                       Text(tr('تصفير'), style: sans(18, w: FontWeight.w600, color: t.accent)),
-                      Text(tr('العدّاد'), style: sans(11, color: t.faint)),
+                      Text('الدورة', style: sans(11, color: t.faint)),
                     ]),
                   ),
                 ),
@@ -97,7 +150,10 @@ class TasbeehScreen extends StatelessWidget {
   Widget _stat(Sk t, String v, String l) => Expanded(
         child: Padding(
           padding: const EdgeInsets.all(14),
-          child: Column(children: [Text(v, style: sans(18, w: FontWeight.w600, color: t.ink)), Text(l, style: sans(11, color: t.faint))]),
+          child: Column(children: [
+            Text(v, style: sans(18, w: FontWeight.w600, color: t.ink)),
+            Text(l, style: sans(11, color: t.faint), maxLines: 1, overflow: TextOverflow.ellipsis),
+          ]),
         ),
       );
 
@@ -119,30 +175,6 @@ class TasbeehScreen extends StatelessWidget {
               Navigator.pop(c);
             },
           ),
-        ]),
-      ),
-    );
-  }
-
-  void _history(BuildContext context, WorshipState w) {
-    final t = context.sk;
-    final now = DateTime.now();
-    showModalBottomSheet(
-      context: context,
-      backgroundColor: t.bg,
-      builder: (c) => Padding(
-        padding: const EdgeInsets.all(22),
-        child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-          Text(tr('سجل التسبيح'), style: amiri(22, color: t.ink)),
-          const SizedBox(height: 10),
-          GroupCard(children: [
-            for (var i = 0; i < 7; i++)
-              RowTile(
-                height: 44,
-                label: i == 0 ? tr('اليوم') : (i == 1 ? tr('أمس') : arWeekdays[now.subtract(Duration(days: i)).weekday - 1]),
-                value: ar(w.history[dayKey(now.subtract(Duration(days: i)))] ?? 0),
-              ),
-          ]),
         ]),
       ),
     );

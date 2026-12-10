@@ -1,6 +1,7 @@
 import 'dart:convert';
 
 import 'package:flutter/foundation.dart';
+import 'package:flutter/services.dart';
 
 import '../data/quran.dart';
 import '../util/arabic.dart';
@@ -17,8 +18,8 @@ class TafsirBook {
 /// Quran.com tafsir resources (Arabic).
 final tafsirBooks = [
   TafsirBook(16, tr('الميسّر')),
-  TafsirBook(14, tr('ابن كثير')),
   TafsirBook(91, tr('السعدي')),
+  TafsirBook(14, tr('ابن كثير')),
   TafsirBook(15, tr('الطبري')),
 ];
 
@@ -35,13 +36,39 @@ class LibBook {
 }
 
 class TafsirService extends ChangeNotifier {
-  TafsirService._();
+  TafsirService._() {
+    _ensureBundled(16);
+  }
   static final I = TafsirService._();
   static const _api = 'https://api.quran.com/api/v4';
 
   /// book -> surah -> ayah -> text
   final Map<int, Map<int, Map<int, String>>> _mem = {};
   final Map<String, Future<Map<int, String>>> _pending = {};
+
+  Future<void> preload() async {
+    await _ensureBundled(16);
+    await _ensureBundled(91);
+  }
+
+  Future<void> _ensureBundled(int book) async {
+    if (_mem[book] != null) return;
+    try {
+      final str = await rootBundle.loadString('assets/data/tafsir_$book.json');
+      final raw = jsonDecode(str) as Map<String, dynamic>;
+      final bookMap = <int, Map<int, String>>{};
+      raw.forEach((sStr, ayahs) {
+        final sNum = int.tryParse(sStr) ?? 0;
+        final aMap = <int, String>{};
+        (ayahs as Map<String, dynamic>).forEach((aStr, text) {
+          final aNum = int.tryParse(aStr) ?? 0;
+          aMap[aNum] = text.toString();
+        });
+        bookMap[sNum] = aMap;
+      });
+      _mem[book] = bookMap;
+    } catch (_) {}
+  }
 
   String _rel(int book, int surah) => 'tafsir/$book/$surah.json';
 
@@ -117,9 +144,12 @@ class TafsirService extends ChangeNotifier {
       .replaceAll(RegExp(r'\n{3,}'), '\n\n')
       .trim();
 
-  Future<Map<int, String>> surah(int book, int s) {
+  Future<Map<int, String>> surah(int book, int s) async {
     final hit = _mem[book]?[s];
-    if (hit != null) return Future.value(hit);
+    if (hit != null) return hit;
+    await _ensureBundled(book);
+    final bundledHit = _mem[book]?[s];
+    if (bundledHit != null) return bundledHit;
     return _pending['$book/$s'] ??= _load(book, s).whenComplete(() => _pending.remove('$book/$s'));
   }
 
@@ -176,6 +206,7 @@ class TafsirService extends ChangeNotifier {
   int progress = 0;
 
   Future<int> downloadedSurahs(int book) async {
+    if (book == 16 || book == 91) return 114;
     var c = 0;
     for (var s = 1; s <= 114; s++) {
       if (await Files.exists(_rel(book, s))) c++;

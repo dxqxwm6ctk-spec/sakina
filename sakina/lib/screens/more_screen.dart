@@ -9,6 +9,9 @@ import 'package:provider/provider.dart';
 import 'package:share_plus/share_plus.dart';
 
 import '../data/azkar.dart';
+import '../features/dhikr_bank/screens/dhikr_bank_screen.dart';
+import '../features/dhikr_bank/state/dhikr_bank_state.dart';
+import '../features/dhikr_bank/widgets/dhikr_sheets.dart';
 import '../services/prayer.dart';
 import '../state/app_state.dart';
 import '../state/worship_state.dart';
@@ -48,6 +51,7 @@ class MoreScreen extends StatelessWidget {
     final app = context.watch<AppState>();
     final prayer = context.watch<PrayerService>();
     final w = context.watch<WorshipState>();
+    final dhikrBank = context.watch<DhikrBankState>();
     void push(Widget x) => Navigator.of(context).push(MaterialPageRoute(builder: (_) => x));
     Widget heading(String s) => Padding(
       padding: const EdgeInsets.fromLTRB(4, 26, 4, 12),
@@ -72,6 +76,7 @@ class MoreScreen extends StatelessWidget {
     final tools = <_Tool>[
       _Tool(tr('كلمة كلمة'), Icons.text_fields_rounded, const Color(0xFFB08A3E), tr('اقرأ القرآن كلمة بكلمة بسرعتك'), () => push(const WordReaderScreen())),
       _Tool(tr('المتشابهات'), Icons.compare_arrows_rounded, const Color(0xFF8A5A9A), tr('الآيات المتشابهة وضوابطها'), () => push(const MutashabihatScreen())),
+      _Tool(tr('بنك الذكر'), Icons.spa_rounded, const Color(0xFF2F5A4B), tr('{0} مدى الحياة', [formatCount(dhikrBank.grandTotalLifetime)]), () => push(const DhikrBankScreen())),
       _Tool(tr('المسبحة'), Icons.apps_rounded, const Color(0xFF7A8B3C), tr('{0} اليوم · {1} دورة', [ar(w.today), ar(w.cycles)]), () => push(const TasbeehScreen())),
       _Tool(
         tr('التقويم الهجري'),
