@@ -546,9 +546,25 @@ class PageInk extends ChangeNotifier {
 /// The writing over one page. It only paints unless writing mode is on.
 
 /// The floating tools while writing: done, pen, marker, eraser, colours, undo, clear.
-class InkToolbar extends StatelessWidget {
+///
+/// On a phone the four colours do not fit beside the tools: they fold into one dot
+/// with the colour in use, which opens them in a row just above.
+class InkToolbar extends StatefulWidget {
   const InkToolbar({super.key, required this.edition, required this.page});
   final int edition, page;
+
+  /// Below this width the colours fold into one dot.
+  static const compactBelow = 420.0;
+
+  @override
+  State<InkToolbar> createState() => _InkToolbarState();
+}
+
+class _InkToolbarState extends State<InkToolbar> {
+  bool _colors = false; // the folded colours are open
+
+  int get edition => widget.edition;
+  int get page => widget.page;
 
   @override
   Widget build(BuildContext context) {
@@ -558,6 +574,8 @@ class InkToolbar extends StatelessWidget {
       builder: (context, _) {
         final k = PageInk.key(edition, page);
         final gold = glassGold(context);
+        // The smallest phones (320 pt wide) get slightly smaller buttons, so nothing is cut off.
+        final bw = MediaQuery.sizeOf(context).width < 340 ? 36.0 : 40.0;
         Widget btn(IconData icon, String label, VoidCallback? onTap, {bool on = false}) => Tooltip(
               message: label,
               child: Semantics(
@@ -568,8 +586,8 @@ class InkToolbar extends StatelessWidget {
                   behavior: HitTestBehavior.opaque,
                   onTap: onTap,
                   child: Container(
-                    width: 40,
-                    height: 40,
+                    width: bw,
+                    height: bw,
                     alignment: Alignment.center,
                     decoration: BoxDecoration(
                       shape: BoxShape.circle,
@@ -591,6 +609,7 @@ class InkToolbar extends StatelessWidget {
                 onTap: () {
                   HapticFeedback.selectionClick();
                   ink.setColor(c);
+                  setState(() => _colors = false);
                 },
                 child: SizedBox(
                   width: 32,
@@ -610,25 +629,68 @@ class InkToolbar extends StatelessWidget {
                 ),
               ),
             );
-        return GlassBox(
-          radius: 26,
-          padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 6),
-          child: SingleChildScrollView(
-            scrollDirection: Axis.horizontal,
-            child: Row(mainAxisSize: MainAxisSize.min, children: [
-              btn(Icons.check_rounded, tr('تم'), () => ink.setActive(false)),
-              _sep(context),
-              btn(Icons.edit_rounded, tr('قلم'), () => ink.setTool(InkTool.pen), on: ink.tool == InkTool.pen),
-              btn(Icons.border_color_rounded, tr('تظليل'), () => ink.setTool(InkTool.marker), on: ink.tool == InkTool.marker),
-              btn(Icons.auto_fix_normal_rounded, tr('ممحاة'), () => ink.setTool(InkTool.eraser), on: ink.tool == InkTool.eraser),
-              _sep(context),
-              for (final c in colors) dot(c),
-              _sep(context),
-              btn(Icons.undo_rounded, tr('تراجع'), ink.canUndo(k) ? () => ink.undo(k) : null),
-              btn(Icons.delete_outline_rounded, tr('مسح الصفحة'), ink.strokes(k).isEmpty ? null : () => _confirmClear(context, k)),
-            ]),
-          ),
-        );
+        return LayoutBuilder(builder: (context, c) {
+          final compact = c.maxWidth < InkToolbar.compactBelow;
+          final shown = current ?? ink.penColor;
+          final bar = GlassBox(
+            radius: 26,
+            padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 6),
+            // Scrolls only on the narrowest screens, rather than cutting tools off.
+            child: SingleChildScrollView(
+              scrollDirection: Axis.horizontal,
+              child: Row(mainAxisSize: MainAxisSize.min, children: [
+                btn(Icons.check_rounded, tr('تم'), () => ink.setActive(false)),
+                _sep(context),
+                btn(Icons.edit_rounded, tr('قلم'), () => ink.setTool(InkTool.pen), on: ink.tool == InkTool.pen),
+                btn(Icons.border_color_rounded, tr('تظليل'), () => ink.setTool(InkTool.marker), on: ink.tool == InkTool.marker),
+                btn(Icons.auto_fix_normal_rounded, tr('ممحاة'), () => ink.setTool(InkTool.eraser), on: ink.tool == InkTool.eraser),
+                _sep(context),
+                if (compact)
+                  Tooltip(
+                    message: tr('الألوان'),
+                    child: Semantics(
+                      button: true,
+                      label: tr('الألوان'),
+                      child: GestureDetector(
+                        behavior: HitTestBehavior.opaque,
+                        onTap: () => setState(() => _colors = !_colors),
+                        child: SizedBox(
+                          width: bw,
+                          height: bw,
+                          child: Center(
+                            child: Container(
+                              width: 24,
+                              height: 24,
+                              decoration: BoxDecoration(
+                                color: Color(shown),
+                                shape: BoxShape.circle,
+                                border: Border.all(color: _colors ? glassGold(context) : glassInk(context).withValues(alpha: .25), width: 2),
+                              ),
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                  )
+                else
+                  for (final c in colors) dot(c),
+                _sep(context),
+                btn(Icons.undo_rounded, tr('تراجع'), ink.canUndo(k) ? () => ink.undo(k) : null),
+                btn(Icons.delete_outline_rounded, tr('مسح الصفحة'), ink.strokes(k).isEmpty ? null : () => _confirmClear(context, k)),
+              ]),
+            ),
+          );
+          if (!compact || !_colors) return bar;
+          return Column(mainAxisSize: MainAxisSize.min, children: [
+            GlassBox(
+              radius: 24,
+              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+              child: Row(mainAxisSize: MainAxisSize.min, children: [for (final c in colors) dot(c)]),
+            ),
+            const SizedBox(height: 8),
+            bar,
+          ]);
+        });
       },
     );
   }

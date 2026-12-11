@@ -9,6 +9,7 @@ const enStrings = <String, String>{
   'تظليل': 'Highlighter',
   'ممحاة': 'Eraser',
   'لون': 'Colour',
+  'الألوان': 'Colours',
   'تراجع': 'Undo',
   'مسح الصفحة': 'Clear page',
   'مسح كتابة هذه الصفحة؟': "Clear this page's writing?",

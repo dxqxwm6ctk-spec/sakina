@@ -74,7 +74,16 @@ void main() {
   // iPad 11" page box in portrait, and turned to landscape (the page then scrolls).
   const portrait = Size(800, 1060), landscape = Size(1150, 700);
 
-  for (final (from, to, name) in [(portrait, landscape, 'portrait → landscape'), (landscape, portrait, 'landscape → portrait')]) {
+  // Phone (6.1"): the page box upright, and turned (a short strip that scrolls).
+  const phone = Size(370, 690), phoneWide = Size(780, 300);
+
+  for (final (from, to, name) in [
+    (portrait, landscape, 'iPad portrait → landscape'),
+    (landscape, portrait, 'iPad landscape → portrait'),
+    (phone, phoneWide, 'phone portrait → landscape'),
+    (phoneWide, phone, 'phone landscape → portrait'),
+    (phone, portrait, 'phone → iPad (backup restored on another device)'),
+  ]) {
     testWidgets('an underline stays under its word: $name', (t) async {
       addTearDown(t.view.reset);
       await show(t, from);

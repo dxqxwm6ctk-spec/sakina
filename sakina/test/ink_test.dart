@@ -224,4 +224,40 @@ void main() {
     ink.reload();
     expect(ink.strokes(k), isEmpty);
   });
+
+  for (final (screen, name) in [(320.0, 'iPhone SE (1st)'), (375.0, 'iPhone SE / mini'), (390.0, 'iPhone 15'), (360.0, 'Android')]) {
+    testWidgets('on a $name the whole toolbar fits, colours folded', (t) async {
+      ink.setActive(true);
+      ink.setTool(InkTool.pen);
+      t.view.physicalSize = Size(screen, 700);
+      t.view.devicePixelRatio = 1;
+      addTearDown(t.view.reset);
+      // As in the Mushaf screen: 12 px from each edge.
+      await t.pumpWidget(MaterialApp(
+        theme: buildTheme(Sk.light),
+        home: const Scaffold(body: Padding(padding: EdgeInsets.symmetric(horizontal: 12), child: Center(child: InkToolbar(edition: 2, page: 5)))),
+      ));
+      final bar = t.getRect(find.byType(InkToolbar));
+      expect(bar.width, lessThanOrEqualTo(screen - 24));
+      for (final tip in ['تم', 'قلم', 'تظليل', 'ممحاة', 'الألوان', 'تراجع', 'مسح الصفحة']) {
+        final r = t.getRect(find.byTooltip(tip));
+        expect(r.left >= bar.left - .5 && r.right <= bar.right + .5, isTrue, reason: '«$tip» is in view');
+      }
+      // The folded colours open above, and choosing one closes them.
+      await t.tap(find.byTooltip('الألوان'));
+      await t.pump();
+      expect(find.bySemanticsLabel('لون'), findsNWidgets(4));
+      await t.tap(find.bySemanticsLabel('لون').at(1));
+      await t.pump();
+      expect(ink.penColor, PageInk.penColors[1]);
+      expect(find.bySemanticsLabel('لون'), findsNothing);
+    });
+  }
+
+  testWidgets('on an iPad the colours sit in the toolbar', (t) async {
+    ink.setActive(true);
+    await t.pumpWidget(MaterialApp(theme: buildTheme(Sk.light), home: const Scaffold(body: Center(child: InkToolbar(edition: 2, page: 5)))));
+    expect(find.byTooltip('الألوان'), findsNothing);
+    expect(find.bySemanticsLabel('لون'), findsNWidgets(4));
+  });
 }
