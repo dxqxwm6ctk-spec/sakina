@@ -27,7 +27,7 @@ import 'mushaf_overlay.dart' show GlassBox, glassInk, glassMuted, glassGold;
 enum InkTool { pen, marker, eraser }
 
 class InkStroke {
-  InkStroke(this.color, this.width, this.marker, this.pts);
+  InkStroke(this.color, this.width, this.marker, this.pts, {this.band = false});
 
   /// Format of [pts]; strokes in another format are skipped when read.
   static const version = 3;
@@ -39,6 +39,10 @@ class InkStroke {
   final double width;
   final bool marker;
 
+  /// A tidied highlight over whole words: square ends that stop at the words'
+  /// edges, where a freehand stroke's round ends would spill onto the next word.
+  final bool band;
+
   /// v, u0, u1, pressure for each point: see [InkGeom].
   final List<double> pts;
 
@@ -49,6 +53,7 @@ class InkStroke {
         'c': color,
         'w': width,
         if (marker) 'm': 1,
+        if (band) 'b': 1,
         'p': [for (final v in pts) (v * 1000).round() / 1000],
       };
 
@@ -57,6 +62,7 @@ class InkStroke {
         (j['w'] as num).toDouble(),
         j['m'] == 1,
         [for (final v in j['p'] as List) (v as num).toDouble()],
+        band: j['b'] == 1,
       );
 }
 
@@ -384,7 +390,7 @@ class _InkLayerState extends State<InkLayer> {
   /// A straight band along line [row] from x [a] to [b], as one marker stroke.
   InkStroke _band(InkRow row, double a, double b) {
     final g = _g!, y = (row.top + row.bottom) / 2;
-    return InkStroke(ink.markerColor, kMarkerWidth, true, [...g.encode(Offset(a, y)), .5, ...g.encode(Offset(b, y)), .5]);
+    return InkStroke(ink.markerColor, kMarkerWidth, true, [...g.encode(Offset(a, y)), .5, ...g.encode(Offset(b, y)), .5], band: true);
   }
 
   /// The highlighter tidies itself: a tap on a word highlights its whole ayah,
@@ -474,7 +480,7 @@ class _InkLayerState extends State<InkLayer> {
 }
 
 /// Paints one stroke from its on-screen points (x, y, pressure) and width in pixels.
-void _paintStroke(Canvas canvas, int color, double base, bool marker, List<double> pts) {
+void _paintStroke(Canvas canvas, int color, double base, bool marker, List<double> pts, {bool band = false}) {
   final n = pts.length ~/ 3;
   if (n == 0) return;
   if (marker) {
@@ -482,7 +488,7 @@ void _paintStroke(Canvas canvas, int color, double base, bool marker, List<doubl
       ..color = Color(color).withValues(alpha: .38)
       ..style = PaintingStyle.stroke
       ..strokeWidth = base
-      ..strokeCap = StrokeCap.round
+      ..strokeCap = band ? StrokeCap.butt : StrokeCap.round
       ..strokeJoin = StrokeJoin.round;
     final path = Path()..moveTo(pts[0], pts[1]);
     if (n == 1) path.lineTo(pts[0] + .1, pts[1]);
@@ -525,7 +531,7 @@ class _InkPainter extends CustomPainter {
     // Markers first, so the pen's lines stay crisp on top of them.
     for (final marker in [true, false]) {
       for (final s in strokes) {
-        if (s.marker == marker) _paintStroke(canvas, s.color, s.width * g.unit, marker, g.place(s));
+        if (s.marker == marker) _paintStroke(canvas, s.color, s.width * g.unit, marker, g.place(s), band: s.band);
       }
     }
   }

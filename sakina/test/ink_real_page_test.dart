@@ -1,5 +1,6 @@
 import 'dart:math' as math;
 
+import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -193,5 +194,66 @@ void main() {
     expect(w, (phone.width + 40) * 2);
     expect(h, (phone.height + 40 + 52) * 2);
     expect(await t.runAsync(() => pageImage(999, paper: Sk.light.page, ink: Sk.light.muted, gold: Sk.light.mushafGold)), isNull);
+  });
+
+  testWidgets('the ayah highlight stops at its own words: not on the next ayah or its marker', (t) async {
+    addTearDown(t.view.reset);
+    t.view.physicalSize = const Size(410, 730);
+    t.view.devicePixelRatio = 1;
+    await t.pumpWidget(ChangeNotifierProvider.value(
+      value: app,
+      child: MaterialApp(
+        theme: buildTheme(Sk.light),
+        home: Directionality(
+          textDirection: TextDirection.rtl,
+          child: Align(
+            alignment: Alignment.topLeft,
+            child: SizedBox(
+              width: phone.width,
+              height: phone.height,
+              child: RepaintBoundary(
+                key: pageShotKey(pageNo),
+                child: ColoredBox(color: Sk.light.page, child: MushafPage(page: pageNo, ink: (lines) => InkLayer(edition: 2, page: pageNo, lines: lines))),
+              ),
+            ),
+          ),
+        ),
+      ),
+    ));
+    await t.pump(const Duration(milliseconds: 300));
+    Future<ByteData> pixels() async {
+      final b = pageShotKey(pageNo).currentContext!.findRenderObject()! as RenderRepaintBoundary;
+      return (await t.runAsync(() async => (await b.toImage()).toByteData()))!;
+    }
+
+    final before = await pixels();
+    PageInk.I.setActive(true);
+    PageInk.I.setTool(InkTool.marker);
+    await t.pump();
+    final g = geom(t);
+    final row = g.rows[6], w = row.words[row.words.length ~/ 2]; // in ayah 3:7
+    final o = t.getTopLeft(find.byType(InkLayer));
+    await t.tapAt(o + Offset((w.left + w.right) / 2, (row.top + row.bottom) / 2));
+    await t.pump();
+    final after = await pixels();
+    PageInk.I.setTool(InkTool.pen);
+    final width = phone.width.round();
+    int at(ByteData d, double x, double y) => d.getUint32((y.round() * width + x.round()) * 4);
+
+    var checked = 0;
+    for (final r in g.rows) {
+      final mine = [for (final x in r.words) if (x.ayah == w.ayah) x];
+      if (mine.isEmpty) continue;
+      final l = mine.map((x) => x.left).reduce(math.min), rt = mine.map((x) => x.right).reduce(math.max);
+      final y = (r.top + r.bottom) / 2;
+      // Inside the ayah the page changed; just past either end it did not.
+      expect(at(after, (l + rt) / 2, y), isNot(at(before, (l + rt) / 2, y)), reason: 'highlighted inside');
+      for (final x in [l - 3, rt + 3]) {
+        if (x < 1 || x > phone.width - 2) continue;
+        expect(at(after, x, y), at(before, x, y), reason: 'nothing beyond the ayah at x $x');
+        checked++;
+      }
+    }
+    expect(checked, greaterThanOrEqualTo(2), reason: 'both ends where the ayah meets its neighbours');
   });
 }
