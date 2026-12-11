@@ -36,7 +36,8 @@ class MushafPage extends StatefulWidget {
   final int page;
 
   /// Painted over the lines (the pen's writing), scrolling with them in landscape.
-  final Widget? ink;
+  /// It is given the keys of the page's rows of words, to anchor the writing to them.
+  final Widget Function(List<GlobalKey> lines)? ink;
 
   /// Reflects the recitation session: hints gold (missed words are not coloured), and the
   /// words not yet recited hidden while the memorisation test is on.
@@ -130,7 +131,7 @@ class _MushafPageState extends State<MushafPage> {
       builder: (context, c) {
         if (l.isShort) {
           final short = _shortPage(context, l, c);
-          return widget.ink == null ? short : Stack(children: [short, Positioned.fill(child: widget.ink!)]);
+          return widget.ink == null ? short : Stack(children: [short, Positioned.fill(child: widget.ink!(_lineKeys(l)))]);
         }
         final width = c.maxWidth - 4;
         final ratio = l.isQcf ? .6 : .52;
@@ -144,7 +145,7 @@ class _MushafPageState extends State<MushafPage> {
         final lines = Column(
           children: [for (final (i, line) in l.lines.indexed) SizedBox(height: rowH, child: _line(context, l, line, sizes[i], rowH))],
         );
-        final page = widget.ink == null ? lines : Stack(children: [lines, Positioned.fill(child: widget.ink!)]);
+        final page = widget.ink == null ? lines : Stack(children: [lines, Positioned.fill(child: widget.ink!(_lineKeys(l)))]);
         final full = rowH * l.lines.length;
         if (full <= c.maxHeight + 1) return page;
         // A finger writing on the page must not scroll it.
@@ -158,6 +159,12 @@ class _MushafPageState extends State<MushafPage> {
       },
     );
   }
+
+  /// The keys of the text lines' rows of words (see [_line]), for the pen's writing.
+  List<GlobalKey> _lineKeys(PageLayout l) => [
+        for (final line in l.lines)
+          if (line.kind == LineKind.text) GlobalObjectKey(line),
+      ];
 
   // ---------------------------------------------------------------- recitation
 

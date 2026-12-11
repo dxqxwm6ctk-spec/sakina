@@ -1,6 +1,8 @@
 import 'dart:convert';
+import 'dart:math' as math;
 
 import 'package:flutter/gestures.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -11,8 +13,13 @@ import 'mushaf_overlay.dart' show GlassBox, glassInk, glassMuted, glassGold;
 
 /// Freehand writing on the printed Mushaf pages (الكتابة بالقلم).
 ///
-/// Strokes are kept per edition and page, in coordinates relative to the page box
-/// (0–1 on both axes), so they stay on the same words whatever the screen size.
+/// The writing is anchored to the words, not to the screen. Each point is kept as
+/// a position among the page's text lines (which line, or how far between two) and,
+/// along each of the two nearest lines, a position among the edges of its words. When
+/// the page is laid out differently (the iPad turned, another screen size, larger
+/// gaps between the words) the points are placed again from where the words now are,
+/// so a word underlined or circled stays underlined or circled.
+///
 /// Each page is saved under its own `ink.<edition>.<page>` key in the preferences,
 /// so the backup in «المزيد» carries the writing along with everything else.
 
@@ -21,23 +28,27 @@ enum InkTool { pen, marker, eraser }
 class InkStroke {
   InkStroke(this.color, this.width, this.marker, this.pts);
 
+  /// Format of [pts]; strokes in another format are skipped when read.
+  static const version = 3;
+
   /// ARGB colour (the marker's transparency is applied when painting).
   final int color;
 
-  /// Base width, as a fraction of the page width.
+  /// Base width, in line heights (so it grows and shrinks with the text).
   final double width;
   final bool marker;
 
-  /// x, y, pressure triples; x and y are 0–1 in the page box, pressure 0–1.
+  /// v, u0, u1, pressure for each point: see [InkGeom].
   final List<double> pts;
 
-  int get length => pts.length ~/ 3;
+  int get length => pts.length ~/ 4;
 
   Map<String, Object> toJson() => {
+        'v': version,
         'c': color,
         'w': width,
         if (marker) 'm': 1,
-        'p': [for (final v in pts) (v * 10000).round() / 10000],
+        'p': [for (final v in pts) (v * 1000).round() / 1000],
       };
 
   factory InkStroke.fromJson(Map<String, dynamic> j) => InkStroke(
@@ -46,6 +57,355 @@ class InkStroke {
         j['m'] == 1,
         [for (final v in j['p'] as List) (v as num).toDouble()],
       );
+}
+
+/// Widths in line heights.
+const kPenWidth = .055, kMarkerWidth = .5;
+
+/// v as a position among sorted [e]dges: 3.5 is half-way between the 4th and 5th
+/// edge; beyond the first or last it counts [unit]s past it.
+double _toIndex(List<double> e, double v, double unit) {
+  final n = e.length;
+  if (v <= e.first) return (v - e.first) / unit;
+  if (v >= e.last) return (n - 1) + (v - e.last) / unit;
+  var i = 0;
+  while (i < n - 2 && e[i + 1] <= v) {
+    i++;
+  }
+  final span = e[i + 1] - e[i];
+  return i + (span <= 0 ? 0 : (v - e[i]) / span);
+}
+
+double _fromIndex(List<double> e, double i, double unit) {
+  final n = e.length;
+  if (i <= 0) return e.first + i * unit;
+  if (i >= n - 1) return e.last + (i - (n - 1)) * unit;
+  final k = i.floor();
+  return e[k] + (i - k) * (e[k + 1] - e[k]);
+}
+
+/// One text line as laid out now: the top and bottom of its words, and their
+/// left and right edges, sorted from left to right.
+class InkRow {
+  InkRow(this.top, this.bottom, this.edges);
+  final double top, bottom;
+  final List<double> edges;
+
+  double get height => math.max(bottom - top, 1);
+
+  /// x as a position among the word edges (see [_toIndex]), in line heights
+  /// beyond the outer words.
+  double xToU(double x) => _toIndex(edges, x, height);
+  double uToX(double u) => _fromIndex(edges, u, height);
+}
+
+/// Where the page's words are now, in the writing layer's coordinates.
+///
+/// A point is kept as v, u0, u1. v places it among the tops and bottoms of the
+/// lines' words (2.5 is half-way down the second line's words, 3.5 half-way
+/// down the gap below them). u0 and u1 place it among the word edges of the line
+/// it is on, or of the lines above and below it when it is between two, so a
+/// stroke running from one line to the next stays smooth.
+class InkGeom {
+  InkGeom(this.rows) : assert(rows.isNotEmpty), _ys = [for (final r in rows) ...[r.top, r.bottom]];
+  final List<InkRow> rows;
+  final List<double> _ys;
+
+  /// The text line height, for stroke widths and the eraser.
+  double get unit {
+    final h = [for (final r in rows) r.height]..sort();
+    return h[h.length ~/ 2];
+  }
+
+  /// Reads the lines' word positions from their render boxes ([lines] are the
+  /// keys of the lines' rows of words, in reading order). Null before layout.
+  static InkGeom? measure(List<GlobalKey> lines, RenderBox to) {
+    if (!to.attached || !to.hasSize) return null;
+    final rows = <InkRow>[];
+    for (final k in lines) {
+      final flex = k.currentContext?.findRenderObject();
+      if (flex is! RenderFlex || !flex.attached || !flex.hasSize) continue;
+      Offset map(RenderBox b, Offset o) => to.globalToLocal(b.localToGlobal(o));
+      final top = map(flex, Offset.zero).dy, bottom = map(flex, Offset(0, flex.size.height)).dy;
+      final edges = <double>[];
+      // The row's children alternate word, gap, word, gap…
+      var child = flex.firstChild;
+      var i = 0;
+      while (child != null) {
+        if (i.isEven && child.hasSize && child.size.width > 0) {
+          final a = map(child, Offset.zero).dx, b = map(child, Offset(child.size.width, 0)).dx;
+          edges..add(math.min(a, b))..add(math.max(a, b));
+        }
+        child = flex.childAfter(child);
+        i++;
+      }
+      if (edges.length < 2 || bottom <= top) continue;
+      edges.sort();
+      rows.add(InkRow(top, bottom, edges));
+    }
+    if (rows.isEmpty) return null;
+    rows.sort((a, b) => a.top.compareTo(b.top));
+    // Lines never overlap; a rounding overlap would make the edges go backwards.
+    for (var i = 1; i < rows.length; i++) {
+      if (rows[i].top < rows[i - 1].bottom) rows[i] = InkRow(rows[i - 1].bottom, math.max(rows[i].bottom, rows[i - 1].bottom + 1), rows[i].edges);
+    }
+    return InkGeom(rows);
+  }
+
+  double _unitAt(double v) => (v < 0 ? rows.first : rows.last).height;
+
+  /// The lines a point at [v] is placed from, and how far it is from the first
+  /// towards the second (0 on or above the first line's words).
+  (int, int, double) _lines(double v) {
+    final n = rows.length;
+    final k = (v / 2).floor().clamp(0, n - 1);
+    final k1 = math.min(k + 1, n - 1);
+    final f = k1 == k ? 0.0 : (v - 2 * k - 1).clamp(0.0, 1.0);
+    return (k, k1, f);
+  }
+
+  List<double> encode(Offset p) {
+    final v = _toIndex(_ys, p.dy, _unitAt(p.dy - _ys.first));
+    final (k, k1, _) = _lines(v);
+    return [v, rows[k].xToU(p.dx), rows[k1].xToU(p.dx)];
+  }
+
+  Offset decode(double v, double u0, double u1) {
+    final (k, k1, f) = _lines(v);
+    final x0 = rows[k].uToX(u0), x1 = rows[k1].uToX(u1);
+    return Offset(x0 + (x1 - x0) * f, _fromIndex(_ys, v, _unitAt(v)));
+  }
+
+  /// A stroke's points (x, y, pressure) on the page as laid out now.
+  List<double> place(InkStroke s) {
+    final out = <double>[];
+    for (var i = 0; i + 3 < s.pts.length; i += 4) {
+      final o = decode(s.pts[i], s.pts[i + 1], s.pts[i + 2]);
+      out.addAll([o.dx, o.dy, s.pts[i + 3]]);
+    }
+    return out;
+  }
+}
+
+/// The writing over one page. It only paints unless writing mode is on.
+class InkLayer extends StatefulWidget {
+  const InkLayer({super.key, required this.edition, required this.page, required this.lines});
+  final int edition, page;
+
+  /// Keys of the page's rows of words, from [MushafPage].
+  final List<GlobalKey> lines;
+
+  @override
+  State<InkLayer> createState() => _InkLayerState();
+}
+
+class _InkLayerState extends State<InkLayer> {
+  final ink = PageInk.I;
+  int? _pointer;
+  List<double>? _live; // anchored v, u0, u1, p
+  List<double>? _livePx; // x, y, p on screen, for painting while drawing
+  bool _erased = false;
+  InkGeom? _g; // the layout the current touch is measured against
+  final _tick = ValueNotifier(0);
+
+  String get _key => PageInk.key(widget.edition, widget.page);
+
+  /// The words' positions now (called while painting and on touch down).
+  InkGeom? geom() {
+    final box = context.findRenderObject();
+    return box is RenderBox ? InkGeom.measure(widget.lines, box) : null;
+  }
+
+  @override
+  void dispose() {
+    _tick.dispose();
+    super.dispose();
+  }
+
+  bool _takes(PointerEvent e) {
+    final stylus = e.kind == PointerDeviceKind.stylus || e.kind == PointerDeviceKind.invertedStylus;
+    if (stylus) ink.sawStylus();
+    // With a stylus in use, fingers are left to turn the pages.
+    return stylus || !ink.stylusSeen;
+  }
+
+  double _pressure(PointerEvent e) {
+    if (e.kind != PointerDeviceKind.stylus || e.pressureMax <= e.pressureMin) return .5;
+    return ((e.pressure - e.pressureMin) / (e.pressureMax - e.pressureMin)).clamp(0.0, 1.0);
+  }
+
+  // The back of the pencil (or the eraser button) erases, whatever the tool.
+  bool _erasing(PointerEvent e) => ink.tool == InkTool.eraser || e.kind == PointerDeviceKind.invertedStylus;
+
+  void _down(PointerDownEvent e) {
+    if (_pointer != null || !_takes(e)) return;
+    final g = geom();
+    if (g == null) return; // the page is not laid out yet: nothing to anchor to
+    _g = g;
+    _pointer = e.pointer;
+    if (_erasing(e)) {
+      _erased = false;
+      ink.checkpoint(_key);
+      _eraseAt(e.localPosition);
+    } else {
+      _live = [];
+      _livePx = [];
+      _addPoint(e);
+    }
+  }
+
+  void _move(PointerMoveEvent e) {
+    if (e.pointer != _pointer) return;
+    if (_live == null) {
+      _eraseAt(e.localPosition);
+    } else {
+      _addPoint(e);
+    }
+  }
+
+  void _up(PointerEvent e) {
+    if (e.pointer != _pointer) return;
+    _pointer = null;
+    final live = _live;
+    _live = _livePx = null;
+    if (live != null && live.isNotEmpty) {
+      final marker = ink.tool == InkTool.marker;
+      ink.add(_key, InkStroke(ink.color, marker ? kMarkerWidth : kPenWidth, marker, live));
+    } else if (_erased) {
+      ink.save(_key);
+    } else {
+      ink.dropCheckpoint(_key); // nothing was erased
+    }
+    _tick.value++;
+  }
+
+  void _addPoint(PointerEvent e) {
+    final px = _livePx!, pos = e.localPosition;
+    if (px.isNotEmpty) {
+      final dx = pos.dx - px[px.length - 3], dy = pos.dy - px[px.length - 2];
+      if (dx * dx + dy * dy < 1.5) return;
+    }
+    final p = _pressure(e);
+    px.addAll([pos.dx, pos.dy, p]);
+    _live!..addAll(_g!.encode(pos))..add(p);
+    _tick.value++;
+  }
+
+  void _eraseAt(Offset p) {
+    final g = _g!;
+    final hit = ink.erase(_key, (s) {
+      final r = 12 + s.width * g.unit / 2;
+      final pts = g.place(s);
+      for (var i = 0; i < pts.length; i += 3) {
+        if ((Offset(pts[i], pts[i + 1]) - p).distance < r) return true;
+      }
+      return false;
+    });
+    if (hit) {
+      _erased = true;
+      HapticFeedback.selectionClick();
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return ListenableBuilder(
+      listenable: ink,
+      builder: (context, _) {
+        final strokes = ink.strokes(_key);
+        final paint = Stack(fit: StackFit.expand, children: [
+          if (strokes.isNotEmpty) RepaintBoundary(child: CustomPaint(painter: _InkPainter(this, strokes, ink))),
+          CustomPaint(painter: _LivePainter(this)),
+        ]);
+        if (!ink.active) return IgnorePointer(child: paint);
+        return Listener(
+          behavior: HitTestBehavior.opaque,
+          onPointerDown: _down,
+          onPointerMove: _move,
+          onPointerUp: _up,
+          onPointerCancel: _up,
+          child: paint,
+        );
+      },
+    );
+  }
+}
+
+/// Paints one stroke from its on-screen points (x, y, pressure) and width in pixels.
+void _paintStroke(Canvas canvas, int color, double base, bool marker, List<double> pts) {
+  final n = pts.length ~/ 3;
+  if (n == 0) return;
+  if (marker) {
+    final p = Paint()
+      ..color = Color(color).withValues(alpha: .38)
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = base
+      ..strokeCap = StrokeCap.round
+      ..strokeJoin = StrokeJoin.round;
+    final path = Path()..moveTo(pts[0], pts[1]);
+    if (n == 1) path.lineTo(pts[0] + .1, pts[1]);
+    // Through the midpoints, so the line is smooth rather than a polyline.
+    for (var i = 1; i < n - 1; i++) {
+      final a = Offset(pts[i * 3], pts[i * 3 + 1]), b = Offset(pts[i * 3 + 3], pts[i * 3 + 4]);
+      path.quadraticBezierTo(a.dx, a.dy, (a.dx + b.dx) / 2, (a.dy + b.dy) / 2);
+    }
+    if (n > 1) path.lineTo(pts[(n - 1) * 3], pts[(n - 1) * 3 + 1]);
+    canvas.drawPath(path, p);
+    return;
+  }
+  final p = Paint()
+    ..color = Color(color)
+    ..style = PaintingStyle.stroke
+    ..strokeCap = StrokeCap.round;
+  if (n == 1) {
+    canvas.drawCircle(Offset(pts[0], pts[1]), base * (.55 + .9 * pts[2]) / 2, p..style = PaintingStyle.fill);
+    return;
+  }
+  // Segment by segment, so the width follows the pencil's pressure.
+  for (var i = 0; i < n - 1; i++) {
+    final j = i * 3;
+    p.strokeWidth = base * (.55 + .9 * (pts[j + 2] + pts[j + 5]) / 2);
+    canvas.drawLine(Offset(pts[j], pts[j + 1]), Offset(pts[j + 3], pts[j + 4]), p);
+  }
+}
+
+class _InkPainter extends CustomPainter {
+  _InkPainter(this.layer, this.strokes, Listenable repaint) : super(repaint: repaint);
+  final _InkLayerState layer;
+  final List<InkStroke> strokes;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    // Measured while painting, after the lines are laid out: a turned iPad or a
+    // new page size places the writing on the words where they are now.
+    final g = layer.geom();
+    if (g == null) return;
+    // Markers first, so the pen's lines stay crisp on top of them.
+    for (final marker in [true, false]) {
+      for (final s in strokes) {
+        if (s.marker == marker) _paintStroke(canvas, s.color, s.width * g.unit, marker, g.place(s));
+      }
+    }
+  }
+
+  @override
+  bool shouldRepaint(_InkPainter old) => true;
+}
+
+class _LivePainter extends CustomPainter {
+  _LivePainter(this.s) : super(repaint: s._tick);
+  final _InkLayerState s;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final px = s._livePx, g = s._g;
+    if (px == null || px.isEmpty || g == null) return;
+    final marker = s.ink.tool == InkTool.marker;
+    _paintStroke(canvas, s.ink.color, (marker ? kMarkerWidth : kPenWidth) * g.unit, marker, px);
+  }
+
+  @override
+  bool shouldRepaint(_LivePainter old) => true;
 }
 
 /// The writing itself and the pen's state (on/off, tool, colour).
@@ -115,7 +475,10 @@ class PageInk extends ChangeNotifier {
         final s = prefs.getString(k);
         if (s == null) return [];
         try {
-          return [for (final e in jsonDecode(s) as List) InkStroke.fromJson(e as Map<String, dynamic>)];
+          return [
+            for (final e in jsonDecode(s) as List)
+              if ((e as Map<String, dynamic>)['v'] == InkStroke.version) InkStroke.fromJson(e),
+          ];
         } catch (_) {
           return [];
         }
@@ -181,210 +544,6 @@ class PageInk extends ChangeNotifier {
 }
 
 /// The writing over one page. It only paints unless writing mode is on.
-class InkLayer extends StatefulWidget {
-  const InkLayer({super.key, required this.edition, required this.page});
-  final int edition, page;
-
-  @override
-  State<InkLayer> createState() => _InkLayerState();
-}
-
-class _InkLayerState extends State<InkLayer> {
-  final ink = PageInk.I;
-  int? _pointer;
-  List<double>? _live;
-  bool _erased = false;
-  final _tick = ValueNotifier(0);
-  Size _size = Size.zero;
-
-  String get _key => PageInk.key(widget.edition, widget.page);
-
-  @override
-  void dispose() {
-    _tick.dispose();
-    super.dispose();
-  }
-
-  bool _takes(PointerEvent e) {
-    final stylus = e.kind == PointerDeviceKind.stylus || e.kind == PointerDeviceKind.invertedStylus;
-    if (stylus) ink.sawStylus();
-    // With a stylus in use, fingers are left to turn the pages.
-    return stylus || !ink.stylusSeen;
-  }
-
-  double _pressure(PointerEvent e) {
-    if (e.kind != PointerDeviceKind.stylus || e.pressureMax <= e.pressureMin) return .5;
-    return ((e.pressure - e.pressureMin) / (e.pressureMax - e.pressureMin)).clamp(0.0, 1.0);
-  }
-
-  // The back of the pencil (or the eraser button) erases, whatever the tool.
-  bool _erasing(PointerEvent e) => ink.tool == InkTool.eraser || e.kind == PointerDeviceKind.invertedStylus;
-
-  void _down(PointerDownEvent e) {
-    if (_pointer != null || !_takes(e) || _size.isEmpty) return;
-    _pointer = e.pointer;
-    if (_erasing(e)) {
-      _erased = false;
-      ink.checkpoint(_key);
-      _eraseAt(e.localPosition);
-    } else {
-      _live = [];
-      _addPoint(e);
-    }
-  }
-
-  void _move(PointerMoveEvent e) {
-    if (e.pointer != _pointer) return;
-    if (_live == null) {
-      _eraseAt(e.localPosition);
-    } else {
-      _addPoint(e);
-    }
-  }
-
-  void _up(PointerEvent e) {
-    if (e.pointer != _pointer) return;
-    _pointer = null;
-    final live = _live;
-    _live = null;
-    if (live != null && live.isNotEmpty) {
-      final marker = ink.tool == InkTool.marker;
-      ink.add(_key, InkStroke(ink.color, marker ? 18 / 400 : 2.4 / 400, marker, live));
-    } else if (_erased) {
-      ink.save(_key);
-    } else {
-      ink.dropCheckpoint(_key); // nothing was erased
-    }
-    _tick.value++;
-  }
-
-  void _addPoint(PointerEvent e) {
-    final live = _live!;
-    final x = e.localPosition.dx / _size.width, y = e.localPosition.dy / _size.height;
-    if (live.isNotEmpty) {
-      final dx = (x - live[live.length - 3]) * _size.width, dy = (y - live[live.length - 2]) * _size.height;
-      if (dx * dx + dy * dy < 1.5) return;
-    }
-    live.addAll([x, y, _pressure(e)]);
-    _tick.value++;
-  }
-
-  void _eraseAt(Offset p) {
-    final w = _size.width, h = _size.height;
-    final hit = ink.erase(_key, (s) {
-      final r = 12 + s.width * w / 2;
-      for (var i = 0; i < s.pts.length; i += 3) {
-        if ((Offset(s.pts[i] * w, s.pts[i + 1] * h) - p).distance < r) return true;
-      }
-      return false;
-    });
-    if (hit) {
-      _erased = true;
-      HapticFeedback.selectionClick();
-    }
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    return LayoutBuilder(builder: (context, c) {
-      _size = c.biggest;
-      return ListenableBuilder(
-        listenable: ink,
-        builder: (context, _) {
-          final strokes = ink.strokes(_key);
-          final paint = Stack(fit: StackFit.expand, children: [
-            if (strokes.isNotEmpty) RepaintBoundary(child: CustomPaint(painter: _InkPainter(strokes, strokes.length, ink))),
-            CustomPaint(painter: _LivePainter(this)),
-          ]);
-          if (!ink.active) return IgnorePointer(child: paint);
-          return Listener(
-            behavior: HitTestBehavior.opaque,
-            onPointerDown: _down,
-            onPointerMove: _move,
-            onPointerUp: _up,
-            onPointerCancel: _up,
-            child: paint,
-          );
-        },
-      );
-    });
-  }
-}
-
-void _paintStroke(Canvas canvas, Size size, int color, double width, bool marker, List<double> pts) {
-  final w = size.width, h = size.height;
-  final n = pts.length ~/ 3;
-  if (n == 0) return;
-  final base = width * w;
-  if (marker) {
-    final p = Paint()
-      ..color = Color(color).withValues(alpha: .38)
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = base
-      ..strokeCap = StrokeCap.round
-      ..strokeJoin = StrokeJoin.round;
-    final path = Path()..moveTo(pts[0] * w, pts[1] * h);
-    if (n == 1) path.lineTo(pts[0] * w + .1, pts[1] * h);
-    // Through the midpoints, so the line is smooth rather than a polyline.
-    for (var i = 1; i < n - 1; i++) {
-      final a = Offset(pts[i * 3] * w, pts[i * 3 + 1] * h), b = Offset(pts[i * 3 + 3] * w, pts[i * 3 + 4] * h);
-      path.quadraticBezierTo(a.dx, a.dy, (a.dx + b.dx) / 2, (a.dy + b.dy) / 2);
-    }
-    if (n > 1) path.lineTo(pts[(n - 1) * 3] * w, pts[(n - 1) * 3 + 1] * h);
-    canvas.drawPath(path, p);
-    return;
-  }
-  final p = Paint()
-    ..color = Color(color)
-    ..style = PaintingStyle.stroke
-    ..strokeCap = StrokeCap.round;
-  if (n == 1) {
-    canvas.drawCircle(Offset(pts[0] * w, pts[1] * h), base * (.55 + .9 * pts[2]) / 2, p..style = PaintingStyle.fill);
-    return;
-  }
-  // Segment by segment, so the width follows the pencil's pressure.
-  for (var i = 0; i < n - 1; i++) {
-    final j = i * 3;
-    p.strokeWidth = base * (.55 + .9 * (pts[j + 2] + pts[j + 5]) / 2);
-    canvas.drawLine(Offset(pts[j] * w, pts[j + 1] * h), Offset(pts[j + 3] * w, pts[j + 4] * h), p);
-  }
-}
-
-class _InkPainter extends CustomPainter {
-  _InkPainter(this.strokes, this.count, Listenable repaint) : super(repaint: repaint);
-  final List<InkStroke> strokes;
-  final int count;
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    // Markers first, so the pen's lines stay crisp on top of them.
-    for (final s in strokes) {
-      if (s.marker) _paintStroke(canvas, size, s.color, s.width, true, s.pts);
-    }
-    for (final s in strokes) {
-      if (!s.marker) _paintStroke(canvas, size, s.color, s.width, false, s.pts);
-    }
-  }
-
-  @override
-  bool shouldRepaint(_InkPainter old) => true;
-}
-
-class _LivePainter extends CustomPainter {
-  _LivePainter(this.s) : super(repaint: s._tick);
-  final _InkLayerState s;
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final live = s._live;
-    if (live == null || live.isEmpty) return;
-    final marker = s.ink.tool == InkTool.marker;
-    _paintStroke(canvas, size, s.ink.color, marker ? 18 / 400 : 2.4 / 400, marker, live);
-  }
-
-  @override
-  bool shouldRepaint(_LivePainter old) => true;
-}
 
 /// The floating tools while writing: done, pen, marker, eraser, colours, undo, clear.
 class InkToolbar extends StatelessWidget {

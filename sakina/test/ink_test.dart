@@ -18,9 +18,38 @@ void main() {
 
   final k = PageInk.key(2, 5);
 
-  Future<void> pump(WidgetTester t) => t.pumpWidget(const MaterialApp(
-        home: Center(child: SizedBox(width: 400, height: 600, child: InkLayer(edition: 2, page: 5))),
-      ));
+  final rows = [for (var i = 0; i < 4; i++) GlobalObjectKey('row$i')];
+
+  // A page like the Mushaf's: rows of words with flexible gaps between them.
+  Widget page(double width, double rowH, double wordW) => MaterialApp(
+        home: Directionality(
+          textDirection: TextDirection.rtl,
+          child: Align(
+            alignment: Alignment.topLeft,
+            child: SizedBox(
+              width: width,
+              height: rowH * rows.length,
+              child: Stack(children: [
+                Column(children: [
+                  for (final (i, k) in rows.indexed)
+                    SizedBox(
+                      height: rowH,
+                      child: Row(key: k, children: [
+                        for (var j = 0; j < 4; j++) ...[
+                          if (j > 0) const Expanded(child: SizedBox()),
+                          SizedBox(key: ValueKey('w$i.$j'), width: wordW, height: rowH),
+                        ],
+                      ]),
+                    ),
+                ]),
+                Positioned.fill(child: InkLayer(edition: 2, page: 5, lines: rows)),
+              ]),
+            ),
+          ),
+        ),
+      );
+
+  Future<void> pump(WidgetTester t) => t.pumpWidget(page(400, 40, 50));
 
   Future<void> stroke(WidgetTester t, PointerDeviceKind kind, {int pointer = 1}) async {
     final g = await t.createGesture(kind: kind, pointer: pointer);
@@ -52,10 +81,7 @@ void main() {
     await pump(t);
     await stroke(t, PointerDeviceKind.touch);
     expect(ink.strokes(k), hasLength(1));
-    final s = ink.strokes(k).single;
-    expect(s.length, 11);
-    expect(s.pts[0], closeTo(100 / 400, 1e-3));
-    expect(s.pts[1], closeTo(100 / 600, 1e-3));
+    expect(ink.strokes(k).single.length, 11);
     final saved = jsonDecode(prefs.getString(k)!) as List;
     expect(saved, hasLength(1));
   });
@@ -126,5 +152,76 @@ void main() {
     await t.tap(find.byTooltip('تم'));
     await t.pump();
     expect(ink.active, isFalse);
+  });
+
+  Rect rectOf(WidgetTester t, String word) => t.getRect(find.byKey(ValueKey(word))).shift(-t.getTopLeft(find.byType(InkLayer)));
+
+  InkGeom geomNow(WidgetTester t) => InkGeom.measure(rows, t.renderObject<RenderBox>(find.byType(InkLayer)))!;
+
+  testWidgets('the writing stays on its word when the page is laid out again (iPad turned)', (t) async {
+    ink.setActive(true);
+    await t.pumpWidget(page(400, 40, 50));
+    // Underline the second word of the third line, just below it.
+    final w = rectOf(t, 'w2.1');
+    final o = t.getTopLeft(find.byType(InkLayer));
+    final g = await t.startGesture(o + Offset(w.left + 5, w.bottom - 4));
+    for (var x = w.left + 5; x <= w.right - 5; x += 4) {
+      await g.moveTo(o + Offset(x, w.bottom - 4));
+    }
+    await g.up();
+    await t.pump();
+    expect(ink.strokes(k), hasLength(1));
+
+    // Landscape: wider, taller lines, bigger words, other gaps between them.
+    await t.pumpWidget(page(900, 70, 90));
+    final w2 = rectOf(t, 'w2.1');
+    final pts = geomNow(t).place(ink.strokes(k).single);
+    for (var i = 0; i < pts.length; i += 3) {
+      expect(pts[i], inInclusiveRange(w2.left, w2.right), reason: 'x stays under the word');
+      expect(pts[i + 1], closeTo(w2.bottom - 4 * 70 / 40, 1.5), reason: 'y keeps its place in the line');
+    }
+    // And back to portrait: where it was drawn.
+    await t.pumpWidget(page(400, 40, 50));
+    final back = geomNow(t).place(ink.strokes(k).single);
+    expect(back[0], closeTo(w.left + 5, .5));
+    expect(back[1], closeTo(w.bottom - 4, .5));
+  });
+
+  testWidgets('a stroke across two lines stays between the same words', (t) async {
+    ink.setActive(true);
+    await t.pumpWidget(page(400, 40, 50));
+    final a = rectOf(t, 'w0.2'), b = rectOf(t, 'w1.2');
+    final o = t.getTopLeft(find.byType(InkLayer));
+    final g = await t.startGesture(o + a.center);
+    for (var f = .1; f <= 1; f += .1) {
+      await g.moveTo(o + Offset.lerp(a.center, b.center, f)!);
+    }
+    await g.up();
+    await t.pump();
+    await t.pumpWidget(page(900, 70, 90));
+    final a2 = rectOf(t, 'w0.2'), b2 = rectOf(t, 'w1.2');
+    final pts = geomNow(t).place(ink.strokes(k).single);
+    expect(Offset(pts[0], pts[1]), within(distance: 1, from: a2.center));
+    expect(Offset(pts[pts.length - 3], pts[pts.length - 2]), within(distance: 1, from: b2.center));
+  });
+
+  testWidgets('the eraser finds the writing where it is after the page turned', (t) async {
+    ink.setActive(true);
+    await t.pumpWidget(page(400, 40, 50));
+    await stroke(t, PointerDeviceKind.touch);
+    await t.pumpWidget(page(900, 70, 90));
+    final pts = geomNow(t).place(ink.strokes(k).single);
+    ink.setTool(InkTool.eraser);
+    final o = t.getTopLeft(find.byType(InkLayer));
+    final g = await t.startGesture(o + Offset(pts[6], pts[7]), pointer: 3);
+    await g.up();
+    await t.pump();
+    expect(ink.strokes(k), isEmpty);
+  });
+
+  testWidgets('strokes in an older format are skipped', (t) async {
+    prefs.setString(k, '[{"c":1,"w":0.01,"p":[0.1,0.1,0.5]}]');
+    ink.reload();
+    expect(ink.strokes(k), isEmpty);
   });
 }

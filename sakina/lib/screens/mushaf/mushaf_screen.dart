@@ -411,7 +411,7 @@ class _MushafScreenState extends State<MushafScreen> {
                             stop: stopKey,
                             onAyahLongPress: _longPress,
                             follow: true,
-                            ink: InkLayer(edition: edition, page: i + 1),
+                            ink: (lines) => InkLayer(edition: edition, page: i + 1, lines: lines),
                           ),
                         ),
                       ),
