@@ -260,4 +260,86 @@ void main() {
     expect(find.byTooltip('الألوان'), findsNothing);
     expect(find.bySemanticsLabel('لون'), findsNWidgets(4));
   });
+
+  Future<void> twoFingers(WidgetTester t, Offset move) async {
+    final o = t.getTopLeft(find.byType(InkLayer));
+    final a = await t.startGesture(o + const Offset(150, 60), pointer: 21);
+    await a.moveBy(const Offset(4, 0)); // the first finger has begun a stroke
+    final b = await t.startGesture(o + const Offset(150, 110), pointer: 22);
+    for (var i = 1; i <= 8; i++) {
+      await a.moveBy(move / 8);
+      await b.moveBy(move / 8);
+    }
+    await a.up();
+    await b.up();
+    await t.pump();
+  }
+
+  group('two fingers while a finger writes', () {
+    final turns = <int>[];
+    setUp(() {
+      turns.clear();
+      ink.onTurn = turns.add;
+      ink.setActive(true);
+    });
+    tearDown(() => ink.onTurn = null);
+
+    testWidgets('a swipe to the right turns forward, and writes nothing', (t) async {
+      await pump(t);
+      await twoFingers(t, const Offset(120, 6));
+      expect(turns, [1]);
+      expect(ink.strokes(k), isEmpty);
+      expect(ink.canUndo(k), isFalse);
+    });
+
+    testWidgets('a swipe to the left turns back', (t) async {
+      await pump(t);
+      await twoFingers(t, const Offset(-120, -4));
+      expect(turns, [-1]);
+    });
+
+    testWidgets('a small move turns nothing', (t) async {
+      await pump(t);
+      await twoFingers(t, const Offset(30, 0));
+      expect(turns, isEmpty);
+      expect(ink.strokes(k), isEmpty);
+    });
+
+    testWidgets('one finger still writes afterwards', (t) async {
+      await pump(t);
+      await twoFingers(t, const Offset(120, 0));
+      await stroke(t, PointerDeviceKind.touch, pointer: 30);
+      expect(ink.strokes(k), hasLength(1));
+    });
+
+    testWidgets('up or down, two fingers scroll a page taller than the screen', (t) async {
+      final sc = ScrollController();
+      await t.pumpWidget(MaterialApp(
+        home: Align(
+          alignment: Alignment.topLeft,
+          child: SizedBox(
+            width: 400,
+            height: 120,
+            child: SingleChildScrollView(
+              controller: sc,
+              physics: const NeverScrollableScrollPhysics(),
+              child: SizedBox(height: 600, child: Stack(children: [Positioned.fill(child: InkLayer(edition: 2, page: 5, lines: rows))])),
+            ),
+          ),
+        ),
+      ));
+      final o = t.getTopLeft(find.byType(InkLayer));
+      final a = await t.startGesture(o + const Offset(150, 30), pointer: 41);
+      final b = await t.startGesture(o + const Offset(200, 30), pointer: 42);
+      for (var i = 0; i < 5; i++) {
+        await a.moveBy(const Offset(0, -10));
+        await b.moveBy(const Offset(0, -10));
+      }
+      await a.up();
+      await b.up();
+      await t.pump();
+      expect(sc.offset, closeTo(50, 1));
+      expect(turns, isEmpty);
+    });
+  });
 }

@@ -107,6 +107,7 @@ class _MushafScreenState extends State<MushafScreen> {
     _pc = PageController(initialPage: app.page - 1);
     app.addListener(_syncFromState);
     app.addListener(_syncInk);
+    PageInk.I.onTurn = _go;
     app.setPage(app.page);
   }
 
@@ -156,6 +157,7 @@ class _MushafScreenState extends State<MushafScreen> {
     app.removeListener(_syncFromState);
     app.removeListener(_syncInk);
     PageInk.I.setActive(false);
+    if (PageInk.I.onTurn == _go) PageInk.I.onTurn = null;
     _pc.dispose();
     _focus.dispose();
     super.dispose();

@@ -237,7 +237,62 @@ class _InkLayerState extends State<InkLayer> {
   // The back of the pencil (or the eraser button) erases, whatever the tool.
   bool _erasing(PointerEvent e) => ink.tool == InkTool.eraser || e.kind == PointerDeviceKind.invertedStylus;
 
+  // ------------------------------------------------- two fingers while writing
+  //
+  // When a finger writes, the page holds still under it. Two fingers then move
+  // the page instead: swiped sideways they turn it, up or down they scroll a page
+  // taller than the screen (landscape). The stroke the first finger began is dropped.
+
+  final Map<int, Offset> _fingers = {};
+  Offset? _panStart, _panLast;
+
+  bool get _panning => _panStart != null;
+
+  Offset get _centroid => _fingers.values.reduce((a, b) => a + b) / _fingers.length.toDouble();
+
+  void _startPan() {
+    if (_pointer != null) {
+      if (_live == null) {
+        if (_erased) {
+          ink.save(_key);
+        } else {
+          ink.dropCheckpoint(_key);
+        }
+      }
+      _pointer = null;
+      _live = _livePx = null;
+      _tick.value++;
+    }
+    _panStart = _panLast = _centroid;
+  }
+
+  void _panMove() {
+    final c = _centroid, dy = c.dy - _panLast!.dy;
+    _panLast = c;
+    final pos = Scrollable.maybeOf(context)?.position;
+    if (pos != null && pos.axis == Axis.vertical && dy != 0) {
+      pos.jumpTo((pos.pixels - dy).clamp(pos.minScrollExtent, pos.maxScrollExtent));
+    }
+  }
+
+  void _endPan() {
+    final d = _panLast! - _panStart!;
+    _panStart = _panLast = null;
+    if (d.dx.abs() > 60 && d.dx.abs() > d.dy.abs() * 1.2) {
+      HapticFeedback.selectionClick();
+      // In the right-to-left Mushaf, a rightward swipe turns forward.
+      ink.onTurn?.call(d.dx > 0 ? 1 : -1);
+    }
+  }
+
+  bool _finger(PointerEvent e) => e.kind == PointerDeviceKind.touch && !ink.stylusSeen;
+
   void _down(PointerDownEvent e) {
+    if (_finger(e)) {
+      _fingers[e.pointer] = e.position;
+      if (_fingers.length == 2 && !_panning) _startPan();
+      if (_panning) return;
+    }
     if (_pointer != null || !_takes(e)) return;
     final g = geom();
     if (g == null) return; // the page is not laid out yet: nothing to anchor to
@@ -255,6 +310,10 @@ class _InkLayerState extends State<InkLayer> {
   }
 
   void _move(PointerMoveEvent e) {
+    if (_fingers.containsKey(e.pointer)) {
+      _fingers[e.pointer] = e.position;
+      if (_panning) return _panMove();
+    }
     if (e.pointer != _pointer) return;
     if (_live == null) {
       _eraseAt(e.localPosition);
@@ -264,6 +323,12 @@ class _InkLayerState extends State<InkLayer> {
   }
 
   void _up(PointerEvent e) {
+    _fingers.remove(e.pointer);
+    if (_panning) {
+      // The page moves once both fingers are lifted; one left down does not write.
+      if (_fingers.isEmpty) _endPan();
+      return;
+    }
     if (e.pointer != _pointer) return;
     _pointer = null;
     final live = _live;
@@ -428,6 +493,10 @@ class PageInk extends ChangeNotifier {
   InkTool tool = InkTool.values[(prefs.getInt('inkTool') ?? 0).clamp(0, 2)];
   int penColor = prefs.getInt('inkPenColor') ?? penColors.first;
   int markerColor = prefs.getInt('inkMarkerColor') ?? markerColors.first;
+
+  /// Turns the Mushaf by a page (+1 forward), set by the Mushaf screen: a
+  /// two-finger swipe while a finger writes.
+  void Function(int delta)? onTurn;
 
   /// True while a finger draws: the pages must not scroll under it.
   bool get fingerDraws => active && !stylusSeen;
