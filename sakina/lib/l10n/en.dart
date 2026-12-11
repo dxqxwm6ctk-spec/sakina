@@ -2,6 +2,17 @@
 // Strings missing here show in Arabic.
 // Hadith translations: Sunnah.com English (via the hadith-json dataset), quoted verbatim; none are our own.
 const enStrings = <String, String>{
+  // Writing on the page (الكتابة بالقلم)
+  'الكتابة على الصفحة': 'Write on the page',
+  'بالقلم أو بالإصبع: اكتب وظلّل وامسح': 'With a pencil or finger: write, highlight, erase',
+  'قلم': 'Pen',
+  'تظليل': 'Highlighter',
+  'ممحاة': 'Eraser',
+  'لون': 'Colour',
+  'تراجع': 'Undo',
+  'مسح الصفحة': 'Clear page',
+  'مسح كتابة هذه الصفحة؟': "Clear this page's writing?",
+  'يمكنك التراجع بعدها.': 'You can undo it afterwards.',
   'اختر القارئ': 'Choose a reciter',
   'المكتبة الصوتية ›': 'Audio library ›',
   'المفضلة والأخيرة': 'Favourites & recent',

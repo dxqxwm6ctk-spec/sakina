@@ -13,6 +13,7 @@ import '../../state/app_state.dart';
 import '../../theme/tokens.dart';
 import '../../util/arabic.dart';
 import '../../l10n/tr.dart';
+import 'ink_layer.dart';
 
 typedef AyahCallback = void Function(Ayah ayah);
 
@@ -31,10 +32,13 @@ void warmMushafPage(int p) {
 }
 
 class MushafPage extends StatefulWidget {
-  const MushafPage({super.key, required this.page, this.highlight, this.stop, this.onAyahLongPress, this.follow = false});
+  const MushafPage({super.key, required this.page, this.highlight, this.stop, this.onAyahLongPress, this.follow = false, this.ink});
   final int page;
 
-  /// Reflects the recitation session: missed words red, hints gold, and the
+  /// Painted over the lines (the pen's writing), scrolling with them in landscape.
+  final Widget? ink;
+
+  /// Reflects the recitation session: hints gold (missed words are not coloured), and the
   /// words not yet recited hidden while the memorisation test is on.
   final bool follow;
 
@@ -124,7 +128,10 @@ class _MushafPageState extends State<MushafPage> {
       ]);
     return LayoutBuilder(
       builder: (context, c) {
-        if (l.isShort) return _shortPage(context, l, c);
+        if (l.isShort) {
+          final short = _shortPage(context, l, c);
+          return widget.ink == null ? short : Stack(children: [short, Positioned.fill(child: widget.ink!)]);
+        }
         final width = c.maxWidth - 4;
         final ratio = l.isQcf ? .6 : .52;
         // A box wider than it is tall (landscape) would squash the fifteen lines
@@ -134,12 +141,20 @@ class _MushafPageState extends State<MushafPage> {
             ? math.max(c.maxHeight / 15, _naturalRow(l, width, ratio))
             : c.maxHeight / 15;
         final sizes = _fit(l, width, rowH, rowH * ratio);
-        final page = Column(
+        final lines = Column(
           children: [for (final (i, line) in l.lines.indexed) SizedBox(height: rowH, child: _line(context, l, line, sizes[i], rowH))],
         );
+        final page = widget.ink == null ? lines : Stack(children: [lines, Positioned.fill(child: widget.ink!)]);
         final full = rowH * l.lines.length;
         if (full <= c.maxHeight + 1) return page;
-        return SingleChildScrollView(child: SizedBox(height: full, child: page));
+        // A finger writing on the page must not scroll it.
+        return ListenableBuilder(
+          listenable: PageInk.I,
+          builder: (context, _) => SingleChildScrollView(
+            physics: PageInk.I.fingerDraws ? const NeverScrollableScrollPhysics() : null,
+            child: SizedBox(height: full, child: page),
+          ),
+        );
       },
     );
   }
@@ -339,7 +354,6 @@ class _MushafPageState extends State<MushafPage> {
             final ink = switch (fs) {
               null => w.isEnd ? t.mushafGold : t.ink,
               (_, false) when _hidden => Colors.transparent,
-              (WordState.missed, true) => const Color(0xFFE5675F),
               (WordState.hinted, true) => t.mushafGold,
               _ => t.ink,
             };

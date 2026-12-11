@@ -23,6 +23,7 @@ import 'browse_pages.dart';
 import 'reciter_sheet.dart';
 import '../../services/recitation_follow.dart';
 import 'follow_bar.dart';
+import 'ink_layer.dart' show PageInk;
 
 /// Floating controls shown over the Mushaf when the middle of the page is tapped:
 /// index, title, search and settings on top; the prayer strip; surah, page progress,
@@ -427,6 +428,11 @@ void _moreSheet(BuildContext context, int page) {
       if (stop != null)
         row(Icons.flag_rounded, tr('الانتقال إلى علامة التوقف'), () => shell.openPage(context, stop.page, ayahId: stop.id),
             sub: tr('{0} · الآية {1}', [Quran.I.surah(stop.surah).name, ar(stop.number)])),
+      if (app.readingMode == ReadingMode.pages && !app.pageZoom)
+        row(Icons.draw_rounded, tr('الكتابة على الصفحة'), () {
+          PageInk.I.setActive(true);
+          if (shell.chrome) shell.toggleChrome();
+        }, sub: tr('بالقلم أو بالإصبع: اكتب وظلّل وامسح')),
       row(Icons.menu_book_outlined, tr('تفسير الصفحة'), () => nav.push(MaterialPageRoute(builder: (_) => TafsirScreen(ayah: Quran.I.firstAyahOnPage(page))))),
       row(Icons.track_changes_rounded, tr('الختمة والورد'), () => nav.push(MaterialPageRoute(builder: (_) => const KhatmaScreen()))),
     ]),
