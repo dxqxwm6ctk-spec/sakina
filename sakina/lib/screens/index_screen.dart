@@ -10,6 +10,7 @@ import 'search_screen.dart';
 import 'shell.dart';
 import 'mushaf/ayah_sheet.dart';
 import 'mushaf/editions_sheet.dart';
+import 'mushaf/ink_layer.dart' show PageInk;
 import '../l10n/tr.dart';
 
 /// Android keeps the original index (surahs, juz, hizb).
@@ -581,13 +582,48 @@ class _NewIndexState extends State<IndexScreen> {
     final app = context.watch<AppState>();
     final q = Quran.I;
     final notes = app.notes.values.toList()..sort((a, b) => byPage ? a.ayahId.compareTo(b.ayahId) : b.at.compareTo(a.at));
-    return ListView(
+    return ListenableBuilder(
+      listenable: PageInk.I,
+      builder: (context, _) => ListView(
       padding: _pad,
       children: [
         _sortBar(ink),
-        if (notes.isEmpty)
+        // «صفحاتي المكتوب عليها»: the pages written on with the pen.
+        if (PageInk.I.pages(app.edition) case final written when written.isNotEmpty) ...[
+          const SizedBox(height: 16),
+          Padding(
+            padding: const EdgeInsetsDirectional.only(start: 8, bottom: 8),
+            child: Text(tr('صفحاتي المكتوب عليها'), style: sans(13, w: FontWeight.w600, color: ink.withValues(alpha: .55))),
+          ),
+          _card(ink, [
+            for (final p in written)
+              InkWell(
+                onTap: () => _open(p),
+                child: Padding(
+                  padding: const EdgeInsets.fromLTRB(20, 12, 14, 12),
+                  child: Row(children: [
+                    Icon(Icons.draw_rounded, color: _gold, size: 24),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                        Text(q.headerSurahOfPage(p).name, style: sans(18, w: FontWeight.w700, color: ink)),
+                        Text(tr('الجزء {0}', [ar(q.juzOfPage(p))]), style: sans(13, color: ink.withValues(alpha: .5))),
+                      ]),
+                    ),
+                    _pageTag(ink, p),
+                  ]),
+                ),
+              ),
+          ]),
+          if (notes.isNotEmpty)
+            Padding(
+              padding: const EdgeInsetsDirectional.only(start: 8, top: 18),
+              child: Text(tr('ملاحظاتي'), style: sans(13, w: FontWeight.w600, color: ink.withValues(alpha: .55))),
+            ),
+        ],
+        if (notes.isEmpty && PageInk.I.pages(app.edition).isEmpty)
           _empty(ink, Icons.sticky_note_2_outlined, tr('لا توجد ملاحظات'), tr('اضغط مطولاً على أي آية لإضافة ملاحظة'))
-        else ...[
+        else if (notes.isNotEmpty) ...[
           const SizedBox(height: 16),
           _card(ink, [
             for (final n in notes)
@@ -631,6 +667,7 @@ class _NewIndexState extends State<IndexScreen> {
           ]),
         ],
       ],
+    ),
     );
   }
 

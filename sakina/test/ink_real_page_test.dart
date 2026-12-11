@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -5,6 +7,7 @@ import 'package:provider/provider.dart';
 import 'package:sakina/data/quran.dart';
 import 'package:sakina/screens/mushaf/ink_layer.dart';
 import 'package:sakina/screens/mushaf/mushaf_page.dart';
+import 'package:sakina/screens/mushaf/page_share.dart';
 import 'package:sakina/services/mushaf_source.dart';
 import 'package:sakina/state/app_state.dart';
 import 'package:sakina/theme/tokens.dart';
@@ -128,4 +131,67 @@ void main() {
           'line ${line + 1} now at y ${((row2.top + row2.bottom) / 2).toStringAsFixed(0)}, page-relative ${oldY.toStringAsFixed(0)}');
     });
   }
+
+  testWidgets('a highlighter tap on a word highlights its whole ayah', (t) async {
+    addTearDown(t.view.reset);
+    await show(t, phone);
+    PageInk.I.setActive(true);
+    PageInk.I.setTool(InkTool.marker);
+    await t.pump();
+    final g = geom(t);
+    // A word in the middle of the page.
+    final row = g.rows[6], w = row.words[row.words.length ~/ 2];
+    final o = t.getTopLeft(find.byType(InkLayer));
+    await t.tapAt(o + Offset((w.left + w.right) / 2, (row.top + row.bottom) / 2));
+    await t.pump();
+    final lines = [for (final r in g.rows) if (r.words.any((x) => x.ayah == w.ayah)) r];
+    final strokes = PageInk.I.strokes(k);
+    expect(strokes, hasLength(lines.length), reason: 'one band on each line of ayah ${w.ayah}');
+    for (final (i, r) in lines.indexed) {
+      final pts = g.place(strokes[i]);
+      final mine = r.words.where((x) => x.ayah == w.ayah);
+      expect(math.min(pts[0], pts[3]), closeTo(mine.map((x) => x.left).reduce(math.min), .5));
+      expect(math.max(pts[0], pts[3]), closeTo(mine.map((x) => x.right).reduce(math.max), .5));
+    }
+    // One «تراجع» takes the whole ayah back.
+    PageInk.I.undo(k);
+    expect(PageInk.I.strokes(k), isEmpty);
+    PageInk.I.setTool(InkTool.pen);
+  });
+
+  testWidgets('the page is shared as an image with the writing on it', (t) async {
+    addTearDown(t.view.reset);
+    t.view.physicalSize = const Size(410, 730);
+    t.view.devicePixelRatio = 1;
+    await t.pumpWidget(ChangeNotifierProvider.value(
+      value: app,
+      child: MaterialApp(
+        theme: buildTheme(Sk.light),
+        home: Directionality(
+          textDirection: TextDirection.rtl,
+          child: Align(
+            alignment: Alignment.topLeft,
+            child: SizedBox(
+              width: phone.width,
+              height: phone.height,
+              child: RepaintBoundary(
+                key: pageShotKey(pageNo),
+                child: MushafPage(page: pageNo, ink: (lines) => InkLayer(edition: 2, page: pageNo, lines: lines)),
+              ),
+            ),
+          ),
+        ),
+      ),
+    ));
+    await t.pump(const Duration(milliseconds: 300));
+    final png = await t.runAsync(() => pageImage(pageNo, paper: Sk.light.page, ink: Sk.light.muted, gold: Sk.light.mushafGold, scale: 2));
+    expect(png, isNotNull);
+    // PNG signature, and the page plus margins and caption in size.
+    expect(png!.sublist(0, 4), [0x89, 0x50, 0x4E, 0x47]);
+    final w = (png[16] << 24) | (png[17] << 16) | (png[18] << 8) | png[19];
+    final h = (png[20] << 24) | (png[21] << 16) | (png[22] << 8) | png[23];
+    expect(w, (phone.width + 40) * 2);
+    expect(h, (phone.height + 40 + 52) * 2);
+    expect(await t.runAsync(() => pageImage(999, paper: Sk.light.page, ink: Sk.light.muted, gold: Sk.light.mushafGold)), isNull);
+  });
 }

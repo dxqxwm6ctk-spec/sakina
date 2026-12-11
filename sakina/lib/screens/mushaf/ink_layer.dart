@@ -7,6 +7,7 @@ import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../l10n/tr.dart';
+import '../../services/mushaf_source.dart' show MLine;
 import '../../state/app_state.dart' show prefs;
 import '../../theme/tokens.dart';
 import 'mushaf_overlay.dart' show GlassBox, glassInk, glassMuted, glassGold;
@@ -87,9 +88,20 @@ double _fromIndex(List<double> e, double i, double unit) {
 /// One text line as laid out now: the top and bottom of its words, and their
 /// left and right edges, sorted from left to right.
 class InkRow {
-  InkRow(this.top, this.bottom, this.edges);
+  InkRow(this.top, this.bottom, this.edges, [this.words = const []]);
   final double top, bottom;
   final List<double> edges;
+
+  /// The words with their ayah ("surah:ayah"), when the line says which.
+  final List<InkWord> words;
+
+  /// The word under x (a few points of slack), if any.
+  InkWord? wordAt(double x) {
+    for (final w in words) {
+      if (x >= w.left - 3 && x <= w.right + 3) return w;
+    }
+    return null;
+  }
 
   double get height => math.max(bottom - top, 1);
 
@@ -97,6 +109,12 @@ class InkRow {
   /// beyond the outer words.
   double xToU(double x) => _toIndex(edges, x, height);
   double uToX(double u) => _fromIndex(edges, u, height);
+}
+
+class InkWord {
+  const InkWord(this.left, this.right, this.ayah);
+  final double left, right;
+  final String? ayah;
 }
 
 /// Where the page's words are now, in the writing layer's coordinates.
@@ -128,6 +146,9 @@ class InkGeom {
       Offset map(RenderBox b, Offset o) => to.globalToLocal(b.localToGlobal(o));
       final top = map(flex, Offset.zero).dy, bottom = map(flex, Offset(0, flex.size.height)).dy;
       final edges = <double>[];
+      final words = <InkWord>[];
+      // The Mushaf keys each row by its line, which knows each word's ayah.
+      final line = k is GlobalObjectKey && k.value is MLine ? k.value as MLine : null;
       // The row's children alternate word, gap, word, gap…
       var child = flex.firstChild;
       var i = 0;
@@ -135,19 +156,23 @@ class InkGeom {
         if (i.isEven && child.hasSize && child.size.width > 0) {
           final a = map(child, Offset.zero).dx, b = map(child, Offset(child.size.width, 0)).dx;
           edges..add(math.min(a, b))..add(math.max(a, b));
+          final w = line != null && i ~/ 2 < line.words.length ? line.words[i ~/ 2] : null;
+          words.add(InkWord(math.min(a, b), math.max(a, b), w == null ? null : '${w.surah}:${w.ayah}'));
         }
         child = flex.childAfter(child);
         i++;
       }
       if (edges.length < 2 || bottom <= top) continue;
       edges.sort();
-      rows.add(InkRow(top, bottom, edges));
+      rows.add(InkRow(top, bottom, edges, words));
     }
     if (rows.isEmpty) return null;
     rows.sort((a, b) => a.top.compareTo(b.top));
     // Lines never overlap; a rounding overlap would make the edges go backwards.
     for (var i = 1; i < rows.length; i++) {
-      if (rows[i].top < rows[i - 1].bottom) rows[i] = InkRow(rows[i - 1].bottom, math.max(rows[i].bottom, rows[i - 1].bottom + 1), rows[i].edges);
+      if (rows[i].top < rows[i - 1].bottom) {
+        rows[i] = InkRow(rows[i - 1].bottom, math.max(rows[i].bottom, rows[i - 1].bottom + 1), rows[i].edges, rows[i].words);
+      }
     }
     return InkGeom(rows);
   }
@@ -252,13 +277,7 @@ class _InkLayerState extends State<InkLayer> {
 
   void _startPan() {
     if (_pointer != null) {
-      if (_live == null) {
-        if (_erased) {
-          ink.save(_key);
-        } else {
-          ink.dropCheckpoint(_key);
-        }
-      }
+      if (_live == null && _erased) ink.save(_key);
       _pointer = null;
       _live = _livePx = null;
       _tick.value++;
@@ -300,7 +319,6 @@ class _InkLayerState extends State<InkLayer> {
     _pointer = e.pointer;
     if (_erasing(e)) {
       _erased = false;
-      ink.checkpoint(_key);
       _eraseAt(e.localPosition);
     } else {
       _live = [];
@@ -332,14 +350,19 @@ class _InkLayerState extends State<InkLayer> {
     if (e.pointer != _pointer) return;
     _pointer = null;
     final live = _live;
-    _live = _livePx = null;
+    _live = null;
+    final px = _livePx;
+    _livePx = null;
     if (live != null && live.isNotEmpty) {
       final marker = ink.tool == InkTool.marker;
-      ink.add(_key, InkStroke(ink.color, marker ? kMarkerWidth : kPenWidth, marker, live));
+      final smart = marker ? _smartMarker(px!) : null;
+      if (smart != null) {
+        ink.addAll(_key, smart);
+      } else {
+        ink.add(_key, InkStroke(ink.color, marker ? kMarkerWidth : kPenWidth, marker, live));
+      }
     } else if (_erased) {
       ink.save(_key);
-    } else {
-      ink.dropCheckpoint(_key); // nothing was erased
     }
     _tick.value++;
   }
@@ -356,9 +379,63 @@ class _InkLayerState extends State<InkLayer> {
     _tick.value++;
   }
 
+  // ----------------------------------------------------------- smart highlighter
+
+  /// A straight band along line [row] from x [a] to [b], as one marker stroke.
+  InkStroke _band(InkRow row, double a, double b) {
+    final g = _g!, y = (row.top + row.bottom) / 2;
+    return InkStroke(ink.markerColor, kMarkerWidth, true, [...g.encode(Offset(a, y)), .5, ...g.encode(Offset(b, y)), .5]);
+  }
+
+  /// The highlighter tidies itself: a tap on a word highlights its whole ayah,
+  /// and a stroke along one line becomes a straight band covering the words it
+  /// touched. Anything else (a circle, a stroke over two lines) stays as drawn.
+  List<InkStroke>? _smartMarker(List<double> px) {
+    final g = _g;
+    if (g == null || px.isEmpty) return null;
+    var minX = double.infinity, maxX = -double.infinity, minY = double.infinity, maxY = -double.infinity;
+    for (var i = 0; i < px.length; i += 3) {
+      minX = math.min(minX, px[i]);
+      maxX = math.max(maxX, px[i]);
+      minY = math.min(minY, px[i + 1]);
+      maxY = math.max(maxY, px[i + 1]);
+    }
+    InkRow? rowAt(double y) {
+      for (final r in g.rows) {
+        final pad = r.height * .35;
+        if (y >= r.top - pad && y <= r.bottom + pad) return r;
+      }
+      return null;
+    }
+
+    // A tap: the whole ayah of the word under it, line by line.
+    if (maxX - minX < 8 && maxY - minY < 8) {
+      final row = rowAt(px[1]);
+      final hit = row?.wordAt(px[0]);
+      if (hit == null || hit.ayah == null) return null;
+      HapticFeedback.selectionClick();
+      return [
+        for (final r in g.rows)
+          if (r.words.any((w) => w.ayah == hit.ayah))
+            _band(
+              r,
+              r.words.where((w) => w.ayah == hit.ayah).map((w) => w.left).reduce(math.min),
+              r.words.where((w) => w.ayah == hit.ayah).map((w) => w.right).reduce(math.max),
+            ),
+      ];
+    }
+
+    // Along one line: straight, from the start of the first word touched to the end of the last.
+    final row = rowAt(minY);
+    if (row == null || rowAt(maxY) != row || maxY - minY > row.height * .6) return null;
+    if (maxX - minX < 12 || maxX - minX < (maxY - minY) * 2) return null;
+    final a = row.wordAt(minX)?.left ?? minX, b = row.wordAt(maxX)?.right ?? maxX;
+    return [_band(row, a, b)];
+  }
+
   void _eraseAt(Offset p) {
     final g = _g!;
-    final hit = ink.erase(_key, (s) {
+    final hit = ink.erase(_key, before: _erased ? null : () => ink.checkpoint(_key), (s) {
       final r = 12 + s.width * g.unit / 2;
       final pts = g.place(s);
       for (var i = 0; i < pts.length; i += 3) {
@@ -377,7 +454,7 @@ class _InkLayerState extends State<InkLayer> {
     return ListenableBuilder(
       listenable: ink,
       builder: (context, _) {
-        final strokes = ink.strokes(_key);
+        final strokes = ink.visible || ink.active ? ink.strokes(_key) : const <InkStroke>[];
         final paint = Stack(fit: StackFit.expand, children: [
           if (strokes.isNotEmpty) RepaintBoundary(child: CustomPaint(painter: _InkPainter(this, strokes, ink))),
           CustomPaint(painter: _LivePainter(this)),
@@ -486,6 +563,16 @@ class PageInk extends ChangeNotifier {
   /// Writing mode: the page takes the strokes instead of turning or opening ayat.
   bool active = false;
 
+  /// The writing is shown on the pages (hidden: a clean page to read; nothing is
+  /// deleted). Writing mode always shows it.
+  bool visible = prefs.getBool('inkVisible') ?? true;
+
+  void setVisible(bool on) {
+    visible = on;
+    prefs.setBool('inkVisible', on);
+    notifyListeners();
+  }
+
   /// Once a stylus has touched the page, only the stylus writes and fingers turn
   /// the pages again (as in note-taking apps on the iPad).
   bool stylusSeen = false;
@@ -506,6 +593,10 @@ class PageInk extends ChangeNotifier {
   void setActive(bool on) {
     if (active == on) return;
     active = on;
+    if (on && !visible) {
+      visible = true;
+      prefs.setBool('inkVisible', true);
+    }
     notifyListeners();
   }
 
@@ -536,7 +627,7 @@ class PageInk extends ChangeNotifier {
   // ------------------------------------------------------------------ strokes
 
   final Map<String, List<InkStroke>> _pages = {};
-  final Map<String, List<List<InkStroke>>> _undo = {};
+  final Map<String, List<List<InkStroke>>> _undo = {}, _redo = {};
 
   static String key(int edition, int page) => 'ink.$edition.$page';
 
@@ -553,29 +644,43 @@ class PageInk extends ChangeNotifier {
         }
       });
 
-  bool canUndo(String k) => _undo[k]?.isNotEmpty ?? false;
+  /// Pages of [edition] with writing on them, in order.
+  List<int> pages(int edition) {
+    final pre = 'ink.$edition.';
+    return [
+      for (final k in prefs.getKeys())
+        if (k.startsWith(pre) && strokes(k).isNotEmpty) int.parse(k.substring(pre.length)),
+    ]..sort();
+  }
 
-  /// Remembers the page as it is, for «تراجع».
+  bool canUndo(String k) => _undo[k]?.isNotEmpty ?? false;
+  bool canRedo(String k) => _redo[k]?.isNotEmpty ?? false;
+
+  /// Remembers the page as it is, for «تراجع»; a new change ends «إعادة».
   void checkpoint(String k) {
     final u = _undo.putIfAbsent(k, () => []);
     u.add(List.of(strokes(k)));
     if (u.length > 60) u.removeAt(0);
+    _redo.remove(k);
   }
 
-  void dropCheckpoint(String k) => _undo[k]?.removeLast();
+  void add(String k, InkStroke s) => addAll(k, [s]);
 
-  void add(String k, InkStroke s) {
+  /// Adds strokes as one change (one «تراجع» takes them all back).
+  void addAll(String k, List<InkStroke> s) {
+    if (s.isEmpty) return;
     checkpoint(k);
-    strokes(k).add(s);
+    strokes(k).addAll(s);
     save(k);
   }
 
   /// Removes the strokes [hit] picks, without saving (the eraser saves on lift).
-  bool erase(String k, bool Function(InkStroke) hit) {
+  /// [before] runs just before the first removal of a touch, for its checkpoint.
+  bool erase(String k, bool Function(InkStroke) hit, {VoidCallback? before}) {
     final list = strokes(k);
-    final n = list.length;
-    list.removeWhere(hit);
-    if (list.length == n) return false;
+    if (!list.any(hit)) return false;
+    before?.call();
+    strokes(k).removeWhere(hit);
     notifyListeners();
     return true;
   }
@@ -583,7 +688,16 @@ class PageInk extends ChangeNotifier {
   void undo(String k) {
     final u = _undo[k];
     if (u == null || u.isEmpty) return;
+    _redo.putIfAbsent(k, () => []).add(List.of(strokes(k)));
     _pages[k] = u.removeLast();
+    save(k);
+  }
+
+  void redo(String k) {
+    final r = _redo[k];
+    if (r == null || r.isEmpty) return;
+    _undo.putIfAbsent(k, () => []).add(List.of(strokes(k)));
+    _pages[k] = r.removeLast();
     save(k);
   }
 
@@ -608,13 +722,14 @@ class PageInk extends ChangeNotifier {
   void reload() {
     _pages.clear();
     _undo.clear();
+    _redo.clear();
     notifyListeners();
   }
 }
 
 /// The writing over one page. It only paints unless writing mode is on.
 
-/// The floating tools while writing: done, pen, marker, eraser, colours, undo, clear.
+/// The floating tools while writing: done, pen, marker, eraser, colours, undo, redo, clear.
 ///
 /// On a phone the four colours do not fit beside the tools: they fold into one dot
 /// with the colour in use, which opens them in a row just above.
@@ -643,8 +758,10 @@ class _InkToolbarState extends State<InkToolbar> {
       builder: (context, _) {
         final k = PageInk.key(edition, page);
         final gold = glassGold(context);
-        // The smallest phones (320 pt wide) get slightly smaller buttons, so nothing is cut off.
-        final bw = MediaQuery.sizeOf(context).width < 340 ? 36.0 : 40.0;
+        // Phones get slightly smaller buttons (the smallest, 320 pt wide, smaller
+        // still), so the whole toolbar fits without scrolling.
+        final screen = MediaQuery.sizeOf(context).width;
+        final bw = screen < 340 ? 32.0 : (screen < 400 ? 36.0 : 40.0);
         Widget btn(IconData icon, String label, VoidCallback? onTap, {bool on = false}) => Tooltip(
               message: label,
               child: Semantics(
@@ -745,6 +862,7 @@ class _InkToolbarState extends State<InkToolbar> {
                   for (final c in colors) dot(c),
                 _sep(context),
                 btn(Icons.undo_rounded, tr('تراجع'), ink.canUndo(k) ? () => ink.undo(k) : null),
+                btn(Icons.redo_rounded, tr('إعادة'), ink.canRedo(k) ? () => ink.redo(k) : null),
                 btn(Icons.delete_outline_rounded, tr('مسح الصفحة'), ink.strokes(k).isEmpty ? null : () => _confirmClear(context, k)),
               ]),
             ),

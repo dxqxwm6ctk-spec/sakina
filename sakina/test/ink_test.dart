@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'dart:math' as math;
 
 import 'package:flutter/gestures.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -239,7 +240,7 @@ void main() {
       ));
       final bar = t.getRect(find.byType(InkToolbar));
       expect(bar.width, lessThanOrEqualTo(screen - 24));
-      for (final tip in ['تم', 'قلم', 'تظليل', 'ممحاة', 'الألوان', 'تراجع', 'مسح الصفحة']) {
+      for (final tip in ['تم', 'قلم', 'تظليل', 'ممحاة', 'الألوان', 'تراجع', 'إعادة', 'مسح الصفحة']) {
         final r = t.getRect(find.byTooltip(tip));
         expect(r.left >= bar.left - .5 && r.right <= bar.right + .5, isTrue, reason: '«$tip» is in view');
       }
@@ -341,5 +342,85 @@ void main() {
       expect(sc.offset, closeTo(50, 1));
       expect(turns, isEmpty);
     });
+  });
+
+  testWidgets('redo brings back what undo took, until a new change', (t) async {
+    ink.setActive(true);
+    await pump(t);
+    await stroke(t, PointerDeviceKind.touch);
+    ink.undo(k);
+    expect(ink.strokes(k), isEmpty);
+    expect(ink.canRedo(k), isTrue);
+    ink.redo(k);
+    expect(ink.strokes(k), hasLength(1));
+    ink.undo(k);
+    await stroke(t, PointerDeviceKind.touch, pointer: 2);
+    expect(ink.canRedo(k), isFalse);
+  });
+
+  testWidgets('an eraser touch that erases nothing keeps redo', (t) async {
+    ink.setActive(true);
+    await pump(t);
+    await stroke(t, PointerDeviceKind.touch);
+    ink.undo(k);
+    ink.setTool(InkTool.eraser);
+    await stroke(t, PointerDeviceKind.touch, pointer: 2);
+    expect(ink.canRedo(k), isTrue);
+  });
+
+  testWidgets('hidden writing is kept, and writing mode shows it again', (t) async {
+    ink.setActive(true);
+    await pump(t);
+    await stroke(t, PointerDeviceKind.touch);
+    ink.setActive(false);
+    ink.setVisible(false);
+    await t.pump();
+    expect(find.byType(RepaintBoundary).evaluate().where((e) => e.widget is RepaintBoundary && (e.widget as RepaintBoundary).child is CustomPaint), isEmpty);
+    expect(ink.strokes(k), hasLength(1));
+    expect(prefs.getBool('inkVisible'), isFalse);
+    ink.setActive(true);
+    expect(ink.visible, isTrue);
+  });
+
+  testWidgets('the pages written on are listed', (t) async {
+    ink.setActive(true);
+    await pump(t);
+    await stroke(t, PointerDeviceKind.touch);
+    expect(ink.pages(2), [5]);
+    expect(ink.pages(1), isEmpty);
+    ink.clear(k);
+    expect(ink.pages(2), isEmpty);
+  });
+
+  testWidgets('the highlighter straightens a stroke along one line, over whole words', (t) async {
+    ink.setActive(true);
+    ink.setTool(InkTool.marker);
+    await pump(t);
+    final a = rectOf(t, 'w2.1'), b = rectOf(t, 'w2.2');
+    final o = t.getTopLeft(find.byType(InkLayer));
+    // A wobbly stroke from the middle of one word to the middle of the next.
+    final g = await t.startGesture(o + Offset(a.center.dx, a.center.dy));
+    for (var i = 1; i <= 12; i++) {
+      final x = a.center.dx + (b.center.dx - a.center.dx) * i / 12;
+      await g.moveTo(o + Offset(x, a.center.dy + (i.isEven ? 4 : -3)));
+    }
+    await g.up();
+    await t.pump();
+    final s = ink.strokes(k).single;
+    expect(s.length, 2, reason: 'a straight band');
+    final pts = geomNow(t).place(s);
+    final xs = [pts[0], pts[3]]..sort();
+    expect(xs[0], closeTo(math.min(a.left, b.left), .5));
+    expect(xs[1], closeTo(math.max(a.right, b.right), .5));
+    expect(pts[1], closeTo(a.center.dy, .5));
+    expect(pts[4], closeTo(a.center.dy, .5));
+  });
+
+  testWidgets('a highlighter circle or a stroke over two lines stays as drawn', (t) async {
+    ink.setActive(true);
+    ink.setTool(InkTool.marker);
+    await pump(t);
+    await stroke(t, PointerDeviceKind.touch); // 100,100 → 200,130: crosses lines
+    expect(ink.strokes(k).single.length, 11);
   });
 }

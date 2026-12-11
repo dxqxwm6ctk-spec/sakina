@@ -24,6 +24,7 @@ import 'reciter_sheet.dart';
 import '../../services/recitation_follow.dart';
 import 'follow_bar.dart';
 import 'ink_layer.dart' show PageInk;
+import 'page_share.dart';
 
 /// Floating controls shown over the Mushaf when the middle of the page is tapped:
 /// index, title, search and settings on top; the prayer strip; surah, page progress,
@@ -428,11 +429,21 @@ void _moreSheet(BuildContext context, int page) {
       if (stop != null)
         row(Icons.flag_rounded, tr('الانتقال إلى علامة التوقف'), () => shell.openPage(context, stop.page, ayahId: stop.id),
             sub: tr('{0} · الآية {1}', [Quran.I.surah(stop.surah).name, ar(stop.number)])),
-      if (app.readingMode == ReadingMode.pages && !app.pageZoom)
+      if (app.readingMode == ReadingMode.pages && !app.pageZoom) ...[
         row(Icons.draw_rounded, tr('الكتابة على الصفحة'), () {
           PageInk.I.setActive(true);
           if (shell.chrome) shell.toggleChrome();
         }, sub: tr('بالقلم أو بالإصبع: اكتب وظلّل وامسح')),
+        if (PageInk.I.pages(app.edition).isNotEmpty)
+          row(
+            PageInk.I.visible ? Icons.visibility_off_outlined : Icons.visibility_outlined,
+            PageInk.I.visible ? tr('إخفاء الكتابة') : tr('إظهار الكتابة'),
+            () => PageInk.I.setVisible(!PageInk.I.visible),
+            sub: PageInk.I.visible ? tr('صفحات نظيفة للقراءة؛ لا يُحذف شيء') : null,
+          ),
+        row(Icons.ios_share_rounded, tr('مشاركة الصفحة كصورة'), () => sharePageImage(context, page),
+            sub: PageInk.I.strokes(PageInk.key(app.edition, page)).isNotEmpty && PageInk.I.visible ? tr('مع كتابتك عليها') : null),
+      ],
       row(Icons.menu_book_outlined, tr('تفسير الصفحة'), () => nav.push(MaterialPageRoute(builder: (_) => TafsirScreen(ayah: Quran.I.firstAyahOnPage(page))))),
       row(Icons.track_changes_rounded, tr('الختمة والورد'), () => nav.push(MaterialPageRoute(builder: (_) => const KhatmaScreen()))),
     ]),

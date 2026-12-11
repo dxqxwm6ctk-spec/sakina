@@ -21,6 +21,7 @@ import '../../l10n/tr.dart';
 import '../../services/recitation_follow.dart';
 import 'follow_bar.dart';
 import 'ink_layer.dart';
+import 'page_share.dart';
 
 class MushafScreen extends StatefulWidget {
   const MushafScreen({super.key});
@@ -407,13 +408,17 @@ class _MushafScreenState extends State<MushafScreen> {
                       Positioned.fill(
                         child: Padding(
                           padding: EdgeInsets.only(left: (i + 1).isEven ? 12 : 8, right: (i + 1).isOdd ? 12 : 8),
-                          child: MushafPage(
-                            page: i + 1,
-                            highlight: hl,
-                            stop: stopKey,
-                            onAyahLongPress: _longPress,
-                            follow: true,
-                            ink: (lines) => InkLayer(edition: edition, page: i + 1, lines: lines),
+                          // A boundary of its own, so «مشاركة الصفحة كصورة» can take the page with its writing.
+                          child: RepaintBoundary(
+                            key: pageShotKey(i + 1),
+                            child: MushafPage(
+                              page: i + 1,
+                              highlight: hl,
+                              stop: stopKey,
+                              onAyahLongPress: _longPress,
+                              follow: true,
+                              ink: (lines) => InkLayer(edition: edition, page: i + 1, lines: lines),
+                            ),
                           ),
                         ),
                       ),
