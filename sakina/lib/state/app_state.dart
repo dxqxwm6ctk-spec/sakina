@@ -5,6 +5,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import '../data/quran.dart';
 import '../l10n/tr.dart';
+import '../screens/mushaf/ink_layer.dart' show PageInk;
 
 late SharedPreferences prefs;
 
@@ -477,6 +478,7 @@ class AppState extends ChangeNotifier {
       if (v is List) await prefs.setStringList(e.key, v.cast<String>());
     }
     _load();
+    PageInk.I.reload();
     notifyListeners();
   }
 }

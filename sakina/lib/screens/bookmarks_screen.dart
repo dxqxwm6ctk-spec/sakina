@@ -7,6 +7,7 @@ import '../theme/tokens.dart';
 import '../util/arabic.dart';
 import '../widgets/common.dart';
 import 'mushaf/ayah_sheet.dart';
+import 'mushaf/ink_layer.dart' show PageInk;
 import 'shell.dart';
 import '../l10n/tr.dart';
 
@@ -29,6 +30,22 @@ class BookmarksScreen extends StatefulWidget {
 
 class _BookmarksScreenState extends State<BookmarksScreen> {
   late int tab = widget.initialTab;
+
+  @override
+  void initState() {
+    super.initState();
+    PageInk.I.addListener(_inkChanged);
+  }
+
+  @override
+  void dispose() {
+    PageInk.I.removeListener(_inkChanged);
+    super.dispose();
+  }
+
+  void _inkChanged() {
+    if (mounted) setState(() {});
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -138,6 +155,32 @@ class _BookmarksScreenState extends State<BookmarksScreen> {
                   ),
                 ),
             ],
+      3 => PageInk.I.pages(app.edition).isEmpty
+          ? [empty(tr('لا توجد صفحات مكتوب عليها.\nمن «المزيد» في المصحف اختر «الكتابة على الصفحة».'))]
+          : [
+              for (final p in PageInk.I.pages(app.edition))
+                dismiss(
+                  ValueKey('ink$p'),
+                  () => PageInk.I.clear(PageInk.key(app.edition, p)),
+                  InkWell(
+                    onTap: () => shell.openPage(context, p),
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(vertical: 14),
+                      decoration: BoxDecoration(border: Border(bottom: BorderSide(color: t.lineSoft))),
+                      child: Row(children: [
+                        Icon(Icons.draw_rounded, color: t.gold, size: 22),
+                        const SizedBox(width: 12),
+                        Expanded(
+                          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                            Text(q.headerSurahOfPage(p).name, style: sans(16, w: FontWeight.w600, color: t.ink)),
+                            Text(tr('الصفحة {0} · الجزء {1}', [ar(p), ar(q.juzOfPage(p))]), style: sans(12, color: t.faint)),
+                          ]),
+                        ),
+                      ]),
+                    ),
+                  ),
+                ),
+            ],
       _ => app.notes.isEmpty
           ? [empty(tr('لا توجد ملاحظات.\nاضغط مطوّلاً على آية ثم «ملاحظة».'))]
           : [
@@ -176,7 +219,7 @@ class _BookmarksScreenState extends State<BookmarksScreen> {
         const BackHeader(title: ''),
         PageTitle(tr('محفوظاتي')),
         const SizedBox(height: 18),
-        UnderlineTabs(labels: [tr('العلامات'), tr('الآيات المفضلة'), tr('ملاحظاتي')], index: tab, onChanged: (i) => setState(() => tab = i)),
+        UnderlineTabs(labels: [tr('العلامات'), tr('الآيات المفضلة'), tr('ملاحظاتي'), tr('كتاباتي')], index: tab, onChanged: (i) => setState(() => tab = i)),
         const SizedBox(height: 6),
         Expanded(child: ListView(padding: const EdgeInsets.only(top: 6, bottom: 30), children: items)),
       ]),

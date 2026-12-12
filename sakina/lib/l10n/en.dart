@@ -2,6 +2,27 @@
 // Strings missing here show in Arabic.
 // Hadith translations: Sunnah.com English (via the hadith-json dataset), quoted verbatim; none are our own.
 const enStrings = <String, String>{
+  // Writing on the page (الكتابة بالقلم)
+  'الكتابة على الصفحة': 'Write on the page',
+  'بالقلم أو بالإصبع: اكتب وظلّل وامسح': 'With a pencil or finger: write, highlight, erase',
+  'قلم': 'Pen',
+  'تظليل': 'Highlighter',
+  'ممحاة': 'Eraser',
+  'لون': 'Colour',
+  'الألوان': 'Colours',
+  'إخفاء الكتابة': 'Hide writing',
+  'إظهار الكتابة': 'Show writing',
+  'صفحات نظيفة للقراءة؛ لا يُحذف شيء': 'Clean pages to read; nothing is deleted',
+  'مشاركة الصفحة كصورة': 'Share page as image',
+  'مع كتابتك عليها': 'With your writing on it',
+  'سورة {0} · الصفحة {1}': 'Surah {0} · page {1}',
+  'صفحاتي المكتوب عليها': 'Pages I wrote on',
+  'كتاباتي': 'My writing',
+  'لا توجد صفحات مكتوب عليها.\nمن «المزيد» في المصحف اختر «الكتابة على الصفحة».': 'No pages written on yet.\nIn the Mushaf, open «More» and choose «Write on the page».',
+  'تراجع': 'Undo',
+  'مسح الصفحة': 'Clear page',
+  'مسح كتابة هذه الصفحة؟': "Clear this page's writing?",
+  'يمكنك التراجع بعدها.': 'You can undo it afterwards.',
   'اختر القارئ': 'Choose a reciter',
   'المكتبة الصوتية ›': 'Audio library ›',
   'المفضلة والأخيرة': 'Favourites & recent',

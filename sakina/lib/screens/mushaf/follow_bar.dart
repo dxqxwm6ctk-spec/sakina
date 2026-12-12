@@ -144,7 +144,7 @@ class _RecitationDockState extends State<RecitationDock> {
                 for (final w in ayahWords)
                   Text(
                     w.text,
-                    style: sans(18, w: identical(w, cur) ? FontWeight.w700 : FontWeight.w500, color: _wordColor(w, cur, gold, muted)),
+                    style: sans(18, w: identical(w, cur) ? FontWeight.w700 : FontWeight.w500, color: _wordColor(w, cur, gold, muted, ink)),
                   ),
               ]),
             ),
@@ -204,9 +204,10 @@ class _RecitationDockState extends State<RecitationDock> {
     );
   }
 
-  Color _wordColor(FollowWord w, FollowWord? cur, Color gold, Color muted) => switch (w.state) {
+  // A missed word is not marked red while reciting: it keeps the plain text colour.
+  Color _wordColor(FollowWord w, FollowWord? cur, Color gold, Color muted, Color ink) => switch (w.state) {
         WordState.read => _green,
-        WordState.missed => _red,
+        WordState.missed => ink,
         WordState.hinted => gold,
         WordState.pending => identical(w, cur) ? gold : muted,
       };

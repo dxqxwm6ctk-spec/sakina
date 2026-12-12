@@ -20,6 +20,8 @@ import 'mushaf_page.dart';
 import '../../l10n/tr.dart';
 import '../../services/recitation_follow.dart';
 import 'follow_bar.dart';
+import 'ink_layer.dart';
+import 'page_share.dart';
 
 class MushafScreen extends StatefulWidget {
   const MushafScreen({super.key});
@@ -48,6 +50,7 @@ class _MushafScreenState extends State<MushafScreen> {
   }
 
   void _down(PointerDownEvent e) {
+    if (PageInk.I.active) return; // two fingers on the page while writing do not zoom
     _pts[e.pointer] = e.position;
     if (_pts.length == 2) {
       _pinchStart = _dist;
@@ -104,6 +107,8 @@ class _MushafScreenState extends State<MushafScreen> {
     app = context.read<AppState>();
     _pc = PageController(initialPage: app.page - 1);
     app.addListener(_syncFromState);
+    app.addListener(_syncInk);
+    PageInk.I.onTurn = _go;
     app.setPage(app.page);
   }
 
@@ -151,6 +156,9 @@ class _MushafScreenState extends State<MushafScreen> {
   @override
   void dispose() {
     app.removeListener(_syncFromState);
+    app.removeListener(_syncInk);
+    PageInk.I.setActive(false);
+    if (PageInk.I.onTurn == _go) PageInk.I.onTurn = null;
     _pc.dispose();
     _focus.dispose();
     super.dispose();
@@ -162,7 +170,15 @@ class _MushafScreenState extends State<MushafScreen> {
   }
 
   // Pages turn only by swiping; a tap anywhere shows or hides the controls.
-  void _onTapUp(TapUpDetails d, BoxConstraints c) => context.read<ShellController>().toggleChrome();
+  void _onTapUp(TapUpDetails d, BoxConstraints c) {
+    if (PageInk.I.active) return;
+    context.read<ShellController>().toggleChrome();
+  }
+
+  // Writing happens on the printed pages only: leaving them ends it.
+  void _syncInk() {
+    if (PageInk.I.active && (_zoom || app.readingMode != ReadingMode.pages)) PageInk.I.setActive(false);
+  }
 
   Future<void> _longPress(Ayah a) async {
     HapticFeedback.mediumImpact();
@@ -344,7 +360,20 @@ class _MushafScreenState extends State<MushafScreen> {
         return GestureDetector(
           behavior: HitTestBehavior.translucent,
           onTapUp: (d) => _onTapUp(d, c),
-          child: PageView.builder(
+          child: ListenableBuilder(
+            listenable: PageInk.I,
+            builder: (context, pageView) => ScrollConfiguration(
+              // While writing, a stylus never turns the page; a finger turns it only
+              // once a stylus is the one writing.
+              behavior: ScrollConfiguration.of(context).copyWith(
+                dragDevices: PageInk.I.active
+                    ? {PointerDeviceKind.touch, PointerDeviceKind.mouse, PointerDeviceKind.trackpad}
+                    : null,
+                physics: PageInk.I.fingerDraws ? const NeverScrollableScrollPhysics() : null,
+              ),
+              child: pageView!,
+            ),
+            child: PageView.builder(
             key: ValueKey('edition$edition'),
             controller: _pc,
             itemCount: 604,
@@ -379,7 +408,18 @@ class _MushafScreenState extends State<MushafScreen> {
                       Positioned.fill(
                         child: Padding(
                           padding: EdgeInsets.only(left: (i + 1).isEven ? 12 : 8, right: (i + 1).isOdd ? 12 : 8),
-                          child: MushafPage(page: i + 1, highlight: hl, stop: stopKey, onAyahLongPress: _longPress, follow: true),
+                          // A boundary of its own, so «مشاركة الصفحة كصورة» can take the page with its writing.
+                          child: RepaintBoundary(
+                            key: pageShotKey(i + 1),
+                            child: MushafPage(
+                              page: i + 1,
+                              highlight: hl,
+                              stop: stopKey,
+                              onAyahLongPress: _longPress,
+                              follow: true,
+                              ink: (lines) => InkLayer(edition: edition, page: i + 1, lines: lines),
+                            ),
+                          ),
                         ),
                       ),
                     ],
@@ -389,6 +429,7 @@ class _MushafScreenState extends State<MushafScreen> {
                 };
               },
             ),
+          ),
           ),
         );
       },
@@ -444,6 +485,18 @@ class _MushafScreenState extends State<MushafScreen> {
               child: IgnorePointer(
                 ignoring: shell.chrome,
                 child: AnimatedOpacity(opacity: shell.chrome ? 0 : 1, duration: const Duration(milliseconds: 200), child: const RecitationDock()),
+              ),
+            ),
+            // Writing on the page: the pen's tools float at the bottom.
+            Positioned(
+              left: 12,
+              right: 12,
+              bottom: tabBarExtent(context) + 8,
+              child: ListenableBuilder(
+                listenable: PageInk.I,
+                builder: (_, _) => !PageInk.I.active
+                    ? const SizedBox.shrink()
+                    : Center(child: Consumer<AppState>(builder: (_, a, _) => InkToolbar(edition: a.edition, page: a.page))),
               ),
             ),
             // Tap the middle of the page: floating controls over a dimmed page.
