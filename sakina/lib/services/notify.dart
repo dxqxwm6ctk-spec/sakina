@@ -47,7 +47,6 @@ class Notify {
     final android = _p.resolvePlatformSpecificImplementation<AndroidFlutterLocalNotificationsPlugin>();
     if (android != null) {
       final ok = await android.requestNotificationsPermission() ?? false;
-      await android.requestExactAlarmsPermission();
       return ok;
     }
     final ios = _p.resolvePlatformSpecificImplementation<IOSFlutterLocalNotificationsPlugin>();
