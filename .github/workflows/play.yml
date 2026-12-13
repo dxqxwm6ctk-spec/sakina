@@ -1,0 +1,124 @@
+name: Android · Google Play
+
+# Builds the signed app bundle and uploads it straight to Google Play.
+# Manual only (Actions → Android · Google Play → Run workflow).
+#
+# Secrets: the four ANDROID_KEY* / ANDROID_KEYSTORE* ones (upload key, as in build.yml)
+# and PLAY_SERVICE_ACCOUNT_JSON (the JSON key of a Google Cloud service account that
+# was invited in Play Console → Users and permissions, with release rights).
+# Google needs the very first bundle uploaded by hand in Play Console; after that this
+# workflow can do every upload.
+
+on:
+  workflow_dispatch:
+    inputs:
+      track:
+        description: 'Track'
+        type: choice
+        options: [internal, alpha, beta, production]
+        default: internal
+      status:
+        description: 'completed = roll out now · draft = review it in Play Console first (needed while the app has never been published)'
+        type: choice
+        options: [completed, draft]
+        default: completed
+      build_name:
+        description: 'Version name (empty = pubspec version)'
+        required: false
+      whats_new:
+        description: 'What is new (Arabic, up to 500 characters)'
+        required: false
+
+concurrency:
+  group: play-upload
+  cancel-in-progress: false
+
+env:
+  FLUTTER_VERSION: '3.50.0'
+  PACKAGE_NAME: app.alhasan.sakina
+
+defaults:
+  run:
+    working-directory: sakina
+
+jobs:
+  upload:
+    name: Build & upload
+    runs-on: ubuntu-latest
+    steps:
+      - name: Secrets present?
+        env:
+          KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          PLAY_JSON: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON }}
+        working-directory: .
+        run: |
+          [ -n "$KEYSTORE_BASE64" ] || { echo "::error::ANDROID_KEYSTORE_BASE64 is not set"; exit 1; }
+          [ -n "$PLAY_JSON" ] || { echo "::error::PLAY_SERVICE_ACCOUNT_JSON is not set"; exit 1; }
+
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          cache: true
+
+      - name: Upload key
+        env:
+          KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          echo "$KEYSTORE_BASE64" | base64 --decode > android/app/release.jks
+          cat > android/key.properties <<PROPS
+          storeFile=release.jks
+          storePassword=$KEYSTORE_PASSWORD
+          keyAlias=$KEY_ALIAS
+          keyPassword=${KEY_PASSWORD:-$KEYSTORE_PASSWORD}
+          PROPS
+
+      - run: flutter pub get
+      - name: Android NDK (needed by the on-device recitation engine)
+        run: |
+          sudo rm -rf /usr/share/dotnet /opt/ghc /usr/local/.ghcup /usr/local/share/boost || true
+          SDKM="$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
+          yes | "$SDKM" --licenses > /dev/null || true
+          "$SDKM" "ndk;29.0.13113456" > /dev/null
+
+      # Minutes since 2020: always higher than the last upload, whichever workflow made it.
+      - name: Build app bundle
+        env:
+          BUILD_NAME: ${{ inputs.build_name }}
+        run: |
+          CODE=$(( ($(date +%s) - 1577836800) / 60 ))
+          echo "versionCode $CODE"
+          flutter build appbundle --release --build-number=$CODE ${BUILD_NAME:+--build-name=$BUILD_NAME}
+          ls -lh build/app/outputs/bundle/release/app-release.aab
+
+      - name: Release notes
+        if: inputs.whats_new != ''
+        env:
+          WHATS_NEW: ${{ inputs.whats_new }}
+        run: |
+          mkdir -p ../whatsnew
+          printf '%s' "$WHATS_NEW" > ../whatsnew/whatsnew-ar
+
+      - uses: r0adkll/upload-google-play@v1
+        with:
+          serviceAccountJsonPlainText: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON }}
+          packageName: ${{ env.PACKAGE_NAME }}
+          releaseFiles: sakina/build/app/outputs/bundle/release/app-release.aab
+          track: ${{ inputs.track }}
+          status: ${{ inputs.status }}
+          whatsNewDirectory: ${{ inputs.whats_new != '' && 'whatsnew' || '' }}
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: sakina-play-upload
+          path: sakina/build/app/outputs/bundle/release/app-release.aab
+          if-no-files-found: ignore
