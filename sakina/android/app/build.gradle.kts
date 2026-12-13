@@ -24,8 +24,8 @@ android {
     }
 
     defaultConfig {
-        // TODO: Specify your own unique Application ID (https://developer.android.com/studio/build/application-id.html).
-        applicationId = "app.sakina.sakina"
+        // Same id as the iOS bundle. Fixed for good once on Google Play; Kotlin classes stay in the namespace.
+        applicationId = "app.alhasan.sakina"
         // You can update the following values to match your application needs.
         // For more information, see: https://flutter.dev/to/review-gradle-config.
         minSdk = maxOf(flutter.minSdkVersion, 24)
