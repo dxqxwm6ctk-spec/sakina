@@ -10,6 +10,7 @@ import '../data/quran.dart';
 import '../services/audio.dart';
 import '../state/app_state.dart';
 import '../theme/tokens.dart';
+import '../widgets/desktop.dart';
 import '../widgets/common.dart';
 import 'hifz/hifz_screen.dart';
 import 'index_screen.dart';
@@ -81,6 +82,27 @@ class Shell extends StatelessWidget {
       AppTab.more: MoreScreen(),
     };
     final material = context.isMaterial;
+    if (desktopWide(context)) {
+      // A window: the sections sit in a side rail, and every section but the
+      // Mushaf keeps a readable column in the middle instead of stretching.
+      return Scaffold(
+        backgroundColor: onMushaf ? t.page : t.bg,
+        body: Row(children: [
+          _SideRail(shell: shell),
+          Expanded(
+            child: Stack(children: [
+              Positioned.fill(
+                child: IndexedStack(index: shell.tab.index, children: [
+                  for (final tab in AppTab.values) tab == AppTab.mushaf ? pages[tab]! : DesktopColumn(child: pages[tab]!),
+                ]),
+              ),
+              if (!onMushaf)
+                const Positioned(left: 0, right: 0, bottom: 8, child: DesktopColumn(child: MiniPlayer())),
+            ]),
+          ),
+        ]),
+      );
+    }
     return Scaffold(
       backgroundColor: onMushaf ? t.page : t.bg,
       body: Stack(children: [
@@ -107,6 +129,7 @@ class Shell extends StatelessWidget {
 
 /// Height the floating tab bar takes from the bottom of the screen (bar + gap below it).
 double tabBarExtent(BuildContext context) {
+  if (desktopWide(context)) return 64; // room for the mini player; the tabs are in the side rail
   final bottom = MediaQuery.paddingOf(context).bottom;
   return context.isMaterial ? 80 + bottom : 64 + math.max(bottom, 10.0) + 4;
 }
@@ -197,6 +220,80 @@ class _TabBar extends StatelessWidget {
                       ),
                     ),
                   ),
+              ]),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Desktop: the sections down the side of the window (on the right in Arabic).
+class _SideRail extends StatelessWidget {
+  const _SideRail({required this.shell});
+  final ShellController shell;
+  @override
+  Widget build(BuildContext context) {
+    final t = context.sk;
+    return Container(
+      width: 96,
+      decoration: BoxDecoration(
+        color: t.dark ? const Color(0xFF141414) : t.soft,
+        border: BorderDirectional(end: BorderSide(color: t.line, width: 1)),
+      ),
+      child: SafeArea(
+        child: Column(children: [
+          const SizedBox(height: 22),
+          Text(tr('سَكِينة'), style: TextStyle(fontFamily: 'Amiri', fontSize: 26, height: 1.2, color: t.gold, fontWeight: FontWeight.w700)),
+          const SizedBox(height: 26),
+          for (final tab in AppTab.values) _RailItem(tab: tab, shell: shell),
+        ]),
+      ),
+    );
+  }
+}
+
+class _RailItem extends StatefulWidget {
+  const _RailItem({required this.tab, required this.shell});
+  final AppTab tab;
+  final ShellController shell;
+  @override
+  State<_RailItem> createState() => _RailItemState();
+}
+
+class _RailItemState extends State<_RailItem> {
+  bool hover = false;
+  @override
+  Widget build(BuildContext context) {
+    final t = context.sk;
+    final on = widget.shell.tab == widget.tab;
+    final c = on ? t.gold : (hover ? t.ink : t.muted);
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+      child: Semantics(
+        button: true,
+        selected: on,
+        label: tabLabels[widget.tab],
+        child: MouseRegion(
+          cursor: SystemMouseCursors.click,
+          onEnter: (_) => setState(() => hover = true),
+          onExit: (_) => setState(() => hover = false),
+          child: GestureDetector(
+            behavior: HitTestBehavior.opaque,
+            onTap: () => widget.shell.go(widget.tab),
+            child: AnimatedContainer(
+              duration: const Duration(milliseconds: 180),
+              width: double.infinity,
+              height: 68,
+              decoration: BoxDecoration(
+                color: on ? t.hl : (hover ? t.ink.withValues(alpha: .05) : Colors.transparent),
+                borderRadius: BorderRadius.circular(16),
+              ),
+              child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
+                _tabIcon(widget.tab, c),
+                const SizedBox(height: 4),
+                Text(tabLabels[widget.tab]!, maxLines: 1, style: sans(12.5, color: c, w: on ? FontWeight.w700 : FontWeight.w500, height: 1.1)),
               ]),
             ),
           ),

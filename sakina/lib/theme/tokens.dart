@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+import '../widgets/desktop.dart';
 
 /// Design tokens from the Claude Design handoff. Light values are the
 /// "paper" palette of screens 02–20; dark values follow the design's
@@ -198,6 +199,10 @@ ThemeData buildTheme(Sk t) {
   return base.copyWith(
     textTheme: base.textTheme.apply(bodyColor: t.ink, displayColor: t.ink, fontFamily: kSans),
     dividerColor: t.line,
+    pageTransitionsTheme: PageTransitionsTheme(builders: {
+      ...base.pageTransitionsTheme.builders,
+      for (final p in [TargetPlatform.windows, TargetPlatform.linux, TargetPlatform.macOS]) p: const DesktopPageTransitions(),
+    }),
     textSelectionTheme: TextSelectionThemeData(cursorColor: t.accent, selectionColor: t.hl, selectionHandleColor: t.accent),
     snackBarTheme: SnackBarThemeData(
       backgroundColor: t.ink,

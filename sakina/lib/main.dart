@@ -1,6 +1,8 @@
 import 'dart:async';
 import 'package:flutter/foundation.dart';
 import 'package:just_audio_background/just_audio_background.dart';
+import 'package:just_audio_media_kit/just_audio_media_kit.dart';
+import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
@@ -24,14 +26,21 @@ import 'services/push.dart';
 import 'theme/tokens.dart';
 import 'l10n/tr.dart';
 import 'services/recitation_follow.dart';
+import 'util/platform.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  if (isDesktop) {
+    // Windows has no native just_audio or sqflite: play through libmpv and open SQLite over FFI.
+    JustAudioMediaKit.ensureInitialized(windows: true, linux: false, macOS: false);
+    sqfliteFfiInit();
+    databaseFactory = databaseFactoryFfi;
+  }
   await initPrefs();
   await Future.wait([Quran.load(), Azkar.load(), TafsirService.I.preload()]);
   Mutashabihat.load().ignore(); // ready for the ayah sheet's «متشابهات»
   await MushafSource.I.loadBundled();
-  if (!kIsWeb) {
+  if (!kIsWeb && !isDesktop) {
     try {
       await JustAudioBackground.init(
         androidNotificationChannelId: 'app.sakina.audio',

@@ -1,0 +1,75 @@
+name: Windows
+
+# Builds Sakina for Windows: an installer (Sakina-Setup-<version>.exe) and a portable zip.
+# Manual (Actions → Windows → Run workflow) or on a "v*" tag, which also attaches both
+# to that tag's GitHub release.
+on:
+  workflow_dispatch:
+  push:
+    tags: ['v*']
+
+concurrency:
+  group: windows-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  FLUTTER_VERSION: '3.50.0'
+
+defaults:
+  run:
+    working-directory: sakina
+    shell: pwsh
+
+jobs:
+  windows:
+    name: Windows installer
+    runs-on: windows-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          cache: true
+      - run: flutter pub get
+      - run: flutter build windows --release --build-number=${{ github.run_number }}
+
+      - name: Bundle the Visual C++ runtime
+        # Not every PC has it; Microsoft allows shipping these next to the app.
+        run: |
+          $out = "build\windows\x64\runner\Release"
+          foreach ($dll in 'msvcp140.dll', 'vcruntime140.dll', 'vcruntime140_1.dll') {
+            Copy-Item "$env:WINDIR\System32\$dll" $out
+          }
+          Get-ChildItem $out | Format-Table Name, Length
+
+      - name: Version
+        id: v
+        run: |
+          $v = (Select-String -Path pubspec.yaml -Pattern '^version:\s*([0-9.]+)').Matches[0].Groups[1].Value
+          "version=$v" >> $env:GITHUB_OUTPUT
+
+      - name: Installer
+        run: |
+          if (-not (Get-Command iscc -ErrorAction SilentlyContinue)) {
+            $iscc = "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe"
+            if (-not (Test-Path $iscc)) { choco install innosetup -y --no-progress | Out-Null }
+            $env:PATH += ";${env:ProgramFiles(x86)}\Inno Setup 6"
+          }
+          $src = (Resolve-Path "build\windows\x64\runner\Release").Path
+          iscc /Q "/DAppVersion=${{ steps.v.outputs.version }}" "/DSourceDir=$src" windows\installer\sakina.iss
+          Compress-Archive -Path "$src\*" -DestinationPath "build\installer\Sakina-${{ steps.v.outputs.version }}-portable.zip"
+          Get-ChildItem build\installer | Format-Table Name, Length
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: sakina-windows
+          path: sakina/build/installer/*
+          if-no-files-found: error
+
+      - uses: softprops/action-gh-release@v2
+        if: startsWith(github.ref, 'refs/tags/v')
+        with:
+          files: sakina/build/installer/*

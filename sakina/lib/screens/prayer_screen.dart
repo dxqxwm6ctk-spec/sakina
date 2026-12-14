@@ -14,6 +14,7 @@ import '../theme/tokens.dart';
 import '../util/arabic.dart';
 import '../widgets/common.dart';
 import '../l10n/tr.dart';
+import '../util/platform.dart';
 
 String compassName(double deg) {
   final n = [tr('شمال'), tr('شمال شرق'), tr('شرق'), tr('جنوب شرق'), tr('جنوب'), tr('جنوب غرب'), tr('غرب'), tr('شمال غرب')];
@@ -117,7 +118,7 @@ class QiblaCompass extends StatelessWidget {
   Widget build(BuildContext context) {
     final t = context.sk;
     return StreamBuilder<CompassEvent>(
-      stream: kIsWeb ? null : FlutterCompass.events,
+      stream: kIsWeb || isDesktop ? null : FlutterCompass.events,
       builder: (context, snap) {
         final heading = snap.data?.heading;
         final rot = -(heading ?? 0) * math.pi / 180;

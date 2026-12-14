@@ -12,6 +12,7 @@ import '../../services/weakness.dart';
 import '../../state/app_state.dart';
 import '../../theme/tokens.dart';
 import '../../util/arabic.dart';
+import '../../util/platform.dart';
 import '../../l10n/tr.dart';
 import 'ink_layer.dart';
 
@@ -129,34 +130,45 @@ class _MushafPageState extends State<MushafPage> {
       ]);
     return LayoutBuilder(
       builder: (context, c) {
-        if (l.isShort) {
-          final short = _shortPage(context, l, c);
-          return widget.ink == null ? short : Stack(children: [short, Positioned.fill(child: widget.ink!(_lineKeys(l)))]);
+        // A desktop window is wider than a page: show the whole page at the window's
+        // height, in the printed proportions, rather than a full-width strip to scroll.
+        if (isDesktop && c.maxWidth > c.maxHeight * .72) {
+          return Center(
+            child: SizedBox(width: c.maxHeight * .66, child: LayoutBuilder(builder: (context, c) => _sized(context, l, c))),
+          );
         }
-        final width = c.maxWidth - 4;
-        final ratio = l.isQcf ? .6 : .52;
-        // A box wider than it is tall (landscape) would squash the fifteen lines
-        // into a strip, so the page keeps the printed proportions instead: the
-        // glyphs fill the width and the page scrolls under the viewport.
-        final rowH = c.maxWidth > c.maxHeight
-            ? math.max(c.maxHeight / 15, _naturalRow(l, width, ratio))
-            : c.maxHeight / 15;
-        final sizes = _fit(l, width, rowH, rowH * ratio);
-        final lines = Column(
-          children: [for (final (i, line) in l.lines.indexed) SizedBox(height: rowH, child: _line(context, l, line, sizes[i], rowH))],
-        );
-        final page = widget.ink == null ? lines : Stack(children: [lines, Positioned.fill(child: widget.ink!(_lineKeys(l)))]);
-        final full = rowH * l.lines.length;
-        if (full <= c.maxHeight + 1) return page;
-        // A finger writing on the page must not scroll it.
-        return ListenableBuilder(
-          listenable: PageInk.I,
-          builder: (context, _) => SingleChildScrollView(
-            physics: PageInk.I.fingerDraws ? const NeverScrollableScrollPhysics() : null,
-            child: SizedBox(height: full, child: page),
-          ),
-        );
+        return _sized(context, l, c);
       },
+    );
+  }
+
+  Widget _sized(BuildContext context, PageLayout l, BoxConstraints c) {
+    if (l.isShort) {
+      final short = _shortPage(context, l, c);
+      return widget.ink == null ? short : Stack(children: [short, Positioned.fill(child: widget.ink!(_lineKeys(l)))]);
+    }
+    final width = c.maxWidth - 4;
+    final ratio = l.isQcf ? .6 : .52;
+    // A box wider than it is tall (landscape) would squash the fifteen lines
+    // into a strip, so the page keeps the printed proportions instead: the
+    // glyphs fill the width and the page scrolls under the viewport.
+    final rowH = c.maxWidth > c.maxHeight
+        ? math.max(c.maxHeight / 15, _naturalRow(l, width, ratio))
+        : c.maxHeight / 15;
+    final sizes = _fit(l, width, rowH, rowH * ratio);
+    final lines = Column(
+      children: [for (final (i, line) in l.lines.indexed) SizedBox(height: rowH, child: _line(context, l, line, sizes[i], rowH))],
+    );
+    final page = widget.ink == null ? lines : Stack(children: [lines, Positioned.fill(child: widget.ink!(_lineKeys(l)))]);
+    final full = rowH * l.lines.length;
+    if (full <= c.maxHeight + 1) return page;
+    // A finger writing on the page must not scroll it.
+    return ListenableBuilder(
+      listenable: PageInk.I,
+      builder: (context, _) => SingleChildScrollView(
+        physics: PageInk.I.fingerDraws ? const NeverScrollableScrollPhysics() : null,
+        child: SizedBox(height: full, child: page),
+      ),
     );
   }
 
