@@ -14,7 +14,6 @@ import 'mushaf_overlay.dart';
 import 'mutashabih_sheet.dart';
 
 const _green = Color(0xFF5FB37A);
-const _red = Color(0xFFE5675F);
 
 /// Opens the recitation dock on the page being read (listening starts from the mic).
 void openRecitation(BuildContext context, {bool hidden = false}) {
@@ -36,9 +35,9 @@ Future<void> toggleListening(BuildContext context) async {
 }
 
 /// «التسميع»: the recitation dock. A large microphone to start and stop
-/// listening, the ayah reached and the mistakes so far, and the memorisation
+/// listening, the ayah reached, and the memorisation
 /// tools: hide the ayat not yet recited, hold to peek at the page, a word or
-/// the rest of the ayah as a hint, and the list of mistakes. The page turns
+/// the rest of the ayah as a hint, and starting again. The page turns
 /// with the reader.
 class RecitationDock extends StatefulWidget {
   const RecitationDock({super.key});
@@ -88,7 +87,6 @@ class _RecitationDockState extends State<RecitationDock> {
     if (f.drift != null && !identical(f.drift, _lastDrift)) HapticFeedback.heavyImpact();
     _lastDrift = f.drift;
     final ayahWords = cur == null ? const <FollowWord>[] : f.wordsOf(cur.ayah.id);
-    final mistakes = f.mistakes;
     final status = f.downloadProgress != null
         ? tr('يُحمَّل نموذج التلاوة… {0}٪', [ar((f.downloadProgress! * 100).round())])
         : cur == null
@@ -106,7 +104,7 @@ class _RecitationDockState extends State<RecitationDock> {
               width: 8,
               height: 8,
               margin: const EdgeInsetsDirectional.only(start: 4, end: 8),
-              decoration: BoxDecoration(color: f.active ? _red : muted.withValues(alpha: .5), shape: BoxShape.circle),
+              decoration: BoxDecoration(color: f.active ? _green : muted.withValues(alpha: .5), shape: BoxShape.circle),
             ),
             Expanded(child: Text(f.active || f.pos > 0 ? status : tr('التسميع · اضغط الميكروفون وابدأ القراءة'), maxLines: 1, overflow: TextOverflow.ellipsis, style: sans(14, w: FontWeight.w600, color: ink))),
             // How long you have been reciting.
@@ -122,7 +120,6 @@ class _RecitationDockState extends State<RecitationDock> {
                   ),
                 ]),
               ),
-            if (mistakes > 0) Padding(padding: const EdgeInsetsDirectional.only(start: 6), child: Text(tr('{0} أخطاء', [ar(mistakes)]), style: sans(13, w: FontWeight.w600, color: _red))),
             IconButton(
               tooltip: tr('إغلاق التسميع'),
               visualDensity: VisualDensity.compact,
@@ -188,15 +185,9 @@ class _RecitationDockState extends State<RecitationDock> {
               ),
             ),
             const SizedBox(width: 8),
-            GestureDetector(
-              onTap: () => _mistakesSheet(context),
-              child: Container(
-                height: 44,
-                padding: const EdgeInsets.symmetric(horizontal: 14),
-                alignment: Alignment.center,
-                decoration: BoxDecoration(color: ink.withValues(alpha: .06), borderRadius: BorderRadius.circular(22)),
-                child: Text(tr('أخطاء'), style: sans(13, w: FontWeight.w600, color: mistakes > 0 ? _red : ink)),
-              ),
+            Tooltip(
+              message: tr('ابدأ من جديد من هذه الصفحة'),
+              child: GestureDetector(onTap: () => _restart(context), child: _circle(ink, ink, Icons.restart_alt_rounded, false)),
             ),
           ]),
         ]),
@@ -204,7 +195,7 @@ class _RecitationDockState extends State<RecitationDock> {
     );
   }
 
-  // A missed word is not marked red while reciting: it keeps the plain text colour.
+  // A word the model did not hear is not called a mistake: it keeps the plain text colour.
   Color _wordColor(FollowWord w, FollowWord? cur, Color gold, Color muted, Color ink) => switch (w.state) {
         WordState.read => _green,
         WordState.missed => ink,
@@ -221,7 +212,7 @@ class _RecitationDockState extends State<RecitationDock> {
 }
 
 /// The recitation row inside the overlay's panel, in place of the player:
-/// the mic, the ayah reached with the timer and mistakes (tap for the list),
+/// the mic, the ayah reached with the timer,
 /// the memorisation tools and the hold-to-peek button.
 class RecitationRow extends StatefulWidget {
   const RecitationRow({super.key});
@@ -251,7 +242,6 @@ class _RecitationRowState extends State<RecitationRow> {
     }
     final ink = glassInk(context), gold = glassGold(context), muted = glassMuted(context);
     final cur = f.current;
-    final mistakes = f.mistakes;
     final title = f.downloadProgress != null
         ? tr('يُحمَّل النموذج… {0}٪', [ar((f.downloadProgress! * 100).round())])
         : cur == null
@@ -269,17 +259,14 @@ class _RecitationRowState extends State<RecitationRow> {
           Expanded(
             child: GestureDetector(
               behavior: HitTestBehavior.opaque,
-              onTap: () => f.drift != null ? showDriftSheet(context, f.drifts) : _mistakesSheet(context),
+              onTap: f.drift == null ? null : () => showDriftSheet(context, f.drifts),
               child: Column(mainAxisAlignment: MainAxisAlignment.center, crossAxisAlignment: CrossAxisAlignment.start, children: [
                 f.drift != null
                     ? Text(tr('تشابه: انتقلت إلى {0}', [ayahRef(f.drift!.said)]), maxLines: 1, overflow: TextOverflow.ellipsis, style: sans(14, w: FontWeight.w700, color: gold))
                     : Text(title, maxLines: 1, overflow: TextOverflow.ellipsis, style: sans(14, w: FontWeight.w600, color: ink)),
-                if (f.active || f.readingTime > Duration.zero || mistakes > 0)
-                Text.rich(
-                  TextSpan(children: [
-                    TextSpan(text: '⏱ ${_clock(f.readingTime)}'),
-                    if (mistakes > 0) TextSpan(text: '  ·  ${tr('{0} أخطاء', [ar(mistakes)])}', style: const TextStyle(color: _red, fontWeight: FontWeight.w600)),
-                  ]),
+                if (f.active || f.readingTime > Duration.zero)
+                Text(
+                  '⏱ ${_clock(f.readingTime)}',
                   maxLines: 1,
                   style: sans(12, color: muted).copyWith(fontFeatures: const [FontFeature.tabularFigures()]),
                 ),
@@ -297,6 +284,8 @@ class _RecitationRowState extends State<RecitationRow> {
                 size: 34,
                 onTap: f.toggleHide,
               ),
+              // Stopped part of the way: the way back to the start of the page.
+              if (!f.active && f.pos > 0) _Tool(icon: Icons.restart_alt_rounded, label: tr('ابدأ من جديد من هذه الصفحة'), size: 34, onTap: () => _restart(context)),
               _Tool(icon: Icons.chevron_right_rounded, label: tr('تلميح بكلمة'), size: 34, onTap: cur == null ? null : f.hintWord),
               _Tool(icon: Icons.keyboard_double_arrow_left_rounded, label: tr('تلميح بالآية'), size: 34, onTap: cur == null ? null : f.hintAyah),
             ]),
@@ -459,92 +448,8 @@ class _Tool extends StatelessWidget {
   }
 }
 
-/// Mistakes of this session, ayah by ayah, with the missed words in red.
-void _mistakesSheet(BuildContext context) {
-  final t = context.sk;
-  final f = RecitationFollow.I;
-  final app = context.read<AppState>();
-  final byAyah = <Ayah>{for (final w in f.words) if (w.state == WordState.missed) w.ayah};
-  showModalBottomSheet(
-    context: context,
-    backgroundColor: t.bg,
-    isScrollControlled: true,
-    builder: (c) => SizedBox(
-      height: MediaQuery.sizeOf(c).height * .6,
-      child: Directionality(
-        textDirection: L10n.dir,
-        child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-          const SizedBox(height: 10),
-          Center(child: Container(width: 36, height: 4, decoration: BoxDecoration(color: t.line, borderRadius: BorderRadius.circular(2)))),
-          Padding(
-            padding: const EdgeInsets.fromLTRB(20, 14, 20, 6),
-            child: Text(tr('أخطاء التسميع'), style: amiri(22, color: t.ink)),
-          ),
-          if (f.drifts.isNotEmpty)
-            Padding(
-              padding: const EdgeInsets.fromLTRB(20, 0, 20, 8),
-              child: InkWell(
-                borderRadius: BorderRadius.circular(16),
-                onTap: () {
-                  Navigator.pop(c);
-                  showDriftSheet(context, f.drifts);
-                },
-                child: Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-                  decoration: BoxDecoration(color: t.gold.withValues(alpha: .12), borderRadius: BorderRadius.circular(16), border: Border.all(color: t.gold.withValues(alpha: .4))),
-                  child: Row(children: [
-                    Icon(Icons.compare_arrows_rounded, color: t.gold, size: 20),
-                    const SizedBox(width: 10),
-                    Expanded(child: Text(tr('آيات متشابهة انتقلت إليها: {0}', [ar(f.drifts.length)]), style: sans(14, w: FontWeight.w600, color: t.ink))),
-                    Icon(Icons.chevron_right_rounded, color: t.muted),
-                  ]),
-                ),
-              ),
-            ),
-          Expanded(
-            child: byAyah.isEmpty
-                ? Center(child: Text(tr('لا أخطاء حتى الآن، بارك الله فيك'), style: sans(14, color: t.muted)))
-                : ListView(padding: const EdgeInsets.fromLTRB(20, 4, 20, 12), children: [
-                    for (final a in byAyah)
-                      InkWell(
-                        borderRadius: BorderRadius.circular(16),
-                        onTap: () {
-                          Navigator.pop(c);
-                          app.setPage(a.page, record: true);
-                        },
-                        child: Container(
-                          margin: const EdgeInsets.only(bottom: 10),
-                          padding: const EdgeInsets.all(14),
-                          decoration: BoxDecoration(color: t.card, borderRadius: BorderRadius.circular(16), border: Border.all(color: t.line)),
-                          child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-                            Text(tr('{0} · الآية {1}', [Quran.I.surah(a.surah).name, ar(a.number)]), style: sans(12, w: FontWeight.w600, color: t.muted)),
-                            const SizedBox(height: 6),
-                            Directionality(
-                              textDirection: TextDirection.rtl,
-                              child: Wrap(spacing: 6, runSpacing: 2, children: [
-                                for (final w in f.wordsOf(a.id))
-                                  Text(w.text, style: sans(18, w: w.state == WordState.missed ? FontWeight.w700 : FontWeight.w400, color: w.state == WordState.missed ? _red : t.ink)),
-                              ]),
-                            ),
-                          ]),
-                        ),
-                      ),
-                  ]),
-          ),
-          Padding(
-            padding: EdgeInsets.fromLTRB(20, 4, 20, 16 + MediaQuery.paddingOf(c).bottom),
-            child: OutlinedButton.icon(
-              style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(48), foregroundColor: t.ink, side: BorderSide(color: t.line), shape: const StadiumBorder()),
-              onPressed: () {
-                Navigator.pop(c);
-                f.restart(Quran.I.firstAyahOnPage(app.page));
-              },
-              icon: const Icon(Icons.restart_alt_rounded),
-              label: Text(tr('ابدأ من جديد من هذه الصفحة')),
-            ),
-          ),
-        ]),
-      ),
-    ),
-  );
+/// Starts the recitation again from the page being read.
+void _restart(BuildContext context) {
+  HapticFeedback.selectionClick();
+  RecitationFollow.I.restart(Quran.I.firstAyahOnPage(context.read<AppState>().page));
 }

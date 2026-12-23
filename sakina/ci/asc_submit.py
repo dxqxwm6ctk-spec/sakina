@@ -6,16 +6,27 @@ Steps: wait until Apple finishes processing the build -> find or create the App 
 Env: ASC_KEY_ID, ASC_ISSUER_ID, ASC_KEY_P8, BUNDLE_ID (default app.alhasan.sakina),
      BUILD_NAME, BUILD_NUMBER, RELEASE ("manual" | "after_approval"), WHATS_NEW (optional),
      SUBMIT ("true" | "false": false stops after attaching the build).
+
+Store texts (Arabic page): store/ios/description.txt, and store/ios/whats_new.txt when WHATS_NEW is empty.
 """
 import os
 import sys
 import time
+from pathlib import Path
 
 import jwt
 import requests
 
 API = "https://api.appstoreconnect.apple.com/v1"
 EDITABLE = {"PREPARE_FOR_SUBMISSION", "DEVELOPER_REJECTED", "REJECTED", "METADATA_REJECTED", "INVALID_BINARY"}
+
+
+STORE = Path(__file__).resolve().parent.parent / "store" / "ios"
+
+
+def store_text(name: str) -> str:
+    f = STORE / f"{name}.txt"
+    return f.read_text(encoding="utf-8").strip() if f.exists() else ""
 
 
 def headers() -> dict:
@@ -102,12 +113,19 @@ def main() -> int:
     call("PATCH", f"/appStoreVersions/{ver_id}/relationships/build", json={"data": {"type": "builds", "id": build["id"]}})
     print("Build attached to the version.")
 
-    # 4. "What's New" (not allowed on an app's very first version, so failures there are only a warning).
-    if whats_new:
-        locs = call("GET", f"/appStoreVersions/{ver_id}/appStoreVersionLocalizations")["data"]
-        for loc in locs:
+    # 4. The store texts. "What's New" is not allowed on an app's very first version, so failures
+    # there are only a warning. The files are Arabic, so other languages keep what they have.
+    description, news = store_text("description"), store_text("whats_new")
+    for loc in call("GET", f"/appStoreVersions/{ver_id}/appStoreVersionLocalizations")["data"]:
+        arabic = loc["attributes"]["locale"].startswith("ar")
+        if arabic and description:
+            call("PATCH", f"/appStoreVersionLocalizations/{loc['id']}", json={"data": {
+                "type": "appStoreVersionLocalizations", "id": loc["id"], "attributes": {"description": description}}})
+            print("Description updated.")
+        text = whats_new or (news if arabic else "")
+        if text:
             res = call("PATCH", f"/appStoreVersionLocalizations/{loc['id']}", ok_missing=True, json={"data": {
-                "type": "appStoreVersionLocalizations", "id": loc["id"], "attributes": {"whatsNew": whats_new}}})
+                "type": "appStoreVersionLocalizations", "id": loc["id"], "attributes": {"whatsNew": text}}})
             if res is None:
                 print(f"::warning::Could not set What's New for {loc['attributes']['locale']} (first version?)")
 

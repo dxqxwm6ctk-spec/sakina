@@ -126,7 +126,6 @@ class RecitationFollow extends ChangeNotifier {
   String? _path;
   final Map<int, (int, int)> _ayahRange = {}; // ayah id → [first, end) word index
 
-  int get mistakes => words.where((w) => w.state == WordState.missed).length;
 
   /// Time spent reciting in this session: runs while listening, pauses with
   /// the mic, starts over with a new session (another page, restart, close).
@@ -566,7 +565,8 @@ class RecitationFollow extends ChangeNotifier {
       final ws = words.sublist(e.value.$1, e.value.$2);
       if (ws.isEmpty || ws.any((w) => w.state == WordState.pending)) continue;
       _committed.add(e.key);
-      final weight = ws.where((w) => w.state == WordState.missed).length + ws.where((w) => w.state == WordState.hinted).length * .5;
+      // Not the words it did not hear: those are too often the model's own slips.
+      final weight = ws.where((w) => w.state == WordState.hinted).length * .5;
       if (weight == 0) {
         clean.add(e.key);
       } else {

@@ -8,7 +8,6 @@ import 'package:provider/provider.dart';
 import '../../data/quran.dart';
 import '../../services/mushaf_source.dart';
 import '../../services/recitation_follow.dart';
-import '../../services/weakness.dart';
 import '../../state/app_state.dart';
 import '../../theme/tokens.dart';
 import '../../util/arabic.dart';
@@ -66,8 +65,7 @@ class _MushafPageState extends State<MushafPage> {
   void initState() {
     super.initState();
     src.addListener(_onSource);
-    Weakness.I.addListener(_onWeak);
-    WriteRecite.I.addListener(_onWeak);
+    WriteRecite.I.addListener(_onRecite);
     _start();
   }
 
@@ -81,12 +79,11 @@ class _MushafPageState extends State<MushafPage> {
   void dispose() {
     _fallback?.cancel();
     src.removeListener(_onSource);
-    Weakness.I.removeListener(_onWeak);
-    WriteRecite.I.removeListener(_onWeak);
+    WriteRecite.I.removeListener(_onRecite);
     super.dispose();
   }
 
-  void _onWeak() {
+  void _onRecite() {
     if (mounted) setState(() {});
   }
 
@@ -123,7 +120,6 @@ class _MushafPageState extends State<MushafPage> {
     if (l == null) return const SizedBox.expand();
     _prepFollow(l);
     _prepRecite(l);
-    _showWeak = context.select<AppState, bool>((a) => a.showWeak);
     // Bookmarked ayat on this page: their end marker takes the bookmark's colour.
     // Selected as a string so the page rebuilds only when a bookmark changes.
     final marks = context.select<AppState, String>((a) => [for (final b in a.bookmarks) '${b.surah}:${b.ayah}=${b.color}'].join(','));
@@ -344,24 +340,13 @@ class _MushafPageState extends State<MushafPage> {
             ..layout())
           .width;
 
-  /// Weakness map: a light red wash over ayat often missed in recitation tests,
-  /// deeper the more they were missed (hidden during a hidden-ayat test).
-  bool _showWeak = false;
-  static const _weakAlpha = [0.0, .07, .13, .2];
-  Color? _weak(MWord w) {
-    if (!_showWeak || _hidden || _reciting) return null;
-    final lv = Weakness.I.level(Quran.I.at(w.surah, w.ayah).id);
-    return lv == 0 ? null : const Color(0xFFE5675F).withValues(alpha: _weakAlpha[lv]);
-  }
-
   /// The space between two words; filled when both belong to the highlighted ayah
   /// (or the same weak ayah) so the wash runs unbroken along the line.
   Widget _gap(MWord a, MWord b, bool short, double rowH) {
     final key = widget.highlight;
     final same = a.surah == b.surah && a.ayah == b.ayah;
     final fill = key != null && same && '${a.surah}:${a.ayah}' == key;
-    final weak = same && !fill ? _weak(a) : null;
-    final box = Container(height: rowH, width: short ? (widget.page <= 2 ? 6 : 0) : null, color: fill ? context.sk.mushafGold.withValues(alpha: .22) : (weak ?? Colors.transparent));
+    final box = Container(height: rowH, width: short ? (widget.page <= 2 ? 6 : 0) : null, color: fill ? context.sk.mushafGold.withValues(alpha: .22) : Colors.transparent);
     return short ? box : Expanded(child: box);
   }
 
@@ -415,7 +400,7 @@ class _MushafPageState extends State<MushafPage> {
             Container(
               height: rowH,
               alignment: Alignment.center,
-              color: on ? t.mushafGold.withValues(alpha: .22) : (_weak(w) ?? Colors.transparent),
+              color: on ? t.mushafGold.withValues(alpha: .22) : Colors.transparent,
               child: glyph,
             ),
           );

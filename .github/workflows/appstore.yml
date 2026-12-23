@@ -15,7 +15,7 @@ on:
         description: 'Version (empty = pubspec version). Must be higher than the live one.'
         required: false
       whats_new:
-        description: "What's New in this version (not used for the very first release)"
+        description: "What's New (empty = sakina/store/ios/whats_new.txt)"
         required: false
       release:
         description: 'After approval'

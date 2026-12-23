@@ -6,19 +6,22 @@ import '../data/quran.dart';
 import '../state/app_state.dart';
 
 /// Where the reader's memorisation is weak, ayah by ayah, learnt from recitation
-/// tests: each missed word adds to its ayah (a hint half as much, reading a
-/// similar ayah instead a whole point), and each clean recitation of the ayah
+/// tests: a hint adds half a point to its ayah, reading a similar ayah instead a
+/// whole one, and each clean recitation of the ayah
 /// halves it, so a mended place fades away.
 class Weakness extends ChangeNotifier {
   Weakness._();
   static final I = Weakness._();
+
+  // A new key: the scores under 'weakness' counted words the model misheard.
+  static const _key = 'weakness2';
 
   Map<int, double>? _s;
   Map<int, double> get _scores => _s ??= _load();
 
   static Map<int, double> _load() {
     try {
-      final raw = jsonDecode(prefs.getString('weakness') ?? '{}') as Map<String, dynamic>;
+      final raw = jsonDecode(prefs.getString(_key) ?? '{}') as Map<String, dynamic>;
       return {for (final e in raw.entries) int.parse(e.key): (e.value as num).toDouble()};
     } catch (_) {
       return {};
@@ -28,12 +31,6 @@ class Weakness extends ChangeNotifier {
   bool get isEmpty => _scores.isEmpty;
 
   double ayah(int id) => _scores[id] ?? 0;
-
-  /// 0 (none) to 3 (often missed), for the tint on the Mushaf page.
-  int level(int id) {
-    final s = ayah(id);
-    return s < .5 ? 0 : (s < 2 ? 1 : (s < 4 ? 2 : 3));
-  }
 
   double page(int p) {
     var sum = 0.0;
@@ -74,7 +71,7 @@ class Weakness extends ChangeNotifier {
   }
 
   void _save() {
-    prefs.setString('weakness', jsonEncode({for (final e in _scores.entries) '${e.key}': double.parse(e.value.toStringAsFixed(2))}));
+    prefs.setString(_key, jsonEncode({for (final e in _scores.entries) '${e.key}': double.parse(e.value.toStringAsFixed(2))}));
     notifyListeners();
   }
 }

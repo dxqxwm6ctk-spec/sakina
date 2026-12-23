@@ -280,11 +280,11 @@ class HifzState extends ChangeNotifier {
       }
       out.add(HifzTask('new', tr('حفظ جديد'), title, sub, o[i0], o[i0], to));
     }
-    // The pages most missed in recitation tests come first in the review.
+    // The pages that needed most hints in recitation come first in the review.
     final weak = Weakness.I.weakestPages(o.sublist(0, i0), 3);
     if (weak.isNotEmpty) {
       out.add(HifzTask('weak', tr('مراجعة مواضع الضعف'), tr('{0} · ص {1}', [_surahAt(weak.first), weak.map(ar).join('، ')]),
-          tr('أكثر ما أخطأت فيه بالتسميع'), weak.first, weak.first, weak.last, pages: weak));
+          tr('أكثر ما احتجت فيه إلى تلميح'), weak.first, weak.first, weak.last, pages: weak));
     }
     if (p.near && i0 > 0) {
       final a = (i0 - 5).clamp(0, total);

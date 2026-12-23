@@ -9,11 +9,11 @@
 	<key>NSLocationWhenInUseUsageDescription</key>
 	<string>نستخدم موقعك لحساب أوقات الصلاة واتجاه القبلة على جهازك.</string>
 	<key>NSLocationAlwaysAndWhenInUseUsageDescription</key>
-	<string>نستخدم موقعك لحساب أوقات الصلاة واتجاه القبلة على جهازك فقط، ولا نرسله إلى أي جهة.</string>
+	<string>نستخدم موقعك لحساب أوقات الصلاة واتجاه القبلة على جهازك، ولا نرسله إلى أي خادم لنا.</string>
 	<key>NSMicrophoneUsageDescription</key>
 	<string>نستخدم الميكروفون في التسميع لنستمع إلى قراءتك من حفظك.</string>
 	<key>NSCameraUsageDescription</key>
-	<string>??????? ??? ????? ??? ??? ????? ?????? ???? ????????? ??? ???????.</string>
+	<string>لا يلتقط سَكِينة صوراً ولا فيديو. هذا الإذن مذكور لأن مكتبة الصوت المستخدمة في التسميع تتضمن دعماً للكاميرا، ولا يستعمله التطبيق.</string>
 	<key>NSSpeechRecognitionUsageDescription</key>
 	<string>نتعرف على قراءتك لنقارنها بالآيات وننبهك إلى الأخطاء.</string>
 	<key>UIBackgroundModes</key>
