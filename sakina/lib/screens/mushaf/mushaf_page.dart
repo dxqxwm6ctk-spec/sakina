@@ -34,8 +34,12 @@ void warmMushafPage(int p) {
 }
 
 class MushafPage extends StatefulWidget {
-  const MushafPage({super.key, required this.page, this.highlight, this.stop, this.onAyahLongPress, this.follow = false, this.ink});
+  const MushafPage({super.key, required this.page, this.highlight, this.stop, this.onAyahLongPress, this.follow = false, this.ink, this.bottomInset = 0});
   final int page;
+
+  /// Height covered at the bottom by something floating over the page (the recitation
+  /// dock): the lines are set closer together so all of them stay above it.
+  final double bottomInset;
 
   /// Painted over the lines (the pen's writing), scrolling with them in landscape.
   /// It is given the keys of the page's rows of words, to anchor the writing to them.
@@ -155,19 +159,22 @@ class _MushafPageState extends State<MushafPage> {
     // glyphs fill the width and the page scrolls under the viewport.
     final rowH = c.maxWidth > c.maxHeight
         ? math.max(c.maxHeight / 15, _naturalRow(l, width, ratio))
-        : c.maxHeight / 15;
-    final sizes = _fit(l, width, rowH, rowH * ratio);
+        : math.max(c.maxHeight - widget.bottomInset, c.maxHeight * .5) / 15;
+    // Closer lines keep the size of the words as long as they do not touch.
+    final cap = widget.bottomInset > 0 ? math.min(c.maxHeight / 15 * ratio, rowH * .78) : rowH * ratio;
+    final sizes = _fit(l, width, rowH, math.max(cap, rowH * ratio));
     final lines = Column(
       children: [for (final (i, line) in l.lines.indexed) SizedBox(height: rowH, child: _line(context, l, line, sizes[i], rowH))],
     );
     final page = widget.ink == null ? lines : Stack(children: [lines, Positioned.fill(child: widget.ink!(_lineKeys(l)))]);
     final full = rowH * l.lines.length;
-    if (full <= c.maxHeight + 1) return page;
+    if (full + widget.bottomInset <= c.maxHeight + 1) return page;
     // A finger writing on the page must not scroll it.
     return ListenableBuilder(
       listenable: PageInk.I,
       builder: (context, _) => SingleChildScrollView(
         physics: PageInk.I.fingerDraws ? const NeverScrollableScrollPhysics() : null,
+        padding: EdgeInsets.only(bottom: widget.bottomInset),
         child: SizedBox(height: full, child: page),
       ),
     );
@@ -260,7 +267,7 @@ class _MushafPageState extends State<MushafPage> {
     final headerH = wide || tablet ? h * .058 : math.min(h * .058, 50.0);
     final width = wide ? c.maxWidth * .62 : (tablet ? c.maxWidth * .72 : math.min(c.maxWidth * .9, 560.0));
     final sizes = _fit(l, width, rowH, rowH * .52);
-    final children = <Widget>[SizedBox(height: h * (wide ? .1 : .2))];
+    final children = <Widget>[SizedBox(height: wide ? h * .1 : math.max(h * .2 - widget.bottomInset, h * .02))];
     for (final (i, line) in l.lines.indexed) {
       if (line.kind == LineKind.header) {
         children
@@ -275,7 +282,7 @@ class _MushafPageState extends State<MushafPage> {
     if (!wide) return Column(children: children);
     // Landscape: the page is taller than the viewport, so it scrolls and ends
     // with its last line instead of a stretch of empty paper.
-    return SingleChildScrollView(child: Column(mainAxisSize: MainAxisSize.min, children: children));
+    return SingleChildScrollView(padding: EdgeInsets.only(bottom: widget.bottomInset), child: Column(mainAxisSize: MainAxisSize.min, children: children));
   }
 
   /// Row height the page wants when its glyphs fill [width]: the median line is
@@ -306,7 +313,7 @@ class _MushafPageState extends State<MushafPage> {
   // page median so lines look even (mirrors the prototype's fit()).
   final Map<String, List<double>> _fitCache = {};
   List<double> _fit(PageLayout l, double width, double rowH, double cap) {
-    final key = '${l.page}|${l.fontFamily}|${width.round()}|${rowH.round()}';
+    final key = '${l.page}|${l.fontFamily}|${width.round()}|${rowH.round()}|${cap.round()}';
     final hit = _fitCache[key];
     if (hit != null) return hit;
     const base = 20.0;

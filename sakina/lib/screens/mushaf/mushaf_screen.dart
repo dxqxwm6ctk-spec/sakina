@@ -1,4 +1,7 @@
+import 'dart:math' as math;
+
 import 'package:flutter/gestures.dart';
+import 'package:flutter/rendering.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/scheduler.dart';
 import 'package:flutter/services.dart';
@@ -35,6 +38,7 @@ class _MushafScreenState extends State<MushafScreen> {
   late final AppState app;
   String? _selected; // ayah key selected by long-press
   final _focus = FocusNode();
+  final _dockHeight = ValueNotifier<double>(0); // the recitation dock's, 0 while closed
 
   // Pinch: spreading two fingers on the page switches to the large reflowed text
   // (ZoomedMushaf); pinching it small again returns to the printed pages.
@@ -162,6 +166,7 @@ class _MushafScreenState extends State<MushafScreen> {
     if (PageInk.I.onTurn == _go) PageInk.I.onTurn = null;
     _pc.dispose();
     _focus.dispose();
+    _dockHeight.dispose();
     super.dispose();
   }
 
@@ -203,6 +208,21 @@ class _MushafScreenState extends State<MushafScreen> {
     final stopKey = stopAyah == null ? null : Quran.I.byId(stopAyah).key;
     final edition = context.select<AppState, int>((a) => a.edition);
     final material = context.isMaterial;
+
+    // Below the page: the badge's row and the safe area. The dock floats higher than
+    // that, over the last lines; the page leaves it that much room.
+    final badgeH = material ? 48.0 : 52.0;
+    final dockBottom = tabBarExtent(context) + 8;
+    final below = badgeH + MediaQuery.paddingOf(context).bottom;
+    Widget aboveDock(Widget Function(double inset) build) => ValueListenableBuilder<double>(
+          valueListenable: _dockHeight,
+          builder: (_, h, _) => TweenAnimationBuilder<double>(
+            tween: Tween(end: h == 0 ? 0 : math.max(0, h + dockBottom + 6 - below)),
+            duration: const Duration(milliseconds: 220),
+            curve: Curves.easeOutCubic,
+            builder: (_, inset, _) => build(inset),
+          ),
+        );
 
     Widget pageTop(int p) {
     final surah = Quran.I.headerSurahOfPage(p);
@@ -412,22 +432,23 @@ class _MushafScreenState extends State<MushafScreen> {
                           // A boundary of its own, so «مشاركة الصفحة كصورة» can take the page with its writing.
                           child: RepaintBoundary(
                             key: pageShotKey(i + 1),
-                            child: MushafPage(
+                            child: aboveDock((inset) => MushafPage(
                               page: i + 1,
+                              bottomInset: inset,
                               // The page follows a recitation word by word, not with a wash over the ayah.
                               highlight: _selected ?? (following == null ? playing : null),
                               stop: stopKey,
                               onAyahLongPress: _longPress,
                               follow: true,
                               ink: (lines) => InkLayer(edition: edition, page: i + 1, lines: lines),
-                            ),
+                            )),
                           ),
                         ),
                       ),
                     ],
                   ),
-                  ReadingMode.flow => FlowPage(page: i + 1, highlight: hl, onAyahLongPress: _longPress),
-                  ReadingMode.tafsir => TafsirPage(page: i + 1, highlight: hl, onAyahLongPress: _longPress),
+                  ReadingMode.flow => aboveDock((inset) => FlowPage(page: i + 1, highlight: hl, onAyahLongPress: _longPress, bottomInset: inset)),
+                  ReadingMode.tafsir => aboveDock((inset) => TafsirPage(page: i + 1, highlight: hl, onAyahLongPress: _longPress, bottomInset: inset)),
                 };
               },
             ),
@@ -440,7 +461,7 @@ class _MushafScreenState extends State<MushafScreen> {
 
     // Page badge: right on odd pages, left on even pages (as in the printed Mushaf).
     Widget bottom(int p) => SizedBox(
-          height: material ? 48 : 52,
+          height: badgeH,
           child: Padding(
             padding: const EdgeInsets.fromLTRB(18, 0, 18, 10),
             child: Align(
@@ -486,7 +507,7 @@ class _MushafScreenState extends State<MushafScreen> {
               bottom: tabBarExtent(context) + 8,
               child: IgnorePointer(
                 ignoring: shell.chrome,
-                child: AnimatedOpacity(opacity: shell.chrome ? 0 : 1, duration: const Duration(milliseconds: 200), child: const RecitationDock()),
+                child: AnimatedOpacity(opacity: shell.chrome ? 0 : 1, duration: const Duration(milliseconds: 200), child: _HeightReporter(height: _dockHeight, child: const RecitationDock())),
               ),
             ),
             // Writing on the page: the pen's tools float at the bottom.
@@ -565,7 +586,8 @@ class _MushafScreenState extends State<MushafScreen> {
 
 /// «نص متدفق» mode: the page's ayat as continuous justified text at the chosen font size.
 class FlowPage extends StatefulWidget {
-  const FlowPage({super.key, required this.page, this.highlight, this.onAyahLongPress});
+  const FlowPage({super.key, required this.page, this.highlight, this.onAyahLongPress, this.bottomInset = 0});
+  final double bottomInset;
   final int page;
   final String? highlight;
   final AyahCallback? onAyahLongPress;
@@ -648,13 +670,14 @@ class _FlowPageState extends State<FlowPage> {
       spans.add(const TextSpan(text: ' '));
     }
     flush();
-    return ListView(padding: const EdgeInsets.fromLTRB(20, 8, 20, 24), children: children);
+    return ListView(padding: EdgeInsets.fromLTRB(20, 8, 20, 24 + widget.bottomInset), children: children);
   }
 }
 
 /// «آية وتفسيرها» mode: each ayah followed by al-Muyassar.
 class TafsirPage extends StatelessWidget {
-  const TafsirPage({super.key, required this.page, this.highlight, this.onAyahLongPress});
+  const TafsirPage({super.key, required this.page, this.highlight, this.onAyahLongPress, this.bottomInset = 0});
+  final double bottomInset;
   final int page;
   final String? highlight;
   final AyahCallback? onAyahLongPress;
@@ -665,7 +688,7 @@ class TafsirPage extends StatelessWidget {
     final size = context.watch<AppState>().fontSize;
     final ayat = Quran.I.ayatOnPage(page);
     return ListView.separated(
-      padding: const EdgeInsets.fromLTRB(22, 8, 22, 24),
+      padding: EdgeInsets.fromLTRB(22, 8, 22, 24 + bottomInset),
       itemCount: ayat.length,
       separatorBuilder: (_, _) => Divider(color: t.line, height: 28),
       itemBuilder: (context, i) {
@@ -714,6 +737,28 @@ class TafsirPage extends StatelessWidget {
 
 // Keeps the toast helper imported for screens that compose this file.
 void mushafToast(BuildContext c, String m) => toast(c, m);
+
+/// Tells [height] how tall its child is laid out, after each change.
+class _HeightReporter extends SingleChildRenderObjectWidget {
+  const _HeightReporter({required this.height, required super.child});
+  final ValueNotifier<double> height;
+  @override
+  RenderObject createRenderObject(BuildContext context) => _RenderHeightReporter(height);
+}
+
+class _RenderHeightReporter extends RenderProxyBox {
+  _RenderHeightReporter(this.height);
+  final ValueNotifier<double> height;
+
+  @override
+  void performLayout() {
+    super.performLayout();
+    if (size.height == height.value) return;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (attached) height.value = size.height;
+    });
+  }
+}
 
 /// Double gold rule along the binding side of the page.
 class _BindingEdge extends StatelessWidget {

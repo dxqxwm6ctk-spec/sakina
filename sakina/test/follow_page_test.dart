@@ -39,7 +39,7 @@ void main() {
     await f.closeDock();
   });
 
-  Future<void> show(WidgetTester t, Sk sk) async {
+  Future<void> show(WidgetTester t, Sk sk, {double inset = 0}) async {
     final report = FlutterError.onError;
     FlutterError.onError = (d) {
       if (!d.exceptionAsString().contains('overflowed by 0.')) report?.call(d);
@@ -58,7 +58,7 @@ void main() {
             color: sk.page,
             child: Directionality(
               textDirection: TextDirection.rtl,
-              child: ListenableBuilder(listenable: f, builder: (_, _) => MushafPage(page: pageNo, follow: true)),
+              child: ListenableBuilder(listenable: f, builder: (_, _) => MushafPage(page: pageNo, follow: true, bottomInset: inset)),
             ),
           ),
         ),
@@ -117,6 +117,23 @@ void main() {
       await shot(t, '$name-3-visible');
     });
   }
+
+  testWidgets('every line stays above the dock, at the same text size', (t) async {
+    final row = find.byWidgetPredicate((w) => w is Row && w.key is GlobalObjectKey);
+    double bottom() => row.evaluate().map((e) {
+          final box = e.renderObject! as RenderBox;
+          return MatrixUtils.transformRect(box.getTransformTo(null), Offset.zero & box.size).bottom;
+        }).reduce((a, b) => a > b ? a : b);
+    double? size() => t.widget<Text>(find.descendant(of: row.first, matching: find.byType(Text)).first).style!.fontSize;
+    await show(t, Sk.darkGold);
+    expect(bottom(), greaterThan(650));
+    final before = size()!;
+    await show(t, Sk.darkGold, inset: 140);
+    await shot(t, 'dock-inset');
+    expect(bottom(), lessThanOrEqualTo(700 - 140 + .5));
+    expect(size(), closeTo(before, 1));
+    expect(find.byType(SingleChildScrollView), findsNothing);
+  });
 
   testWidgets('following does not move the words', (t) async {
     await show(t, Sk.light);

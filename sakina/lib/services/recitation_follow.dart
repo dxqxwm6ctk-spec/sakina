@@ -239,6 +239,7 @@ class RecitationFollow extends ChangeNotifier {
     }
     pos = end;
     _marked = math.max(_marked, pos);
+    _expireDrift();
     notifyListeners();
     // A live whisper session would re-read its transcript from the old start and
     // undo the hint: begin a fresh one from here.
@@ -484,12 +485,14 @@ class RecitationFollow extends ChangeNotifier {
     }
     _marked = math.max(p, _marked);
     if (p != pos) pos = p;
+    _expireDrift();
     notifyListeners();
   }
 
   // ------------------------------------------------------------ similar ayat
 
-  /// Slips into a similar ayah in this session, and the latest one (shown until dismissed).
+  /// Slips into a similar ayah in this session, and the latest one (shown until
+  /// dismissed, or left behind: see [_expireDrift]).
   final List<Drift> drifts = [];
   Drift? drift;
   final Set<String> _driftSeen = {}, _driftTried = {};
@@ -503,6 +506,16 @@ class RecitationFollow extends ChangeNotifier {
     } catch (_) {
       return null; // the Quran text is not loaded (tests)
     }
+  }
+
+  /// The notice goes by itself once the reader has finished the two ayat after
+  /// the slip, or gone on to the next page, whichever comes first.
+  void _expireDrift() {
+    final d = drift;
+    if (d == null || words.isEmpty) return;
+    final cur = current?.ayah;
+    final reached = cur?.id ?? words.last.ayah.id + 1;
+    if (reached > d.expected.id + 2 || (cur != null && cur.page > d.expected.page)) drift = null;
   }
 
   void dismissDrift() {

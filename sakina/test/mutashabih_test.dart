@@ -32,6 +32,31 @@ void main() {
     expect(f.drift?.said.id, araf161.id);
   });
 
+  group('the notice goes by itself', () {
+    const slip = 'انما حرم عليكم الميته والدم ولحم الخنزير وما اهل به لغير الله فمن اضطر غير باغ ولا عاد فان الله غفور رحيم';
+    const next = ['قل هو نبأ عظيم أنتم عنه معرضون', 'والسماء ذات البروج واليوم الموعود', 'والتين والزيتون وطور سينين', 'لإيلاف قريش إيلافهم رحلة الشتاء'];
+    List<FollowWord> session({int pageOfNext = 1}) => [
+          ..._ws(baqara173),
+          for (final (i, s) in next.indexed) ..._ws(Ayah(181 + i, 2, 174 + i, pageOfNext, 0, 0, 1, s, s)),
+        ];
+
+    test('after the two ayat that follow, not before', () {
+      f.debugAlign(session(), slip);
+      expect(f.drift, isNotNull);
+      f.debugPartial('$slip ${next[0]} ${next[1].split(' ').take(4).join(' ')}');
+      expect(f.current?.ayah.id, 182);
+      expect(f.drift, isNotNull);
+      f.debugPartial('$slip ${next[0]} ${next[1]}');
+      expect(f.drift, isNull);
+      expect(f.drifts, hasLength(1)); // still counted for the session
+    });
+
+    test('on the next page', () {
+      f.debugAlign(session(pageOfNext: 2), slip);
+      expect(f.drift, isNull);
+    });
+  });
+
   test('a correct recitation reports no similar ayah', () {
     f.debugAlign(_ws(baqara173), 'انما حرم عليكم الميته والدم ولحم الخنزير وما اهل به لغير الله فمن اضطر غير باغ ولا عاد فلا اثم عليه ان الله غفور رحيم');
     expect(f.drift, isNull);
