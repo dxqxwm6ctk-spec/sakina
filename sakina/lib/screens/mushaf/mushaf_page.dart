@@ -16,6 +16,7 @@ import '../../util/platform.dart';
 import '../../l10n/tr.dart';
 import 'follow_ink.dart';
 import 'ink_layer.dart';
+import 'write_recite.dart';
 
 typedef AyahCallback = void Function(Ayah ayah);
 
@@ -66,6 +67,7 @@ class _MushafPageState extends State<MushafPage> {
     super.initState();
     src.addListener(_onSource);
     Weakness.I.addListener(_onWeak);
+    WriteRecite.I.addListener(_onWeak);
     _start();
   }
 
@@ -80,6 +82,7 @@ class _MushafPageState extends State<MushafPage> {
     _fallback?.cancel();
     src.removeListener(_onSource);
     Weakness.I.removeListener(_onWeak);
+    WriteRecite.I.removeListener(_onWeak);
     super.dispose();
   }
 
@@ -119,6 +122,7 @@ class _MushafPageState extends State<MushafPage> {
     final l = layout;
     if (l == null) return const SizedBox.expand();
     _prepFollow(l);
+    _prepRecite(l);
     _showWeak = context.select<AppState, bool>((a) => a.showWeak);
     // Bookmarked ayat on this page: their end marker takes the bookmark's colour.
     // Selected as a string so the page rebuilds only when a bookmark changes.
@@ -216,6 +220,33 @@ class _MushafPageState extends State<MushafPage> {
         _followIndex[w] = first + math.min(k - 1, (offset + g) * k ~/ math.max(n, 1));
       }
     }
+  }
+
+  // ------------------------------------------------------- reciting in writing
+
+  /// «التسميع بالكتابة» is on for this page (the reader's pages, which take the pen).
+  bool _reciting = false;
+  Map<MWord, int> _reciteIndex = const {};
+  WriteMatcher? _recite;
+
+  void _prepRecite(PageLayout l) {
+    _reciting = WriteRecite.I.on && widget.ink != null;
+    if (!_reciting) return;
+    _reciteIndex = WriteRecite.I.register(widget.page, l);
+    _recite = WriteRecite.I.matcher(widget.page);
+  }
+
+  /// A word's colour while reciting in writing: faded until written, then the
+  /// page's ink when right, gold when given as a hint, red when wrong.
+  Color _reciteInk(MWord w, Sk t) {
+    final i = _reciteIndex[w];
+    final m = i == null ? null : _recite?.marks[i];
+    return switch (m) {
+      null => t.ink.withValues(alpha: .16),
+      WriteMark.right => t.ink,
+      WriteMark.hinted => t.mushafGold,
+      WriteMark.wrong => const Color(0xFFE5675F),
+    };
   }
 
   /// Al-Fatiha and the opening of al-Baqara (pages 1–2), laid out as in the printed
@@ -318,7 +349,7 @@ class _MushafPageState extends State<MushafPage> {
   bool _showWeak = false;
   static const _weakAlpha = [0.0, .07, .13, .2];
   Color? _weak(MWord w) {
-    if (!_showWeak || _hidden) return null;
+    if (!_showWeak || _hidden || _reciting) return null;
     final lv = Weakness.I.level(Quran.I.at(w.surah, w.ayah).id);
     return lv == 0 ? null : const Color(0xFFE5675F).withValues(alpha: _weakAlpha[lv]);
   }
@@ -375,8 +406,8 @@ class _MushafPageState extends State<MushafPage> {
             );
           } else {
             final fi = _followIndex[w];
-            final style = TextStyle(fontFamily: fam, fontSize: size, height: 1, color: w.isEnd ? t.mushafGold : t.ink);
-            glyph = fi == null
+            final style = TextStyle(fontFamily: fam, fontSize: size, height: 1, color: _reciting ? _reciteInk(w, t) : (w.isEnd ? t.mushafGold : t.ink));
+            glyph = fi == null || _reciting
                 ? Text(w.glyph, textDirection: TextDirection.rtl, style: style)
                 : FollowWordGlyph(glyph: w.glyph, index: fi, style: style, hidden: _hidden, colors: FollowColors.of(t));
           }
@@ -418,6 +449,8 @@ class _MushafPageState extends State<MushafPage> {
                 },
           child: Container(
             padding: const EdgeInsets.symmetric(horizontal: 2),
+            // Reciting in writing rules each line, like a blank page to recite onto.
+            decoration: _reciting ? BoxDecoration(border: Border(bottom: BorderSide(color: t.line.withValues(alpha: .8)))) : null,
             // A line a few pixels wider than the screen is scaled down instead of overflowing;
             // lines that fit keep the full width so spaceBetween still justifies them.
             child: LayoutBuilder(

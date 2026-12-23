@@ -51,6 +51,8 @@ dependencies:
   timezone: ^0.11.1
   flutter_timezone: ^5.1.1
   speech_to_text: ^7.5.0
+  # «التسميع بالكتابة»: Arabic handwriting recognised on the device.
+  google_mlkit_digital_ink_recognition: ^1.0.3
   share_plus: ^13.3.1
   wakelock_plus: ">=1.3.0 <1.8.1"
   hijri: ^3.0.1

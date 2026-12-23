@@ -21,6 +21,7 @@ import '../../l10n/tr.dart';
 import '../../services/recitation_follow.dart';
 import 'follow_bar.dart';
 import 'ink_layer.dart';
+import 'write_recite.dart';
 import 'page_share.dart';
 
 class MushafScreen extends StatefulWidget {
@@ -494,10 +495,16 @@ class _MushafScreenState extends State<MushafScreen> {
               right: 12,
               bottom: tabBarExtent(context) + 8,
               child: ListenableBuilder(
-                listenable: PageInk.I,
+                listenable: Listenable.merge([PageInk.I, WriteRecite.I]),
                 builder: (_, _) => !PageInk.I.active
                     ? const SizedBox.shrink()
-                    : Center(child: Consumer<AppState>(builder: (_, a, _) => InkToolbar(edition: a.edition, page: a.page))),
+                    : Center(
+                        child: Consumer<AppState>(
+                          builder: (_, a, _) => WriteRecite.I.on
+                              ? WriteReciteToolbar(page: a.page)
+                              : InkToolbar(edition: a.edition, page: a.page),
+                        ),
+                      ),
               ),
             ),
             // Tap the middle of the page: floating controls over a dimmed page.

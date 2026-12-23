@@ -11,6 +11,7 @@ import '../../services/mushaf_source.dart' show MLine;
 import '../../state/app_state.dart' show prefs;
 import '../../theme/tokens.dart';
 import 'mushaf_overlay.dart' show GlassBox, glassInk, glassMuted, glassGold;
+import 'write_recite.dart';
 
 /// Freehand writing on the printed Mushaf pages (الكتابة بالقلم).
 ///
@@ -235,6 +236,7 @@ class _InkLayerState extends State<InkLayer> {
   int? _pointer;
   List<double>? _live; // anchored v, u0, u1, p
   List<double>? _livePx; // x, y, p on screen, for painting while drawing
+  List<int>? _liveT; // each point's time (ms), for the handwriting recogniser
   bool _erased = false;
   InkGeom? _g; // the layout the current touch is measured against
   final _tick = ValueNotifier(0);
@@ -266,7 +268,9 @@ class _InkLayerState extends State<InkLayer> {
   }
 
   // The back of the pencil (or the eraser button) erases, whatever the tool.
-  bool _erasing(PointerEvent e) => ink.tool == InkTool.eraser || e.kind == PointerDeviceKind.invertedStylus;
+  // While reciting in writing the pencil only writes.
+  bool _erasing(PointerEvent e) =>
+      !WriteRecite.I.on && (ink.tool == InkTool.eraser || e.kind == PointerDeviceKind.invertedStylus);
 
   // ------------------------------------------------- two fingers while writing
   //
@@ -286,6 +290,7 @@ class _InkLayerState extends State<InkLayer> {
       if (_live == null && _erased) ink.save(_key);
       _pointer = null;
       _live = _livePx = null;
+      _liveT = null;
       _tick.value++;
     }
     _panStart = _panLast = _centroid;
@@ -329,6 +334,8 @@ class _InkLayerState extends State<InkLayer> {
     } else {
       _live = [];
       _livePx = [];
+      _liveT = [];
+      if (WriteRecite.I.on) WriteRecite.I.penDown();
       _addPoint(e);
     }
   }
@@ -359,6 +366,16 @@ class _InkLayerState extends State<InkLayer> {
     _live = null;
     final px = _livePx;
     _livePx = null;
+    final times = _liveT;
+    _liveT = null;
+    if (WriteRecite.I.on) {
+      // The handwriting waits to be read; it is never kept on the page.
+      if (px != null && times != null && px.isNotEmpty) {
+        WriteRecite.I.addStroke(widget.page, [for (var i = 0; i < times.length; i++) (px[i * 3], px[i * 3 + 1], times[i])]);
+      }
+      _tick.value++;
+      return;
+    }
     if (live != null && live.isNotEmpty) {
       final marker = ink.tool == InkTool.marker;
       final smart = marker ? _smartMarker(px!) : null;
@@ -381,6 +398,7 @@ class _InkLayerState extends State<InkLayer> {
     }
     final p = _pressure(e);
     px.addAll([pos.dx, pos.dy, p]);
+    _liveT?.add(e.timeStamp.inMilliseconds);
     _live!..addAll(_g!.encode(pos))..add(p);
     _tick.value++;
   }
@@ -455,15 +473,22 @@ class _InkLayerState extends State<InkLayer> {
     }
   }
 
+  /// The handwriting's width while reciting in writing: a pen a little bolder
+  /// than the page's own, so it reads well over the faded words.
+  double _reciteWidth() => kPenWidth * 1.3 * ((_g ?? geom())?.unit ?? 30);
+
   @override
   Widget build(BuildContext context) {
     return ListenableBuilder(
-      listenable: ink,
+      listenable: Listenable.merge([ink, WriteRecite.I]),
       builder: (context, _) {
-        final strokes = ink.visible || ink.active ? ink.strokes(_key) : const <InkStroke>[];
+        final reciting = WriteRecite.I.on;
+        // Reciting in writing shows a clean page: the saved writing waits underneath.
+        final strokes = !reciting && (ink.visible || ink.active) ? ink.strokes(_key) : const <InkStroke>[];
         final paint = Stack(fit: StackFit.expand, children: [
           if (strokes.isNotEmpty) RepaintBoundary(child: CustomPaint(painter: _InkPainter(this, strokes, ink))),
-          CustomPaint(painter: _LivePainter(this)),
+          if (reciting) CustomPaint(painter: WriteRecitePainter(widget.page, context.sk.ink, _reciteWidth)),
+          CustomPaint(painter: _LivePainter(this, reciting ? context.sk.ink : null)),
         ]);
         if (!ink.active) return IgnorePointer(child: paint);
         return Listener(
@@ -541,13 +566,20 @@ class _InkPainter extends CustomPainter {
 }
 
 class _LivePainter extends CustomPainter {
-  _LivePainter(this.s) : super(repaint: s._tick);
+  _LivePainter(this.s, this.recite) : super(repaint: s._tick);
   final _InkLayerState s;
+
+  /// The handwriting's colour while reciting in writing (a plain pen in the page's ink).
+  final Color? recite;
 
   @override
   void paint(Canvas canvas, Size size) {
     final px = s._livePx, g = s._g;
     if (px == null || px.isEmpty || g == null) return;
+    if (recite != null) {
+      _paintStroke(canvas, recite!.toARGB32(), s._reciteWidth(), false, [for (var i = 0; i < px.length; i += 3) ...[px[i], px[i + 1], .5]]);
+      return;
+    }
     final marker = s.ink.tool == InkTool.marker;
     _paintStroke(canvas, s.ink.color, (marker ? kMarkerWidth : kPenWidth) * g.unit, marker, px);
   }

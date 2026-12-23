@@ -24,6 +24,7 @@ import 'reciter_sheet.dart';
 import '../../services/recitation_follow.dart';
 import 'follow_bar.dart';
 import 'ink_layer.dart' show PageInk;
+import 'write_recite.dart' show WriteRecite;
 import 'page_share.dart';
 
 /// Floating controls shown over the Mushaf when the middle of the page is tapped:
@@ -434,6 +435,10 @@ void _moreSheet(BuildContext context, int page) {
           PageInk.I.setActive(true);
           if (shell.chrome) shell.toggleChrome();
         }, sub: tr('بالقلم أو بالإصبع: اكتب وظلّل وامسح')),
+        row(Icons.edit_note_rounded, tr('التسميع بالكتابة'), () {
+          WriteRecite.I.start();
+          if (shell.chrome) shell.toggleChrome();
+        }, sub: tr('تخفت الصفحة، فاكتب الآيات من حفظك بالقلم لتظهر كلمةً كلمة')),
         if (PageInk.I.pages(app.edition).isNotEmpty)
           row(
             PageInk.I.visible ? Icons.visibility_off_outlined : Icons.visibility_outlined,
