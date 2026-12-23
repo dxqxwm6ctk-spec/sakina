@@ -5,6 +5,7 @@ import 'package:provider/provider.dart';
 
 import '../data/quran.dart';
 import '../state/app_state.dart';
+import '../state/wird_state.dart';
 import '../theme/tokens.dart';
 import '../util/arabic.dart';
 import '../widgets/common.dart';
@@ -130,6 +131,19 @@ class KhatmaScreen extends StatelessWidget {
           value: app.khatmaDaily,
           onChanged: app.setKhatmaDaily,
         ),
+        const SizedBox(height: 14),
+        GroupCard(children: [
+          RowTile(
+            label: tr('خطة الورد اليومي'),
+            sub: tr('وزّعه على الصلوات وتابع التزامك'),
+            chevron: true,
+            onTap: () {
+              context.read<WirdState>().show(true);
+              Navigator.of(context).popUntil((r) => r.isFirst);
+              context.read<ShellController>().go(AppTab.hifz);
+            },
+          ),
+        ]),
       ]),
     );
   }

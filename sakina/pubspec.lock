@@ -1293,11 +1293,10 @@ packages:
   whisper_ggml:
     dependency: "direct main"
     description:
-      name: whisper_ggml
-      sha256: b04b1102f23336595cc2a8db5a2f1471feef6b664dc43486b7b3ef44a3cf2fa4
-      url: "https://pub.dev"
-    source: hosted
-    version: "2.14.1"
+      path: "packages/whisper_ggml"
+      relative: true
+    source: path
+    version: "2.14.1+sakina.1"
   win32:
     dependency: transitive
     description:

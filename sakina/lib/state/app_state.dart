@@ -386,6 +386,30 @@ class AppState extends ChangeNotifier {
     notifyListeners();
   }
 
+  /// Marks pages read (away from the app), or takes the mark back.
+  void markPages(Iterable<int> pages, {required bool read}) {
+    final today = readLog[dayKey(DateTime.now())] ??= {};
+    if (read) {
+      // Pages already in the khatma were read on their own day.
+      today.addAll(pages.where((p) => !khatmaPages.contains(p)));
+      khatmaPages.addAll(pages);
+    } else {
+      today.removeAll(pages);
+      khatmaPages.removeAll(pages);
+    }
+    _saveReading();
+    notifyListeners();
+  }
+
+  /// Starts the current khatma over from al-Fatiha, without counting it as completed.
+  void restartKhatma() {
+    khatmaPages = {};
+    khatmaStart = DateTime.now();
+    prefs.setInt('khatmaStart', khatmaStart.millisecondsSinceEpoch);
+    _saveReading();
+    notifyListeners();
+  }
+
   void completeKhatma() {
     khatmaNo++;
     khatmaPages = {};

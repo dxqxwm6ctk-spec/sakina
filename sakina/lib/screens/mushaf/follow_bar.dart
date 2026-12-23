@@ -136,8 +136,8 @@ class _RecitationDockState extends State<RecitationDock> {
               padding: const EdgeInsets.fromLTRB(6, 2, 6, 8),
               child: LinearProgressIndicator(value: f.downloadProgress, color: gold, backgroundColor: ink.withValues(alpha: .1)),
             )
-          // The words of the ayah, unless the test hides them.
-          else if (ayahWords.isNotEmpty && !f.hide && (f.active || f.pos > 0))
+          // The words of the ayah, in the views whose page does not track them itself.
+          else if (context.read<AppState>().readingMode != ReadingMode.pages && ayahWords.isNotEmpty && !f.hide && (f.active || f.pos > 0))
             Padding(
               padding: const EdgeInsets.fromLTRB(6, 0, 6, 8),
               child: Wrap(spacing: 6, runSpacing: 2, children: [
@@ -356,15 +356,45 @@ String _clock(Duration d) {
   return ar(h > 0 ? '$h:${two(m)}:${two(s)}' : '${two(m)}:${two(s)}');
 }
 
-class _Mic extends StatelessWidget {
+/// The microphone; while listening, a stop button with colours flowing round it.
+class _Mic extends StatefulWidget {
   const _Mic({required this.listening, required this.loading, required this.onTap, this.size = 60});
   final bool listening, loading;
   final VoidCallback onTap;
   final double size;
   @override
+  State<_Mic> createState() => _MicState();
+}
+
+class _MicState extends State<_Mic> with SingleTickerProviderStateMixin {
+  static const _flow = [Color(0xFF6F7BFF), Color(0xFFB57BFF), Color(0xFF7FC4FF), Color(0xFF6F7BFF)];
+  late final _turn = AnimationController(vsync: this, duration: const Duration(seconds: 4));
+
+  bool get _flowing => widget.listening && !widget.loading;
+
+  @override
+  void initState() {
+    super.initState();
+    if (_flowing) _turn.repeat();
+  }
+
+  @override
+  void didUpdateWidget(_Mic old) {
+    super.didUpdateWidget(old);
+    if (_flowing && !_turn.isAnimating) _turn.repeat();
+    if (!_flowing && _turn.isAnimating) _turn.stop();
+  }
+
+  @override
+  void dispose() {
+    _turn.dispose();
+    super.dispose();
+  }
+
+  @override
   Widget build(BuildContext context) {
-    final gold = glassGold(context);
-    final c = listening ? _green : gold;
+    final _Mic(:listening, :loading, :size, :onTap) = widget;
+    final c = _flowing ? _flow.first : glassGold(context);
     return Semantics(
       button: true,
       label: listening ? tr('إيقاف الاستماع') : tr('ابدأ التسميع'),
@@ -381,7 +411,18 @@ class _Mic extends StatelessWidget {
           ),
           child: loading
               ? Padding(padding: EdgeInsets.all(size * .3), child: const CircularProgressIndicator(strokeWidth: 2.4, color: Colors.white))
-              : Icon(listening ? Icons.stop_rounded : Icons.mic_rounded, color: Colors.white, size: size * .53),
+              : Stack(alignment: Alignment.center, children: [
+                  if (_flowing)
+                    Positioned.fill(
+                      child: RepaintBoundary(
+                        child: RotationTransition(
+                          turns: _turn,
+                          child: const DecoratedBox(decoration: BoxDecoration(shape: BoxShape.circle, gradient: SweepGradient(colors: _flow))),
+                        ),
+                      ),
+                    ),
+                  Icon(listening ? Icons.stop_rounded : Icons.mic_rounded, color: Colors.white, size: size * .53),
+                ]),
         ),
       ),
     );

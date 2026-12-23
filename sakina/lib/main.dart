@@ -18,9 +18,11 @@ import 'services/mushaf_source.dart';
 import 'services/notify.dart';
 import 'services/prayer.dart';
 import 'services/tafsir.dart';
+import 'services/tasbeeh_remote.dart';
 import 'services/widgets_sync.dart';
 import 'state/app_state.dart';
 import 'state/hifz_state.dart';
+import 'state/wird_state.dart';
 import 'state/worship_state.dart';
 import 'services/push.dart';
 import 'theme/tokens.dart';
@@ -66,6 +68,7 @@ class _SakinaAppState extends State<SakinaApp> with WidgetsBindingObserver {
   late final prayer = PrayerService(app);
   final shell = ShellController();
   final hifz = HifzState();
+  late final wird = WirdState(app);
   final worship = WorshipState();
   Timer? _widgetsTimer;
   final dhikrBank = DhikrBankState();
@@ -75,7 +78,8 @@ class _SakinaAppState extends State<SakinaApp> with WidgetsBindingObserver {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
     AudioService.I.init(app);
-    dhikrBank.init().ignore();
+    // Tasbeeh counted with the phone locked joins the bank once it has loaded.
+    dhikrBank.init().whenComplete(() => TasbeehRemote.I.init(worship, dhikrBank)).ignore();
     // Keep scheduled notifications and home-screen widgets in step with settings.
     Notify.reschedule(app, prayer).ignore();
     Push.init(announcements: app.announcements).ignore();
@@ -93,6 +97,7 @@ class _SakinaAppState extends State<SakinaApp> with WidgetsBindingObserver {
   // worked out again whenever the app is opened or sent to the background.
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) TasbeehRemote.I.sync().ignore();
     if (state == AppLifecycleState.paused || state == AppLifecycleState.resumed) {
       Notify.reschedule(app, prayer).ignore();
     }
@@ -106,6 +111,7 @@ class _SakinaAppState extends State<SakinaApp> with WidgetsBindingObserver {
         ChangeNotifierProvider.value(value: prayer),
         ChangeNotifierProvider.value(value: shell),
         ChangeNotifierProvider.value(value: hifz),
+        ChangeNotifierProvider.value(value: wird),
         ChangeNotifierProvider.value(value: worship),
         ChangeNotifierProvider.value(value: MushafSource.I),
         ChangeNotifierProvider.value(value: RecitationFollow.I),

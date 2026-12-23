@@ -14,6 +14,7 @@ import '../../theme/tokens.dart';
 import '../../util/arabic.dart';
 import '../../util/platform.dart';
 import '../../l10n/tr.dart';
+import 'follow_ink.dart';
 import 'ink_layer.dart';
 
 typedef AyahCallback = void Function(Ayah ayah);
@@ -183,45 +184,38 @@ class _MushafPageState extends State<MushafPage> {
   final Map<String, Color> _marks = {}; // "s:a" → bookmark colour
 
   bool _following = false, _hidden = false;
-  final Map<int, int> _onPage = {}; // ayah id → its words on this page
-  final Map<int, int> _seen = {}; // ayah id → words of it laid out so far
 
+  /// Page word → its place among the session's words (only words it covers).
+  final Map<MWord, int> _followIndex = Map.identity();
+
+  static final Map<int, int> _uthmaniCount = {};
+
+  /// Matches the page's words to the session's expected (plain-spelling) words,
+  /// by position in the ayah.
   void _prepFollow(PageLayout l) {
     final f = RecitationFollow.I;
     _following = widget.follow && f.open && f.words.isNotEmpty;
     _hidden = _following && f.hide && !f.peek;
-    _seen.clear();
-    _onPage.clear();
+    _followIndex.clear();
     if (!_following) return;
+    final byAyah = <int, List<MWord>>{};
     for (final line in l.lines) {
       for (final w in line.words) {
-        if (w.isEnd) continue;
-        final id = Quran.I.at(w.surah, w.ayah).id;
-        _onPage[id] = (_onPage[id] ?? 0) + 1;
+        if (!w.isEnd) (byAyah[Quran.I.at(w.surah, w.ayah).id] ??= []).add(w);
       }
     }
-  }
-
-  static final Map<int, int> _uthmaniCount = {};
-
-  /// How this page word stands in the session: null when the session does not
-  /// cover it; otherwise its state and whether it has been reached. The page's
-  /// words are matched to the expected (plain-spelling) words by position in the ayah.
-  (WordState, bool)? _followState(MWord w) {
-    if (!_following || w.isEnd) return null;
-    final a = Quran.I.at(w.surah, w.ayah);
-    final fw = RecitationFollow.I.wordsOf(a.id);
-    if (fw.isEmpty) return null;
-    final n = _uthmaniCount[a.id] ??= a.text.split(' ').where((x) => x.isNotEmpty).length;
-    final here = _onPage[a.id] ?? 0;
-    // An ayah carried over from the previous page shows only its last words here.
-    final offset = a.page < widget.page ? math.max(0, n - here) : 0;
-    final g = offset + (_seen[a.id] ?? 0);
-    _seen[a.id] = (_seen[a.id] ?? 0) + 1;
-    final k = fw.length;
-    final fi = math.min(k - 1, g * k ~/ math.max(n, 1));
-    final st = fw[fi].state;
-    return (st, st != WordState.pending);
+    for (final MapEntry(key: id, value: ws) in byAyah.entries) {
+      final first = f.firstWordOf(id);
+      final k = f.wordsOf(id).length;
+      if (first == null || k == 0) continue;
+      final a = Quran.I.byId(id);
+      final n = _uthmaniCount[id] ??= a.text.split(' ').where((x) => x.isNotEmpty).length;
+      // An ayah carried over from the previous page shows only its last words here.
+      final offset = a.page < widget.page ? math.max(0, n - ws.length) : 0;
+      for (final (g, w) in ws.indexed) {
+        _followIndex[w] = first + math.min(k - 1, (offset + g) * k ~/ math.max(n, 1));
+      }
+    }
   }
 
   /// Al-Fatiha and the opening of al-Baqara (pages 1–2), laid out as in the printed
@@ -340,6 +334,17 @@ class _MushafPageState extends State<MushafPage> {
     return short ? box : Expanded(child: box);
   }
 
+  /// The glass capsule of the recitation over a line's [row] of words.
+  Widget _capsule(MLine line, GlobalKey key, Widget row) {
+    if (!_following) return row;
+    final at = <int, int>{};
+    for (final (n, w) in line.words.indexed) {
+      final i = _followIndex[w];
+      if (i != null) at.putIfAbsent(i, () => n * 2); // words are interleaved with gap fillers
+    }
+    return CustomPaint(foregroundPainter: FollowCapsulePainter(row: key, words: at, colors: FollowColors.of(context.sk), hidden: _hidden), child: row);
+  }
+
   Widget _line(BuildContext context, PageLayout l, MLine line, double size, double rowH) {
     final t = context.sk;
     switch (line.kind) {
@@ -369,18 +374,11 @@ class _MushafPageState extends State<MushafPage> {
               child: Text(w.glyph, textDirection: TextDirection.rtl, style: TextStyle(fontFamily: fam, fontSize: size, height: 1.15, color: Colors.white)),
             );
           } else {
-            final fs = _followState(w);
-            final ink = switch (fs) {
-              null => w.isEnd ? t.mushafGold : t.ink,
-              (_, false) when _hidden => Colors.transparent,
-              (WordState.hinted, true) => t.mushafGold,
-              _ => t.ink,
-            };
-            glyph = Text(
-              w.glyph,
-              textDirection: TextDirection.rtl,
-              style: TextStyle(fontFamily: fam, fontSize: size, height: 1, color: ink),
-            );
+            final fi = _followIndex[w];
+            final style = TextStyle(fontFamily: fam, fontSize: size, height: 1, color: w.isEnd ? t.mushafGold : t.ink);
+            glyph = fi == null
+                ? Text(w.glyph, textDirection: TextDirection.rtl, style: style)
+                : FollowWordGlyph(glyph: w.glyph, index: fi, style: style, hidden: _hidden, colors: FollowColors.of(t));
           }
           words.add(
             Container(
@@ -420,8 +418,6 @@ class _MushafPageState extends State<MushafPage> {
                 },
           child: Container(
             padding: const EdgeInsets.symmetric(horizontal: 2),
-            // The memorisation test rules each line, like a blank page to recite onto.
-            decoration: _hidden ? BoxDecoration(border: Border(bottom: BorderSide(color: t.line.withValues(alpha: .8)))) : null,
             // A line a few pixels wider than the screen is scaled down instead of overflowing;
             // lines that fit keep the full width so spaceBetween still justifies them.
             child: LayoutBuilder(
@@ -433,7 +429,7 @@ class _MushafPageState extends State<MushafPage> {
                   natural += w.isEnd && !l.isQcf ? size * 1.05 : _measure(w.glyph, fam, size);
                 }
                 if (l.isShort) natural += (line.words.length - 1) * 6;
-                Row row(bool flex) => Row(
+                Widget row(bool flex) => _capsule(line, rowKey, Row(
                       key: rowKey,
                       mainAxisAlignment: MainAxisAlignment.center,
                       children: [
@@ -442,7 +438,7 @@ class _MushafPageState extends State<MushafPage> {
                           w,
                         ],
                       ],
-                    );
+                    ));
                 if (!l.isShort && natural < bc.maxWidth - 1) return SizedBox(width: bc.maxWidth, child: row(true));
                 return FittedBox(fit: BoxFit.scaleDown, child: row(false));
               },

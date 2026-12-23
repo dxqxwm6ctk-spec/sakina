@@ -6,28 +6,44 @@ import '../../data/quran.dart';
 import '../mutashabihat_screen.dart';
 import '../../services/recitation_follow.dart';
 import '../../state/hifz_state.dart';
+import '../../state/wird_state.dart';
 import '../../theme/tokens.dart';
 import '../../util/arabic.dart';
 import '../../widgets/common.dart';
 import '../shell.dart';
 import 'tasmee_screen.dart';
+import 'wird_plan.dart';
 import '../../l10n/tr.dart';
 
-/// «الحفظ» tab (prototype): plan presets → setup → dashboard.
+/// «الحفظ» tab (prototype): plan presets → setup → dashboard, for memorising
+/// and, beside it, for the daily reading («الورد»).
 class HifzScreen extends StatelessWidget {
   const HifzScreen({super.key});
 
   @override
   Widget build(BuildContext context) {
     final h = context.watch<HifzState>();
-    final Widget body = h.pickingSurahs
-        ? const _SurahPicker()
-        : h.draft != null
-            ? const _Setup()
-            : (h.plan == null ? const _Plans() : const _Dashboard());
+    final w = context.watch<WirdState>();
+    final Widget body = w.showing
+        ? (w.draft != null ? const WirdSetup() : (w.active ? const WirdDashboard() : const WirdPlans()))
+        : h.pickingSurahs
+            ? const _SurahPicker()
+            : h.draft != null
+                ? const _Setup()
+                : (h.plan == null ? const _Plans() : const _Dashboard());
+    final settingUp = w.showing ? w.draft != null : h.draft != null || h.pickingSurahs;
     return SafeArea(
       bottom: false,
-      child: AnimatedSwitcher(duration: const Duration(milliseconds: 200), child: KeyedSubtree(key: ValueKey('${body.runtimeType}${h.pickingSurahs}'), child: body)),
+      child: Column(children: [
+        if (!settingUp)
+          Padding(
+            padding: const EdgeInsets.fromLTRB(22, 12, 22, 0),
+            child: Segmented<bool>(options: [(false, tr('الحفظ')), (true, tr('الورد'))], value: w.showing, onChanged: w.show),
+          ),
+        Expanded(
+          child: AnimatedSwitcher(duration: const Duration(milliseconds: 200), child: KeyedSubtree(key: ValueKey('${body.runtimeType}${h.pickingSurahs}'), child: body)),
+        ),
+      ]),
     );
   }
 }
@@ -89,7 +105,9 @@ class _Setup extends StatelessWidget {
   Widget build(BuildContext context) {
     final t = context.sk;
     final h = context.watch<HifzState>();
-    final d = h.draft!;
+    final d = h.draft;
+    // Fading out after the change of screen.
+    if (d == null) return const SizedBox.shrink();
     final pre = d.preset;
     final total = HifzState.planPages(d.id, d.dir, surahs: d.surahs).length;
     final e = HifzState.estimate(total, 0, d.per, d.days);
@@ -150,7 +168,9 @@ class _Dashboard extends StatelessWidget {
   Widget build(BuildContext context) {
     final t = context.sk;
     final h = context.watch<HifzState>();
-    final p = h.plan!;
+    final p = h.plan;
+    // Fading out after the change of screen.
+    if (p == null) return const SizedBox.shrink();
     final shell = context.read<ShellController>();
     final pct = h.total == 0 ? 0 : (h.done / h.total * 100).round();
     final e = h.estimateNow;
@@ -374,7 +394,9 @@ class _SurahPickerState extends State<_SurahPicker> {
   Widget build(BuildContext context) {
     final t = context.sk;
     final h = context.watch<HifzState>();
-    final d = h.draft!;
+    final d = h.draft;
+    // Fading out after the change of screen.
+    if (d == null) return const SizedBox.shrink();
     final q = Quran.I;
     final surahs = q.surahs;
     final filtered = _query.isEmpty

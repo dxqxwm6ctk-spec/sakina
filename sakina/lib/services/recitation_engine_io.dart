@@ -10,6 +10,9 @@ class RecitationEngine {
   WhisperLiveSession? _session;
   StreamSubscription<String>? _sub;
 
+  /// Times the model cut its audio window mid-speech, where it may lose a word.
+  int get hardCuts => _session?.hardCuts ?? 0;
+
   Future<bool> hasPermission() => _recorder.hasPermission();
 
   Future<void> open(String modelPath, String prompt, void Function(String) onText) async {

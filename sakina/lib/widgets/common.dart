@@ -478,6 +478,8 @@ String greeting(DateTime now) => now.hour < 12 ? tr('صباح الخير') : (no
 String pagesLabel(num n) {
   final v = (n * 4).round() / 4;
   if (v == 1) return tr('صفحة واحدة');
+  if (v == 2) return tr('صفحتان');
+  if (v >= 3 && v <= 10 && v == v.roundToDouble()) return tr('{0} صفحات', [ar(v.round())]);
   final s = v == v.roundToDouble() ? v.round().toString() : v.toString();
   return tr('{0} صفحة', [ar(s)]);
 }

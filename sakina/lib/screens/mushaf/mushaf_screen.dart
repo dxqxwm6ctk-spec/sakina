@@ -413,7 +413,8 @@ class _MushafScreenState extends State<MushafScreen> {
                             key: pageShotKey(i + 1),
                             child: MushafPage(
                               page: i + 1,
-                              highlight: hl,
+                              // The page follows a recitation word by word, not with a wash over the ayah.
+                              highlight: _selected ?? (following == null ? playing : null),
                               stop: stopKey,
                               onAyahLongPress: _longPress,
                               follow: true,

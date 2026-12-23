@@ -139,6 +139,9 @@ class RecitationFollow extends ChangeNotifier {
     return r == null ? const [] : words.sublist(r.$1, r.$2);
   }
 
+  /// Where [ayahId]'s words start among [words].
+  int? firstWordOf(int ayahId) => _ayahRange[ayahId]?.$1;
+
   /// Ayah id where the session starts.
   int? get firstAyah => words.isEmpty ? null : words.first.ayah.id;
 
@@ -277,10 +280,7 @@ class RecitationFollow extends ChangeNotifier {
     _seeking = pos == 0 && words.every((w) => w.state == WordState.pending);
     _unfreeze();
     _commits.clear();
-    _clock
-      ..reset()
-      ..start();
-    _nextCommit = _commitSeconds;
+    _cuts = 0;
     _listening = true;
     final gen = _gen;
     // Bias decoding toward the words that should come next.
@@ -346,20 +346,16 @@ class RecitationFollow extends ChangeNotifier {
     return (top.$2, top.$3);
   }
 
-  // The live model decodes a window of audio and commits it once it passes
-  // ~25 s, starting a new one; a word straddling that cut can be lost. The
-  // transcript position of each cut is estimated from the session clock, and
-  // only there is a short gap forgiven.
-  static const _commitSeconds = 25.0;
-  final _clock = Stopwatch();
-  double _nextCommit = _commitSeconds;
-  final List<int> _commits = []; // heard-word index of each estimated cut
+  // The live model decodes a window of audio and starts a new one at a breath.
+  // A reader who takes none for ~25 s is cut mid-speech, and a word straddling
+  // that cut can be lost: only there is a short gap forgiven.
+  int _cuts = 0;
+  final List<int> _commits = []; // heard-word index of each such cut
 
   void _noteCommit(String transcript) {
-    final t = _clock.elapsedMilliseconds / 1000;
-    if (t < _nextCommit) return;
+    if (_engine.hardCuts == _cuts) return;
+    _cuts = _engine.hardCuts;
     _commits.add(normalizeArabic(transcript).split(' ').where((w) => w.isNotEmpty).length);
-    _nextCommit = t + _commitSeconds;
   }
 
   bool _nearCommit(int heardIndex) => _commits.any((c) => (heardIndex - c).abs() <= 4);
