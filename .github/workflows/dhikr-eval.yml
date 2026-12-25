@@ -51,6 +51,10 @@ jobs:
           python3 ci/dhikr_eval.py whisper.cpp/build/bin/whisper-cli clips/clips.json pub \
             models/quran-base-q8_0.bin models/whisper-base-q8_0.bin models/whisper-small-q8_0.bin | tee pub/log.txt
           sed -n '/^| model/,$p' pub/log.txt >> "$GITHUB_STEP_SUMMARY"
+          python3 ci/dhikr_eval.py --segments whisper.cpp/build/bin/whisper-cli clips/clips.json pub \
+            models/quran-base-q8_0.bin models/whisper-base-q8_0.bin models/whisper-small-q8_0.bin | tee pub/log_segments.txt
+          echo "### Cut at pauses, each piece heard alone" >> "$GITHUB_STEP_SUMMARY"
+          sed -n '/^| model/,$p' pub/log_segments.txt >> "$GITHUB_STEP_SUMMARY"
       - name: Publish on the «dhikr-eval» branch
         if: always()
         run: |
