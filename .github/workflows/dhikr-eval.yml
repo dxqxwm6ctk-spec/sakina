@@ -1,0 +1,54 @@
+name: Dhikr counting by voice (one-off evaluation)
+
+# Can an on-device Whisper model count adhkar said aloud? Each dhikr is said a
+# known number of times by several Arabic voices; the shipped Quran model
+# (tarteel-ai/whisper-base-ar-quran, Apache-2.0) and OpenAI's multilingual
+# base and small (MIT) transcribe the clips, with and without the dhikr as the
+# decoding prompt, and the dhikr is counted in each transcript. Results go to the
+# run summary and to the «dhikr-eval» branch.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  eval:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+        with: { sparse-checkout: "ci", sparse-checkout-cone-mode: false }
+      - name: Tools
+        run: |
+          sudo apt-get update -qq > /dev/null; sudo apt-get install -y -qq ffmpeg > /dev/null &
+          pip install --quiet edge-tts &
+          git clone --depth 1 https://github.com/ggml-org/whisper.cpp
+          (cd whisper.cpp && cmake -B build -DCMAKE_BUILD_TYPE=Release -DWHISPER_BUILD_TESTS=OFF > /dev/null && cmake --build build --target whisper-quantize whisper-cli -j 4 > /dev/null)
+          wait
+      - name: Models
+        run: |
+          mkdir -p models
+          curl -sfL -o models/quran-base-q8_0.bin https://sakina-quran.github.io/sakina-app.github.io/models/ggml-quran-base-q8_0.bin
+          for m in base small; do
+            bash whisper.cpp/models/download-ggml-model.sh $m > /dev/null
+            ./whisper.cpp/build/bin/whisper-quantize whisper.cpp/models/ggml-$m.bin models/whisper-$m-q8_0.bin q8_0 > /dev/null
+          done
+          ls -la models
+      - name: Clips
+        run: python3 ci/dhikr_clips.py clips
+      - name: Evaluate
+        run: |
+          mkdir -p pub
+          python3 ci/dhikr_eval.py whisper.cpp/build/bin/whisper-cli clips/clips.json pub \
+            models/quran-base-q8_0.bin models/whisper-base-q8_0.bin models/whisper-small-q8_0.bin | tee pub/log.txt
+          sed -n '/^| model/,$p' pub/log.txt >> "$GITHUB_STEP_SUMMARY"
+      - name: Publish on the «dhikr-eval» branch
+        if: always()
+        run: |
+          cp clips/clips.json pub/ 2>/dev/null || true
+          cd pub && git init -q
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add . && git commit -qm "Dhikr counting evaluation" && \
+          git push -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" HEAD:refs/heads/dhikr-eval
