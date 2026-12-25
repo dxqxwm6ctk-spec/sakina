@@ -8,6 +8,11 @@ name: Dhikr counting by voice (one-off evaluation)
 # run summary and to the «dhikr-eval» branch.
 on:
   workflow_dispatch:
+    inputs:
+      clips_only:
+        description: Only make the test clips and publish them as mp3 (no models)
+        type: boolean
+        default: false
 
 permissions:
   contents: write
@@ -23,10 +28,12 @@ jobs:
         run: |
           sudo apt-get update -qq > /dev/null; sudo apt-get install -y -qq ffmpeg > /dev/null &
           pip install --quiet edge-tts &
+          [ "${{ inputs.clips_only }}" = true ] && { wait; exit 0; }
           git clone --depth 1 https://github.com/ggml-org/whisper.cpp
           (cd whisper.cpp && cmake -B build -DCMAKE_BUILD_TYPE=Release -DWHISPER_BUILD_TESTS=OFF > /dev/null && cmake --build build --target whisper-quantize whisper-cli -j 4 > /dev/null)
           wait
       - name: Models
+        if: ${{ !inputs.clips_only }}
         run: |
           mkdir -p models
           curl -sfL -o models/quran-base-q8_0.bin https://sakina-quran.github.io/sakina-app.github.io/models/ggml-quran-base-q8_0.bin
@@ -38,6 +45,7 @@ jobs:
       - name: Clips
         run: python3 ci/dhikr_clips.py clips
       - name: Evaluate
+        if: ${{ !inputs.clips_only }}
         run: |
           mkdir -p pub
           python3 ci/dhikr_eval.py whisper.cpp/build/bin/whisper-cli clips/clips.json pub \
@@ -46,9 +54,11 @@ jobs:
       - name: Publish on the «dhikr-eval» branch
         if: always()
         run: |
-          cp clips/clips.json pub/ 2>/dev/null || true
+          mkdir -p pub/clips && cp clips/clips.json pub/ 2>/dev/null || true
+          # The clips themselves, small enough to listen to.
+          for f in clips/*.wav; do ffmpeg -loglevel error -y -i "$f" -c:a libmp3lame -b:a 48k "pub/clips/$(basename "${f%.wav}").mp3"; done
           cd pub && git init -q
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add . && git commit -qm "Dhikr counting evaluation" && \
-          git push -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" HEAD:refs/heads/dhikr-eval
+          git push -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" HEAD:refs/heads/dhikr-${{ inputs.clips_only && 'clips' || 'eval' }}
