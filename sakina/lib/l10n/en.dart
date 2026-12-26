@@ -922,4 +922,14 @@ const enStrings = <String, String>{
   'افتح الإعدادات ← تسهيلات الاستخدام ← اللمس ← النقر على الخلفية.': 'Open Settings → Accessibility → Touch → Back Tap.',
   'اختر «نقر مزدوج» ثم الاختصار الذي أنشأته.': 'Choose Double Tap, then the shortcut you made.',
   'كل نقرة مزدوجة تسبيحة، وتُضاف إلى الذكر المختار هنا. يحتاج آيفون 8 أو أحدث وiOS 16. وفي الأجهزة التي فيها زر الإجراء يمكنك ربط الاختصار به.': 'Each double tap counts one, for the dhikr chosen here. Needs an iPhone 8 or later with iOS 16. On iPhones with an Action button you can assign the shortcut to it.',
+  // Dhikr counted by voice
+  'عدّ الذكر بالصوت': 'Count dhikr by voice',
+  'يحتاج أول مرة إلى تحميل نموذج فهم الكلام (٨٢ ميغابايت)، ثم يعمل على جهازك دون إنترنت ولا يُرسل صوتك إلى أي مكان.': 'The first time, the speech model is downloaded (82 MB); then it works on your device with no internet, and your voice is never sent anywhere.',
+  'تعذّر تحميل نموذج فهم الكلام. تحقق من الاتصال وأعد المحاولة.': 'Could not download the speech model. Check the connection and try again.',
+  'يُحمَّل نموذج فهم الكلام… {0}٪': 'Downloading the speech model… {0}%',
+  'يستمع… قل «{0}»': 'Listening… say “{0}”',
+  'عدّ بالصوت': 'Count by voice',
+  'كل مرة تتمّ فيها الذكر تُعدّ وحدها': 'Each time you finish the dhikr, it counts by itself',
+  'سمعت: {0}': 'Heard: {0}',
+  'قل الذكر بصوتك فيفهمه ويعدّه، على جهازك': 'Say the dhikr aloud: it understands and counts it, on your device',
 };

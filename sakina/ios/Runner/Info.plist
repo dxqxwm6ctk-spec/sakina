@@ -11,7 +11,7 @@
 	<key>NSLocationAlwaysAndWhenInUseUsageDescription</key>
 	<string>نستخدم موقعك لحساب أوقات الصلاة واتجاه القبلة على جهازك، ولا نرسله إلى أي خادم لنا.</string>
 	<key>NSMicrophoneUsageDescription</key>
-	<string>نستخدم الميكروفون في التسميع لنستمع إلى قراءتك من حفظك.</string>
+	<string>نستخدم الميكروفون في التسميع لنستمع إلى قراءتك من حفظك، وفي عدّ الأذكار بصوتك. يُعالَج الصوت على جهازك ولا يُرسَل إلى أي مكان.</string>
 	<key>NSCameraUsageDescription</key>
 	<string>لا يلتقط سَكِينة صوراً ولا فيديو. هذا الإذن مذكور لأن مكتبة الصوت المستخدمة في التسميع تتضمن دعماً للكاميرا، ولا يستعمله التطبيق.</string>
 	<key>NSSpeechRecognitionUsageDescription</key>

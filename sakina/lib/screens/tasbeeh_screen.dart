@@ -10,6 +10,7 @@ import '../theme/tokens.dart';
 import '../util/arabic.dart';
 import '../widgets/common.dart';
 import '../l10n/tr.dart';
+import 'dhikr_voice_row.dart';
 import 'tasbeeh_remote_sheet.dart';
 
 /// «المسبحة» (screen 18) — linked directly to the selected dhikr in Dhikr Bank.
@@ -116,6 +117,7 @@ class TasbeehScreen extends StatelessWidget {
             ]),
           ),
         ),
+        DhikrVoiceRow(dhikr: selected.text, name: selected.name, onPass: tap),
         const TasbeehRemoteRow(),
         Container(
           margin: EdgeInsets.only(bottom: 18 + MediaQuery.paddingOf(context).bottom),
