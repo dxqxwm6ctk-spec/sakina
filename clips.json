@@ -1,0 +1,275 @@
+[
+ {
+  "wav": "/home/runner/work/sakina/sakina/clips/v0_d0_x6.wav",
+  "dhikr": "سُبْحَانَ اللهِ وَبِحَمْدِهِ",
+  "n": 6,
+  "dur": 20.6,
+  "voice": "ar-SA-HamedNeural"
+ },
+ {
+  "wav": "/home/runner/work/sakina/sakina/clips/v0_d1_x5.wav",
+  "dhikr": "أَسْتَغْفِرُ اللهَ وَأَتُوبُ إِلَيْهِ",
+  "n": 5,
+  "dur": 18.67,
+  "voice": "ar-SA-HamedNeural"
+ },
+ {
+  "wav": "/home/runner/work/sakina/sakina/clips/v0_d2_x4.wav",
+  "dhikr": "لَا إِلَهَ إِلَّا اللهُ وَحْدَهُ لَا شَرِيكَ لَهُ، لَهُ الْمُلْكُ وَلَهُ الْحَمْدُ وَهُوَ عَلَى كُلِّ شَيْءٍ قَدِيرٌ",
+  "n": 4,
+  "dur": 29.46,
+  "voice": "ar-SA-HamedNeural"
+ },
+ {
+  "wav": "/home/runner/work/sakina/sakina/clips/v0_d3_x3.wav",
+  "dhikr": "اللَّهُمَّ صَلِّ عَلَى مُحَمَّدٍ وَعَلَى آلِ مُحَمَّدٍ كَمَا صَلَّيْتَ عَلَى إِبْرَاهِيمَ وَعَلَى آلِ إِبْرَاهِيمَ إِنَّكَ حَمِيدٌ مَجِيدٌ",
+  "n": 3,
+  "dur": 25.75,
+  "voice": "ar-SA-HamedNeural"
+ },
+ {
+  "wav": "/home/runner/work/sakina/sakina/clips/v0_d4_x5.wav",
+  "dhikr": "اللَّهُمَّ صَلِّ وَسَلِّمْ وَبَارِكْ عَلَى نَبِيِّنَا مُحَمَّدٍ",
+  "n": 5,
+  "dur": 24.18,
+  "voice": "ar-SA-HamedNeural"
+ },
+ {
+  "wav": "/home/runner/work/sakina/sakina/clips/v0_d5_x8.wav",
+  "dhikr": "سُبْحَانَ اللهِ",
+  "n": 8,
+  "dur": 19.21,
+  "voice": "ar-SA-HamedNeural"
+ },
+ {
+  "wav": "/home/runner/work/sakina/sakina/clips/v0_other.wav",
+  "dhikr": "سُبْحَانَ اللهِ وَبِحَمْدِهِ",
+  "n": 0,
+  "dur": 8.38,
+  "voice": "ar-SA-HamedNeural"
+ },
+ {
+  "wav": "/home/runner/work/sakina/sakina/clips/v0_other.wav",
+  "dhikr": "أَسْتَغْفِرُ اللهَ وَأَتُوبُ إِلَيْهِ",
+  "n": 0,
+  "dur": 8.38,
+  "voice": "ar-SA-HamedNeural"
+ },
+ {
+  "wav": "/home/runner/work/sakina/sakina/clips/v0_other.wav",
+  "dhikr": "لَا إِلَهَ إِلَّا اللهُ وَحْدَهُ لَا شَرِيكَ لَهُ، لَهُ الْمُلْكُ وَلَهُ الْحَمْدُ وَهُوَ عَلَى كُلِّ شَيْءٍ قَدِيرٌ",
+  "n": 0,
+  "dur": 8.38,
+  "voice": "ar-SA-HamedNeural"
+ },
+ {
+  "wav": "/home/runner/work/sakina/sakina/clips/v1_d0_x6.wav",
+  "dhikr": "سُبْحَانَ اللهِ وَبِحَمْدِهِ",
+  "n": 6,
+  "dur": 19.69,
+  "voice": "ar-EG-ShakirNeural"
+ },
+ {
+  "wav": "/home/runner/work/sakina/sakina/clips/v1_d1_x5.wav",
+  "dhikr": "أَسْتَغْفِرُ اللهَ وَأَتُوبُ إِلَيْهِ",
+  "n": 5,
+  "dur": 16.21,
+  "voice": "ar-EG-ShakirNeural"
+ },
+ {
+  "wav": "/home/runner/work/sakina/sakina/clips/v1_d4_x5.wav",
+  "dhikr": "اللَّهُمَّ صَلِّ وَسَلِّمْ وَبَارِكْ عَلَى نَبِيِّنَا مُحَمَّدٍ",
+  "n": 5,
+  "dur": 21.73,
+  "voice": "ar-EG-ShakirNeural"
+ },
+ {
+  "wav": "/home/runner/work/sakina/sakina/clips/v1_other.wav",
+  "dhikr": "سُبْحَانَ اللهِ وَبِحَمْدِهِ",
+  "n": 0,
+  "dur": 7.15,
+  "voice": "ar-EG-ShakirNeural"
+ },
+ {
+  "wav": "/home/runner/work/sakina/sakina/clips/v1_other.wav",
+  "dhikr": "أَسْتَغْفِرُ اللهَ وَأَتُوبُ إِلَيْهِ",
+  "n": 0,
+  "dur": 7.15,
+  "voice": "ar-EG-ShakirNeural"
+ },
+ {
+  "wav": "/home/runner/work/sakina/sakina/clips/v1_other.wav",
+  "dhikr": "لَا إِلَهَ إِلَّا اللهُ وَحْدَهُ لَا شَرِيكَ لَهُ، لَهُ الْمُلْكُ وَلَهُ الْحَمْدُ وَهُوَ عَلَى كُلِّ شَيْءٍ قَدِيرٌ",
+  "n": 0,
+  "dur": 7.15,
+  "voice": "ar-EG-ShakirNeural"
+ },
+ {
+  "wav": "/home/runner/work/sakina/sakina/clips/v2_d0_x6.wav",
+  "dhikr": "سُبْحَانَ اللهِ وَبِحَمْدِهِ",
+  "n": 6,
+  "dur": 19.04,
+  "voice": "ar-JO-TaimNeural"
+ },
+ {
+  "wav": "/home/runner/work/sakina/sakina/clips/v2_d1_x5.wav",
+  "dhikr": "أَسْتَغْفِرُ اللهَ وَأَتُوبُ إِلَيْهِ",
+  "n": 5,
+  "dur": 19.22,
+  "voice": "ar-JO-TaimNeural"
+ },
+ {
+  "wav": "/home/runner/work/sakina/sakina/clips/v2_d2_x4.wav",
+  "dhikr": "لَا إِلَهَ إِلَّا اللهُ وَحْدَهُ لَا شَرِيكَ لَهُ، لَهُ الْمُلْكُ وَلَهُ الْحَمْدُ وَهُوَ عَلَى كُلِّ شَيْءٍ قَدِيرٌ",
+  "n": 4,
+  "dur": 27.9,
+  "voice": "ar-JO-TaimNeural"
+ },
+ {
+  "wav": "/home/runner/work/sakina/sakina/clips/v2_d3_x3.wav",
+  "dhikr": "اللَّهُمَّ صَلِّ عَلَى مُحَمَّدٍ وَعَلَى آلِ مُحَمَّدٍ كَمَا صَلَّيْتَ عَلَى إِبْرَاهِيمَ وَعَلَى آلِ إِبْرَاهِيمَ إِنَّكَ حَمِيدٌ مَجِيدٌ",
+  "n": 3,
+  "dur": 25.81,
+  "voice": "ar-JO-TaimNeural"
+ },
+ {
+  "wav": "/home/runner/work/sakina/sakina/clips/v2_d4_x5.wav",
+  "dhikr": "اللَّهُمَّ صَلِّ وَسَلِّمْ وَبَارِكْ عَلَى نَبِيِّنَا مُحَمَّدٍ",
+  "n": 5,
+  "dur": 24.76,
+  "voice": "ar-JO-TaimNeural"
+ },
+ {
+  "wav": "/home/runner/work/sakina/sakina/clips/v2_d5_x8.wav",
+  "dhikr": "سُبْحَانَ اللهِ",
+  "n": 8,
+  "dur": 18.53,
+  "voice": "ar-JO-TaimNeural"
+ },
+ {
+  "wav": "/home/runner/work/sakina/sakina/clips/v2_other.wav",
+  "dhikr": "سُبْحَانَ اللهِ وَبِحَمْدِهِ",
+  "n": 0,
+  "dur": 7.97,
+  "voice": "ar-JO-TaimNeural"
+ },
+ {
+  "wav": "/home/runner/work/sakina/sakina/clips/v2_other.wav",
+  "dhikr": "أَسْتَغْفِرُ اللهَ وَأَتُوبُ إِلَيْهِ",
+  "n": 0,
+  "dur": 7.97,
+  "voice": "ar-JO-TaimNeural"
+ },
+ {
+  "wav": "/home/runner/work/sakina/sakina/clips/v2_other.wav",
+  "dhikr": "لَا إِلَهَ إِلَّا اللهُ وَحْدَهُ لَا شَرِيكَ لَهُ، لَهُ الْمُلْكُ وَلَهُ الْحَمْدُ وَهُوَ عَلَى كُلِّ شَيْءٍ قَدِيرٌ",
+  "n": 0,
+  "dur": 7.97,
+  "voice": "ar-JO-TaimNeural"
+ },
+ {
+  "wav": "/home/runner/work/sakina/sakina/clips/v3_d0_x6.wav",
+  "dhikr": "سُبْحَانَ اللهِ وَبِحَمْدِهِ",
+  "n": 6,
+  "dur": 20.08,
+  "voice": "ar-SA-ZariyahNeural"
+ },
+ {
+  "wav": "/home/runner/work/sakina/sakina/clips/v3_d1_x5.wav",
+  "dhikr": "أَسْتَغْفِرُ اللهَ وَأَتُوبُ إِلَيْهِ",
+  "n": 5,
+  "dur": 19.58,
+  "voice": "ar-SA-ZariyahNeural"
+ },
+ {
+  "wav": "/home/runner/work/sakina/sakina/clips/v3_d2_x4.wav",
+  "dhikr": "لَا إِلَهَ إِلَّا اللهُ وَحْدَهُ لَا شَرِيكَ لَهُ، لَهُ الْمُلْكُ وَلَهُ الْحَمْدُ وَهُوَ عَلَى كُلِّ شَيْءٍ قَدِيرٌ",
+  "n": 4,
+  "dur": 33.7,
+  "voice": "ar-SA-ZariyahNeural"
+ },
+ {
+  "wav": "/home/runner/work/sakina/sakina/clips/v3_d3_x3.wav",
+  "dhikr": "اللَّهُمَّ صَلِّ عَلَى مُحَمَّدٍ وَعَلَى آلِ مُحَمَّدٍ كَمَا صَلَّيْتَ عَلَى إِبْرَاهِيمَ وَعَلَى آلِ إِبْرَاهِيمَ إِنَّكَ حَمِيدٌ مَجِيدٌ",
+  "n": 3,
+  "dur": 29.27,
+  "voice": "ar-SA-ZariyahNeural"
+ },
+ {
+  "wav": "/home/runner/work/sakina/sakina/clips/v3_d4_x5.wav",
+  "dhikr": "اللَّهُمَّ صَلِّ وَسَلِّمْ وَبَارِكْ عَلَى نَبِيِّنَا مُحَمَّدٍ",
+  "n": 5,
+  "dur": 24.54,
+  "voice": "ar-SA-ZariyahNeural"
+ },
+ {
+  "wav": "/home/runner/work/sakina/sakina/clips/v3_d5_x8.wav",
+  "dhikr": "سُبْحَانَ اللهِ",
+  "n": 8,
+  "dur": 19.99,
+  "voice": "ar-SA-ZariyahNeural"
+ },
+ {
+  "wav": "/home/runner/work/sakina/sakina/clips/v3_other.wav",
+  "dhikr": "سُبْحَانَ اللهِ وَبِحَمْدِهِ",
+  "n": 0,
+  "dur": 8.76,
+  "voice": "ar-SA-ZariyahNeural"
+ },
+ {
+  "wav": "/home/runner/work/sakina/sakina/clips/v3_other.wav",
+  "dhikr": "أَسْتَغْفِرُ اللهَ وَأَتُوبُ إِلَيْهِ",
+  "n": 0,
+  "dur": 8.76,
+  "voice": "ar-SA-ZariyahNeural"
+ },
+ {
+  "wav": "/home/runner/work/sakina/sakina/clips/v3_other.wav",
+  "dhikr": "لَا إِلَهَ إِلَّا اللهُ وَحْدَهُ لَا شَرِيكَ لَهُ، لَهُ الْمُلْكُ وَلَهُ الْحَمْدُ وَهُوَ عَلَى كُلِّ شَيْءٍ قَدِيرٌ",
+  "n": 0,
+  "dur": 8.76,
+  "voice": "ar-SA-ZariyahNeural"
+ },
+ {
+  "wav": "/home/runner/work/sakina/sakina/clips/quran.wav",
+  "dhikr": "سُبْحَانَ اللهِ وَبِحَمْدِهِ",
+  "n": 0,
+  "dur": 51.92,
+  "voice": "Alafasy"
+ },
+ {
+  "wav": "/home/runner/work/sakina/sakina/clips/quran.wav",
+  "dhikr": "أَسْتَغْفِرُ اللهَ وَأَتُوبُ إِلَيْهِ",
+  "n": 0,
+  "dur": 51.92,
+  "voice": "Alafasy"
+ },
+ {
+  "wav": "/home/runner/work/sakina/sakina/clips/quran.wav",
+  "dhikr": "لَا إِلَهَ إِلَّا اللهُ وَحْدَهُ لَا شَرِيكَ لَهُ، لَهُ الْمُلْكُ وَلَهُ الْحَمْدُ وَهُوَ عَلَى كُلِّ شَيْءٍ قَدِيرٌ",
+  "n": 0,
+  "dur": 51.92,
+  "voice": "Alafasy"
+ },
+ {
+  "wav": "/home/runner/work/sakina/sakina/clips/quran.wav",
+  "dhikr": "اللَّهُمَّ صَلِّ عَلَى مُحَمَّدٍ وَعَلَى آلِ مُحَمَّدٍ كَمَا صَلَّيْتَ عَلَى إِبْرَاهِيمَ وَعَلَى آلِ إِبْرَاهِيمَ إِنَّكَ حَمِيدٌ مَجِيدٌ",
+  "n": 0,
+  "dur": 51.92,
+  "voice": "Alafasy"
+ },
+ {
+  "wav": "/home/runner/work/sakina/sakina/clips/quran.wav",
+  "dhikr": "اللَّهُمَّ صَلِّ وَسَلِّمْ وَبَارِكْ عَلَى نَبِيِّنَا مُحَمَّدٍ",
+  "n": 0,
+  "dur": 51.92,
+  "voice": "Alafasy"
+ },
+ {
+  "wav": "/home/runner/work/sakina/sakina/clips/quran.wav",
+  "dhikr": "سُبْحَانَ اللهِ",
+  "n": 0,
+  "dur": 51.92,
+  "voice": "Alafasy"
+ }
+]
