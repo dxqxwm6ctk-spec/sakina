@@ -75,6 +75,20 @@ xcodebuild archive \
 echo "::endgroup::"
 test -d "$ARCHIVE/Products/Applications/Runner.app" || { tail -80 "$RUNNER_TEMP/archive.log"; exit 1; }
 
+# What the app is made of: the App Store's cellular limit (200 MB) is on the
+# compressed download, so each part is shown as is and zipped.
+echo "::group::App size"
+APP="$ARCHIVE/Products/Applications/Runner.app"
+part() { local z; z=$( (cd "$(dirname "$1")" && zip -qr -9 - "$(basename "$1")") | wc -c); printf "%8.1f MB  %8.1f MB zipped  %s\n" "$(du -sk "$1" | awk '{print $1/1024}')" "$(echo "$z/1048576" | bc -l)" "${1#$APP/}"; }
+{
+  echo "   size     compressed  part"
+  part "$APP"
+  for f in "$APP"/Frameworks/* "$APP/Runner" "$APP"/PlugIns/* "$APP/Frameworks/App.framework/flutter_assets"/assets/*; do [ -e "$f" ] && part "$f"; done
+} | tee "$RUNNER_TEMP/size.txt"
+echo "::endgroup::"
+{ echo '### App size'; echo '```'; cat "$RUNNER_TEMP/size.txt"; echo '```'; } >> "${GITHUB_STEP_SUMMARY:-/dev/null}"
+if [ "${SIZE_ONLY:-false}" = true ]; then echo "Size report only: not uploaded."; exit 0; fi
+
 cat > "$RUNNER_TEMP/ExportOptions.plist" <<EOF
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
@@ -93,4 +107,4 @@ xcodebuild -exportArchive -archivePath "$ARCHIVE" \
   -exportOptionsPlist "$RUNNER_TEMP/ExportOptions.plist" \
   -exportPath "$RUNNER_TEMP/export" "${AUTH[@]}"
 echo "::endgroup::"
-echo "Uploaded سَكِينة $NAME ($NUMBER) to App Store Connect."
+echo "Uploaded مصحف يقين $NAME ($NUMBER) to App Store Connect."

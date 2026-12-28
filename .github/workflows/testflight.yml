@@ -18,6 +18,10 @@ on:
       build_name:
         description: 'Version (empty = pubspec version)'
         required: false
+      size_only:
+        description: 'Only build and report what the app is made of (no upload)'
+        type: boolean
+        default: false
   push:
     tags: ['v*']
 
@@ -73,8 +77,10 @@ jobs:
           ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
           ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
           BUILD_NAME: ${{ github.event.inputs.build_name }}
+          SIZE_ONLY: ${{ github.event.inputs.size_only || 'false' }}
         run: bash ci/ios_build_upload.sh
       - name: Summary
+        if: ${{ github.event.inputs.size_only != 'true' }}
         run: |
           echo "### سَكِينة $BUILD_NAME ($BUILD_NUMBER) uploaded" >> "$GITHUB_STEP_SUMMARY"
           echo "It appears in TestFlight after Apple's processing (usually 10–30 minutes):" >> "$GITHUB_STEP_SUMMARY"
