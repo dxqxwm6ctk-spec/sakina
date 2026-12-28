@@ -106,7 +106,7 @@ class Notify {
   );
 
   /// Every notification is titled with the app name; the body says what is due.
-  static final _app = tr('سَكِينة');
+  static final _app = tr('مصحف يقين');
 
   /// Reschedules everything from the current settings (next 7 days of prayers).
   static Future<void> reschedule(AppState app, PrayerService prayer) async {

@@ -8,7 +8,7 @@ import AudioToolbox
 @available(iOS 16.0, *)
 struct TasbeehIntent: AppIntent {
     static var title: LocalizedStringResource = "تسبيحة"
-    static var description = IntentDescription("يعدّ تسبيحة واحدة في مسبحة سكينة دون فتح التطبيق.")
+    static var description = IntentDescription("يعدّ تسبيحة واحدة في مسبحة مصحف يقين دون فتح التطبيق.")
     static var openAppWhenRun = false
     static var authenticationPolicy: IntentAuthenticationPolicy = .alwaysAllowed
 

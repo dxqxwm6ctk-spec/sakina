@@ -153,11 +153,32 @@ def main() -> int:
             if res is None:
                 print(f"::warning::Could not set What's New for {loc['attributes']['locale']} (first version?)")
 
+    # 5. The app's name and subtitle (they change only with a version being prepared).
+    # A name another app already uses is refused by Apple: then the old name stays.
+    for info in call("GET", f"/apps/{app_id}/appInfos")["data"]:
+        if info["attributes"].get("state") in ("READY_FOR_DISTRIBUTION", "ACCEPTED", "PENDING_RELEASE"):
+            continue  # the live listing, not the one being prepared
+        for loc in call("GET", f"/appInfos/{info['id']}/appInfoLocalizations")["data"]:
+            arabic = loc["attributes"]["locale"].startswith("ar")
+            name = store_text("name" if arabic else "name_en")
+            subtitle = store_text("subtitle" if arabic else "subtitle_en")
+            want = {k: v for k, v in (("name", name), ("subtitle", subtitle)) if v and loc["attributes"].get(k) != v}
+            if not want:
+                continue
+            res = call("PATCH", f"/appInfoLocalizations/{loc['id']}", ok_missing=True, json={"data": {
+                "type": "appInfoLocalizations", "id": loc["id"], "attributes": want}})
+            if res is None:
+                print(f"::warning::Apple refused the name/subtitle for {loc['attributes']['locale']} "
+                      f"({want}); the name may be taken. The old one stays.")
+            else:
+                print(f"Store name for {loc['attributes']['locale']}: {want}")
+        break
+
     if not submit:
         print("Stopped before submitting (submit = false). Submit from App Store Connect when ready.")
         return 0
 
-    # 5. Submit for review (reusing a draft submission if one is open).
+    # 6. Submit for review (reusing a draft submission if one is open).
     open_subs = call("GET", "/reviewSubmissions", params={
         "filter[app]": app_id, "filter[platform]": "IOS", "filter[state]": "READY_FOR_REVIEW"})["data"]
     if open_subs:

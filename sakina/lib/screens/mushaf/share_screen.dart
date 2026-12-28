@@ -626,7 +626,7 @@ class _ShareCard extends StatelessWidget {
                     ),
                     const SizedBox(height: 10),
                     Text(
-                      tr('سَكِينة'),
+                      tr('مصحف يقين'),
                       style: TextStyle(fontFamily: 'Amiri', fontSize: 15, fontWeight: FontWeight.w700, color: d.accent),
                     ),
                   ],

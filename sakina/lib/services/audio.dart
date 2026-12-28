@@ -338,7 +338,7 @@ class AudioService extends ChangeNotifier {
       final rid = rc.id;
       final (url, t, local) = await _chapter(rid, ch);
       final s = Quran.I.surah(ch);
-      final item = MediaItem(id: '$rid/$ch', title: tr('سورة {0}', [s.name]), artist: rc.name, album: tr('سَكِينة'));
+      final item = MediaItem(id: '$rid/$ch', title: tr('سورة {0}', [s.name]), artist: rc.name, album: tr('مصحف يقين'));
       final src = local != null ? AudioSource.file(local, tag: item) : AudioSource.uri(Uri.parse(url), tag: item);
       surah = ch;
       clipTitle = null;
@@ -373,7 +373,7 @@ class AudioService extends ChangeNotifier {
       final rec = await AzkarAudio.find(c);
       if (rec == null) throw const NetError('no recording');
       final local = await AzkarAudio.localPath(rec);
-      final item = MediaItem(id: 'azkar/${rec.file}', title: c.title, artist: tr('حصن المسلم'), album: tr('سَكِينة'));
+      final item = MediaItem(id: 'azkar/${rec.file}', title: c.title, artist: tr('حصن المسلم'), album: tr('مصحف يقين'));
       surah = null;
       timings = [];
       stopAfterAyah = null;
@@ -404,7 +404,7 @@ class AudioService extends ChangeNotifier {
 
   /// Plays a bundled adhan voice in the sound settings: the two takbirs only, or all of it.
   Future<void> playAdhanPreview(AdhanVoice v, {required bool takbir}) async {
-    final item = MediaItem(id: 'adhan/${v.id}/${takbir ? 't' : 'f'}', title: tr('الأذان'), artist: tr(v.name), album: tr('سَكِينة'));
+    final item = MediaItem(id: 'adhan/${v.id}/${takbir ? 't' : 'f'}', title: tr('الأذان'), artist: tr(v.name), album: tr('مصحف يقين'));
     surah = null;
     timings = [];
     stopAfterAyah = null;

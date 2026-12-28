@@ -245,7 +245,7 @@ class _SideRail extends StatelessWidget {
       child: SafeArea(
         child: Column(children: [
           const SizedBox(height: 22),
-          Text(tr('سَكِينة'), style: TextStyle(fontFamily: 'Amiri', fontSize: 26, height: 1.2, color: t.gold, fontWeight: FontWeight.w700)),
+          Text(tr('مصحف يقين'), style: TextStyle(fontFamily: 'Amiri', fontSize: 26, height: 1.2, color: t.gold, fontWeight: FontWeight.w700)),
           const SizedBox(height: 26),
           for (final tab in AppTab.values) _RailItem(tab: tab, shell: shell),
         ]),

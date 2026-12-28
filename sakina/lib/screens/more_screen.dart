@@ -118,7 +118,7 @@ class MoreScreen extends StatelessWidget {
         Icons.ios_share_rounded,
         const Color(0xFF7A8B3C),
         tr('ادعُ الأصدقاء'),
-        () => SharePlus.instance.share(ShareParams(text: tr('سَكِينة — مصحف · تلاوة · حفظ\nمصحف المدينة بصفحاته الـ٦٠٤، مع التلاوة والتفسير وخطط الحفظ.'))),
+        () => SharePlus.instance.share(ShareParams(text: tr('مصحف يقين — مصحف · تلاوة · حفظ\nمصحف المدينة بصفحاته الـ٦٠٤، مع التلاوة والتفسير وخطط الحفظ.'))),
       ),
       _Tool(tr('عن التطبيق'), Icons.info_outline_rounded, const Color(0xFF6B7889), tr('الإصدار ١٫٠'), () => _about(context)),
     ];
@@ -308,7 +308,7 @@ class MoreScreen extends StatelessWidget {
     final t = context.sk;
     showAboutDialog(
       context: context,
-      applicationName: tr('سَكِينة'),
+      applicationName: tr('مصحف يقين'),
       applicationVersion: tr('١٫٠'),
       applicationIcon: Container(
         width: 52,

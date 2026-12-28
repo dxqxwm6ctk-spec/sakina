@@ -63,7 +63,7 @@ class _DhikrVoiceRowState extends State<DhikrVoiceRow> {
       }
     });
     if (_l.error != null && mounted) {
-      toast(context, _l.error == 'mic' ? tr('اسمح لسَكِينة باستخدام الميكروفون من الإعدادات.') : tr('تعذّر تحميل نموذج فهم الكلام. تحقق من الاتصال وأعد المحاولة.'));
+      toast(context, _l.error == 'mic' ? tr('اسمح لمصحف يقين باستخدام الميكروفون من الإعدادات.') : tr('تعذّر تحميل نموذج فهم الكلام. تحقق من الاتصال وأعد المحاولة.'));
     }
   }
 

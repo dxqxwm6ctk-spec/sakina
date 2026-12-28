@@ -263,7 +263,7 @@ class SettingsScreen extends StatelessWidget {
           if (app.adhanAlerts) RowTile(label: tr('صوت الأذان'), value: adhanSoundLabel(app), chevron: true, onTap: () => showAdhanSoundSheet(context)),
           if (Push.supported) // Firebase announcements: iOS only
             RowTile(
-            label: tr('إشعارات من سَكِينة'),
+            label: tr('إشعارات من مصحف يقين'),
             sub: tr('تنبيهات المناسبات والتحديثات'),
             trailing: SkSwitch(
               value: app.announcements,
@@ -306,7 +306,7 @@ class SettingsScreen extends StatelessWidget {
           RowTile(
             label: tr('شارك التطبيق'),
             chevron: true,
-            onTap: () => SharePlus.instance.share(ShareParams(text: 'سَكِينة — مصحف هادئ للقراءة والاستماع والحفظ. «أَلَا بِذِكْرِ ٱللَّهِ تَطْمَئِنُّ ٱلْقُلُوبُ»')),
+            onTap: () => SharePlus.instance.share(ShareParams(text: 'مصحف يقين — مصحف هادئ للقراءة والاستماع والحفظ. «أَلَا بِذِكْرِ ٱللَّهِ تَطْمَئِنُّ ٱلْقُلُوبُ»')),
           ),
           RowTile(label: tr('شكر وتقدير'), chevron: true, onTap: about),
           RowTile(label: tr('الإصدار'), value: '1.0.0'),

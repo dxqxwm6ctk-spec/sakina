@@ -32,7 +32,7 @@ class Push {
     }
   }
 
-  /// Subscribes to / leaves the «all» topic (Settings → الإشعارات → إشعارات من سَكِينة).
+  /// Subscribes to / leaves the «all» topic (Settings → الإشعارات → إشعارات من مصحف يقين).
   static Future<void> setAnnouncements(bool on) async {
     if (!_ready) return;
     final fm = FirebaseMessaging.instance;

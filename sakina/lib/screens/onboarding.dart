@@ -95,7 +95,7 @@ class _Welcome extends StatelessWidget {
   Widget build(BuildContext context) {
     final t = context.sk;
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-      _StepHead(1, tr('أهلاً بك في سَكِينة'), tr('مصحف المدينة كما تعرفه بصفحاته الـ٦٠٤، مع التلاوة والتفسير وخطط الحفظ والأذكار.')),
+      _StepHead(1, tr('أهلاً بك في مصحف يقين'), tr('مصحف المدينة كما تعرفه بصفحاته الـ٦٠٤، مع التلاوة والتفسير وخطط الحفظ والأذكار.')),
       const SizedBox(height: 60),
       Center(
         child: Container(

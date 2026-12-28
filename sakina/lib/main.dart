@@ -122,7 +122,7 @@ class _SakinaAppState extends State<SakinaApp> with WidgetsBindingObserver {
       child: Consumer<AppState>(
         builder: (context, a, _) => MaterialApp(
           key: ValueKey(a.lang), // rebuild every screen in the new language
-          title: tr('سَكِينة'),
+          title: tr('مصحف يقين'),
           debugShowCheckedModeBanner: false,
           locale: Locale(a.lang),
           supportedLocales: const [Locale('ar'), Locale('en')],

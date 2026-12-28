@@ -342,7 +342,7 @@ struct LockView: View {
 struct LockWidget: Widget {
     var body: some WidgetConfiguration {
         StaticConfiguration(kind: "SakinaLock", provider: Provider()) { LockView(e: $0) }
-            .configurationDisplayName("سَكِينة · شاشة القفل")
+            .configurationDisplayName("مصحف يقين · شاشة القفل")
             .description("الصلاة القادمة وورد اليوم على شاشة القفل")
             .supportedFamilies(lockFamilies)
     }

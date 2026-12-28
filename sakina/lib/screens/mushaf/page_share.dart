@@ -37,7 +37,7 @@ Future<Uint8List?> pageImage(int page, {required Color paper, required Color ink
     text: TextSpan(children: [
       TextSpan(text: tr('سورة {0} · الصفحة {1}', [s.name, ar(page)]), style: sans(14 * scale, color: ink)),
       TextSpan(text: '   ·   ', style: sans(14 * scale, color: gold)),
-      TextSpan(text: tr('سَكِينة'), style: amiri(16 * scale, color: gold)),
+      TextSpan(text: tr('مصحف يقين'), style: amiri(16 * scale, color: gold)),
     ]),
     textDirection: TextDirection.rtl,
     textAlign: TextAlign.center,

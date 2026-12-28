@@ -89,7 +89,7 @@ class _SplashScreenState extends State<SplashScreen> with SingleTickerProviderSt
             painter: _StarPainter(center: center, r: r, draw: draw, fill: fill * fadeOut, hole: hole, ring: open),
           ),
         ),
-        // «سَكِينة», written right to left with a glint running ahead of it.
+        // «مصحف يقين», written right to left with a glint running ahead of it.
         Positioned(
           left: 0,
           right: 0,
@@ -106,7 +106,7 @@ class _SplashScreenState extends State<SplashScreen> with SingleTickerProviderSt
             ]),
           ),
         ),
-        // The ayah of tranquillity, quietly at the foot.
+        // The ayah of certainty (al-Hijr 99), quietly at the foot.
         Positioned(
           left: 24,
           right: 24,
@@ -114,7 +114,7 @@ class _SplashScreenState extends State<SplashScreen> with SingleTickerProviderSt
           child: Opacity(
             opacity: tagline * fadeOut * .85,
             child: Text(
-              'هُوَ ٱلَّذِيٓ أَنزَلَ ٱلسَّكِينَةَ فِي قُلُوبِ ٱلۡمُؤۡمِنِينَ',
+              'وَٱعۡبُدۡ رَبَّكَ حَتَّىٰ يَأۡتِيَكَ ٱلۡيَقِينُ',
               textAlign: TextAlign.center,
               textDirection: TextDirection.rtl,
               style: TextStyle(fontFamily: kAmiriQuran, fontSize: 15 * k, height: 2, color: const Color(0xFF7E7E7E)),
@@ -143,7 +143,7 @@ class _Written extends StatelessWidget {
         stops: [0, .45, 1],
       ).createShader(b),
       child: Text(
-        'سَكِينة',
+        'مصحف يقين',
         textDirection: TextDirection.rtl,
         style: TextStyle(fontFamily: kAmiri, fontWeight: FontWeight.w700, fontSize: size, height: 1.35, color: Colors.white),
       ),
@@ -169,7 +169,7 @@ class _Glint extends StatelessWidget {
   Widget build(BuildContext context) {
     // Width of the written word, measured once at this size.
     final tp = TextPainter(
-      text: TextSpan(text: 'سَكِينة', style: TextStyle(fontFamily: kAmiri, fontWeight: FontWeight.w700, fontSize: size, height: 1.35)),
+      text: TextSpan(text: 'مصحف يقين', style: TextStyle(fontFamily: kAmiri, fontWeight: FontWeight.w700, fontSize: size, height: 1.35)),
       textDirection: TextDirection.rtl,
     )..layout();
     final w = tp.width;

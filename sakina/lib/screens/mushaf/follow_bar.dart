@@ -29,7 +29,7 @@ Future<void> toggleListening(BuildContext context) async {
   final app = context.read<AppState>();
   await f.start(Quran.I.firstAyahOnPage(app.page));
   if (f.error != null && context.mounted) {
-    final msg = f.error == 'mic' ? tr('اسمح لسَكِينة باستخدام الميكروفون من الإعدادات.') : tr('تعذّر تحميل نموذج التلاوة. تحقق من الاتصال وأعد المحاولة.');
+    final msg = f.error == 'mic' ? tr('اسمح لمصحف يقين باستخدام الميكروفون من الإعدادات.') : tr('تعذّر تحميل نموذج التلاوة. تحقق من الاتصال وأعد المحاولة.');
     ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(msg)));
   }
 }

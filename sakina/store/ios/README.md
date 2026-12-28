@@ -1,7 +1,7 @@
 # App Store: التحديث
 
 النصوص بهالمجلد بتنحط لحالها على صفحة التطبيق لما يشتغل `iOS · App Store`:
-`description.txt` (الوصف) و`whats_new.txt` (الجديد).
+`description.txt` (الوصف) و`whats_new.txt` (الجديد)، و`name.txt` و`subtitle.txt` (الإسم والعنوان الفرعي بالعربي)، و`name_en.txt` و`subtitle_en.txt` (بالإنجليزي).
 
 ## App Privacy (بتتعبّى يدويًا في App Store Connect)
 Data collection: **Yes**. ولا نوع منهم مربوط بالهوية (Not linked)، وولا واحد للتتبع (No tracking).

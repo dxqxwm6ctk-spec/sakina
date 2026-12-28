@@ -378,7 +378,7 @@ class _A4 extends StatelessWidget {
             );
           }),
         const Spacer(),
-        Text(tr('سَكِينة'), style: TextStyle(fontFamily: kAmiri, fontSize: 10, fontWeight: FontWeight.w700, color: gold)),
+        Text(tr('مصحف يقين'), style: TextStyle(fontFamily: kAmiri, fontSize: 10, fontWeight: FontWeight.w700, color: gold)),
       ]),
     );
   }

@@ -241,7 +241,7 @@ Future<void> shareAyahImage(BuildContext context, Ayah a) async {
               const SizedBox(height: 14),
               Text(tr('سورة {0} · {1}', [Quran.I.surah(a.surah).name, ar(a.number)]), style: sans(12, color: t.muted)),
               const SizedBox(height: 18),
-              Text(tr('سَكِينة'), style: amiri(16, color: t.gold)),
+              Text(tr('مصحف يقين'), style: amiri(16, color: t.gold)),
             ]),
           ),
         )),
