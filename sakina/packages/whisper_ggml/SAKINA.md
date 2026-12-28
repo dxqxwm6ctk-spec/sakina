@@ -16,3 +16,5 @@ are the same in `android/src/whisper/main.cpp` (also used by Windows) and
 
 Do not lower `STREAM_CTX_MIN` or `STREAM_CTX_MARGIN` without measuring: smaller
 values made the Quran model repeat phrases on half-heard words.
+* FFmpeg is not bundled (it was ~7 MB of the download): `transcribe` takes only a
+  16 kHz 16-bit PCM WAV, and other files are refused instead of converted.

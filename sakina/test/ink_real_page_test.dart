@@ -28,7 +28,7 @@ void main() {
     await Quran.load();
     await MushafSource.I.loadBundled();
     // The page's real glyphs, so the lines are measured as on the device.
-    await (FontLoader('QCF2_$pageNo')..addFont(rootBundle.load('assets/mushaf/p$pageNo.ttf'))).load();
+    await MushafSource.I.ensureFont(pageNo);
     app = AppState();
   });
 

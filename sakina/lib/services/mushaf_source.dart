@@ -1,6 +1,7 @@
 import 'dart:convert';
 import 'dart:math' as math;
 
+import 'package:archive/archive.dart' show XZDecoder;
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
@@ -62,7 +63,8 @@ class MushafSource extends ChangeNotifier {
   final Set<String> _fonts = {};
 
   /// QCF v2 word layout shipped with the app (assets/mushaf/layout.json), page → line → words.
-  /// Its page fonts are declared in pubspec as «QCF2_N», so pages render at once.
+  /// Its page fonts ship xz-packed twenty pages to a file (assets/mushaf/fonts, made
+  /// by ci/pack_mushaf_fonts.py) and are registered as «QCF2_N» once unpacked.
   Map<String, dynamic>? _bundled;
   bool get bundled => _bundled != null;
 
@@ -76,6 +78,7 @@ class MushafSource extends ChangeNotifier {
     try {
       final text = await rootBundle.loadString('assets/mushaf/layout.json');
       _bundled = await compute((String t) => jsonDecode(t) as Map<String, dynamic>, text);
+      _fontIndex = (jsonDecode(await rootBundle.loadString('assets/mushaf/fonts/index.json')) as Map<String, dynamic>)['pages'] as Map<String, dynamic>;
       downloaded = 604;
     } catch (_) {
       _bundled = null;
@@ -180,6 +183,43 @@ class MushafSource extends ChangeNotifier {
     return _qcf1[p] = _decode(p, {'lines': lines}, fam);
   }
 
+  // ------------------------------------------------------------- packed page fonts
+
+  /// Page → [run, offset, length] in the packed fonts.
+  Map<String, dynamic>? _fontIndex;
+  final Map<int, Future<void>> _runs = {};
+
+  /// The bundled page's font is registered (always true for other sources).
+  bool fontReady(int p) => _fontIndex == null || Quran.edition == 1 || _fonts.contains('QCF2_$p');
+
+  /// Unpacks the run of twenty pages holding page [p]'s font, once.
+  Future<void> ensureFont(int p) {
+    if (fontReady(p)) return SynchronousFuture(null);
+    final at = _fontIndex!['$p'] as List?;
+    if (at == null) return SynchronousFuture(null);
+    final run = at[0] as int;
+    return _runs[run] ??= _unpackRun(run).catchError((Object e) {
+      debugPrint('page fonts run $run unreadable: $e');
+      _runs.remove(run);
+    });
+  }
+
+  Future<void> _unpackRun(int run) async {
+    final packed = await rootBundle.load('assets/mushaf/fonts/q${run.toString().padLeft(2, '0')}.xz');
+    final bytes = await compute(_unxz, Uint8List.sublistView(packed));
+    for (final e in _fontIndex!.entries) {
+      final at = e.value as List;
+      if (at[0] != run) continue;
+      final fam = 'QCF2_${e.key}';
+      if (_fonts.contains(fam)) continue;
+      await (FontLoader(fam)..addFont(Future.value(ByteData.sublistView(bytes, at[1] as int, (at[1] as int) + (at[2] as int))))).load();
+      _fonts.add(fam);
+    }
+    notifyListeners();
+  }
+
+  static Uint8List _unxz(Uint8List b) => Uint8List.fromList(XZDecoder().decodeBytes(b));
+
   PageLayout? _fromBundle(int p) {
     if (Quran.edition == 1) return _qcf1[p];
     final lines = _bundled?['$p'];
@@ -187,23 +227,34 @@ class MushafSource extends ChangeNotifier {
     return _qcf[p] ??= _decode(p, {'lines': lines}, 'QCF2_$p');
   }
 
-  /// The page to show: the bundled King Fahd page, else the Hafs-font layout.
+  /// The page's layout: the bundled King Fahd page, else the Hafs-font layout.
+  /// (To draw a bundled page its font must be ready: see [cached] and [load].)
   PageLayout page(int p) {
     final b = _fromBundle(p);
     if (b != null) return b;
     // 1405 pages not loaded yet stay blank for a moment (the Hafs layout follows 1422 pagination).
     if (Quran.edition == 1) return PageLayout(p, const []);
-    return _pages[p] ??= PageLayout(p, _withHeaders(p, _balance(p)));
+    return hafsPage(p);
   }
 
-  /// The QCF page if it is already loaded in memory.
-  PageLayout? cached(int p) => _fromBundle(p) ?? _qcf[p];
+  /// The page in the Uthmanic Hafs font, always drawable.
+  PageLayout hafsPage(int p) => _pages[p] ??= PageLayout(p, _withHeaders(p, _balance(p)));
+
+  /// The QCF page if it can be drawn now (in memory, its font registered).
+  PageLayout? cached(int p) {
+    if (!fontReady(p)) {
+      ensureFont(p).ignore();
+      return null;
+    }
+    return _fromBundle(p) ?? _qcf[p];
+  }
 
   /// The QCF page from disk, or null if it is not downloaded yet.
   Future<PageLayout?> load(int p) {
     final c = cached(p);
     if (c != null) return SynchronousFuture(c);
     if (Quran.edition == 1) return _pending[-p] ??= _loadV1(p).whenComplete(() => _pending.remove(-p));
+    if (_fontIndex != null) return _pending[p] ??= ensureFont(p).then((_) => fontReady(p) ? _fromBundle(p) : null).whenComplete(() => _pending.remove(p));
     return _pending[p] ??= _fromDisk(p).whenComplete(() => _pending.remove(p));
   }
 

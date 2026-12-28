@@ -6,9 +6,9 @@ import 'package:universal_io/io.dart';
 /// Whether whisper.cpp's own WAV reader takes [file] as it is: a 16 kHz,
 /// 16-bit PCM WAV, mono or stereo, whose data chunk fits in the file.
 ///
-/// Anything else goes through FFmpeg first, including a WAV whose header
-/// the recorder never finished (a data size of 0 or past the end of the
-/// file), which FFmpeg reads but whisper.cpp would take as empty.
+/// Anything else is refused (sakina: FFmpeg is not bundled), including a WAV
+/// whose header the recorder never finished (a data size of 0 or past the end
+/// of the file), which whisper.cpp would take as empty.
 Future<bool> isWhisperWav(File file) async {
   RandomAccessFile? wav;
   try {

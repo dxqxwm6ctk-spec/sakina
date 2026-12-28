@@ -123,7 +123,7 @@ class _ZoomPage extends StatefulWidget {
 }
 
 class _ZoomPageState extends State<_ZoomPage> {
-  late PageLayout layout = MushafSource.I.cached(widget.page) ?? MushafSource.I.page(widget.page);
+  late PageLayout layout = MushafSource.I.cached(widget.page) ?? MushafSource.I.hafsPage(widget.page);
 
   @override
   void initState() {

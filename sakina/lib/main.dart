@@ -84,6 +84,8 @@ class _SakinaAppState extends State<SakinaApp> with WidgetsBindingObserver {
     Notify.reschedule(app, prayer).ignore();
     Push.init(announcements: app.announcements).ignore();
     // First launch: fetch the King Fahd Complex page fonts once and keep them on the device.
+    // The page the reader left off on: its run of fonts unpacks before the Mushaf opens.
+    MushafSource.I.ensureFont(app.page).ignore();
     WidgetsBinding.instance.addPostFrameCallback((_) => MushafSource.I.ensureDownloaded(around: app.page).ignore());
     WidgetsSync.update(app, prayer, force: true).ignore();
     // Home-screen widgets follow the app a few seconds after it settles (not on every page turn).

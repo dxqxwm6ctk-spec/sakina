@@ -24,6 +24,11 @@ typedef AyahCallback = void Function(Ayah ayah);
 /// building it later, mid-swipe, is cheap. Run while the app is idle.
 void warmMushafPage(int p) {
   if (p < 1 || p > 604) return;
+  // Measuring before the page's font is registered would cache wrong widths.
+  if (!MushafSource.I.fontReady(p)) {
+    MushafSource.I.ensureFont(p).ignore();
+    return;
+  }
   final l = MushafSource.I.page(p);
   final fam = l.fontFamily ?? kUthmani;
   for (final line in l.lines) {
@@ -98,14 +103,16 @@ class _MushafPageState extends State<MushafPage> {
     layout = src.cached(p);
     _fallback?.cancel();
     if (layout != null) return;
-    _fallback = Timer(const Duration(milliseconds: 180), () {
-      if (mounted && layout == null) setState(() => layout = src.page(p));
+    // A bundled page waits for its font to unpack (a fraction of a second, once per
+    // run of twenty pages) rather than flash the Hafs layout.
+    _fallback = Timer(Duration(milliseconds: src.bundled ? 1500 : 180), () {
+      if (mounted && layout == null) setState(() => layout = src.cached(p) ?? src.hafsPage(p));
     });
     src.prioritize(p);
     src.load(p).then((l) {
       if (!mounted || widget.page != p) return;
       _fallback?.cancel();
-      setState(() => layout = l ?? layout ?? src.page(p));
+      setState(() => layout = l ?? layout ?? src.hafsPage(p));
     });
   }
 

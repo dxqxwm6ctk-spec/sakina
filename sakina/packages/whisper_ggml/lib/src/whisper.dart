@@ -4,11 +4,9 @@ import 'dart:isolate';
 
 import 'package:ffi/ffi.dart';
 import 'package:flutter/foundation.dart';
-import 'package:path_provider/path_provider.dart';
 import 'package:universal_io/io.dart';
 import 'package:whisper_ggml/src/android_lib.dart';
 import 'package:whisper_ggml/src/models/whisper_model.dart';
-import 'package:whisper_ggml/src/whisper_audio_convert.dart';
 
 import 'models/requests/release_model_request.dart';
 import 'models/requests/transcribe_request.dart';
@@ -94,23 +92,11 @@ class Whisper {
         onProgress == null
             ? null
             : NativeCallable<Void Function(Int32)>.listener(onProgress);
-    Directory? workDir;
     try {
-      String audio = transcribeRequest.audio;
+      final String audio = transcribeRequest.audio;
+      // sakina: no FFmpeg to convert other formats (see whisper_audio_convert.dart).
       if (!await isWhisperWav(File(audio))) {
-        // The WAV goes in a private temp folder, never next to the input:
-        // the input's folder may be read-only or already hold a file of that
-        // name.
-        workDir = await (await getTemporaryDirectory()).createTemp(
-          'whisper_ggml_',
-        );
-        final File? converted = await WhisperAudioConvert(
-          audioInput: File(audio),
-          audioOutput: File(
-            '${workDir.path}${Platform.pathSeparator}audio.wav',
-          ),
-        ).convert();
-        audio = converted?.path ?? audio;
+        throw ArgumentError.value(audio, 'audio', 'must be a 16 kHz 16-bit PCM WAV');
       }
 
       final Map<String, dynamic> result = await _request(
@@ -130,13 +116,6 @@ class Whisper {
       rethrow;
     } finally {
       progressCallable?.close();
-      if (workDir != null) {
-        try {
-          await workDir.delete(recursive: true);
-        } on FileSystemException catch (e) {
-          debugPrint('Could not delete ${workDir.path}: $e');
-        }
-      }
     }
   }
 

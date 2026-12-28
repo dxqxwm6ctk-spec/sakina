@@ -2,7 +2,6 @@ import 'dart:io';
 import 'dart:ui' as ui;
 
 import 'package:flutter/rendering.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
@@ -30,7 +29,7 @@ void main() {
     await initPrefs();
     await Quran.load();
     await MushafSource.I.loadBundled();
-    await (FontLoader('QCF2_$pageNo')..addFont(rootBundle.load('assets/mushaf/p$pageNo.ttf'))).load();
+    await MushafSource.I.ensureFont(pageNo);
     app = AppState();
   });
 
