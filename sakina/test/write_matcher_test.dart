@@ -97,4 +97,21 @@ void main() {
     expect(w.apply(['', '...']), isEmpty);
     expect(w.canUndo, isFalse);
   });
+
+  test('steps count readings, hints and restarts; undo takes one back', () {
+    final w = m();
+    expect(w.steps, 0);
+    w.apply(['فمن خاف']);
+    w.hint();
+    expect(w.steps, 2);
+    w.reset();
+    expect(w.steps, 3);
+    w.undo();
+    expect(w.steps, 2);
+    expect(w.marks[0], WriteMark.right);
+  });
+
+  test('the faint guide text is on by default', () {
+    expect(WriteRecite.I.guide, isTrue);
+  });
 }

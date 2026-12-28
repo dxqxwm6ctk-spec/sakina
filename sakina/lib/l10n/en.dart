@@ -932,4 +932,6 @@ const enStrings = <String, String>{
   'كل مرة تتمّ فيها الذكر تُعدّ وحدها': 'Each time you finish the dhikr, it counts by itself',
   'سمعت: {0}': 'Heard: {0}',
   'قل الذكر بصوتك فيفهمه ويعدّه، على جهازك': 'Say the dhikr aloud: it understands and counts it, on your device',
+  'إخفاء النص': 'Hide the text',
+  'إظهار النص خافتاً': 'Show the text faintly',
 };

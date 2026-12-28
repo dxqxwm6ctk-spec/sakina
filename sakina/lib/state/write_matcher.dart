@@ -34,6 +34,10 @@ class WriteMatcher {
 
   bool get done => cursor >= words.length;
   bool get canUndo => _history.isNotEmpty;
+
+  /// Steps taken so far (each reading, hint or restart is one; undo takes one back).
+  int get steps => _dropped + _history.length;
+  int _dropped = 0;
   int get right => marks.values.where((m) => m == WriteMark.right).length;
   int get wrong => marks.values.where((m) => m == WriteMark.wrong).length;
 
@@ -118,6 +122,9 @@ class WriteMatcher {
 
   void _remember() {
     _history.add((cursor, Map.of(marks)));
-    if (_history.length > 80) _history.removeAt(0);
+    if (_history.length > 80) {
+      _history.removeAt(0);
+      _dropped++;
+    }
   }
 }

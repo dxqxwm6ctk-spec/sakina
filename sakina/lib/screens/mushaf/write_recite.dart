@@ -8,6 +8,7 @@ import '../../data/quran.dart';
 import '../../l10n/tr.dart';
 import '../../services/handwriting_stub.dart' if (dart.library.ffi) '../../services/handwriting_io.dart';
 import '../../services/mushaf_source.dart';
+import '../../state/app_state.dart' show prefs;
 import '../../state/write_matcher.dart';
 import '../../theme/tokens.dart';
 import '../../util/arabic.dart';
@@ -16,10 +17,11 @@ import 'mushaf_overlay.dart' show GlassBox, glassInk, glassMuted, glassGold;
 
 export '../../state/write_matcher.dart' show WriteMark, WriteMatcher;
 
-/// «التسميع بالكتابة»: the page's text fades, the reader writes the ayat from
-/// memory with the pencil, and each word written turns into the printed word:
-/// bright when right, red when wrong. The handwriting is read on the device and
-/// is not kept; only this session's progress on each page is.
+/// «التسميع بالكتابة»: the reader writes the ayat with the pencil over the page,
+/// its text shown faintly as a guide or hidden to write from memory. A word
+/// written right stays in the reader's own hand; one written wrong is replaced
+/// by the printed word in red. The handwriting is read on the device and kept
+/// only for this session.
 class WriteRecite extends ChangeNotifier {
   WriteRecite._() {
     PageInk.I.addListener(() {
@@ -45,6 +47,15 @@ class WriteRecite extends ChangeNotifier {
   /// A reading is under way.
   bool busy = false;
 
+  /// The page's text shows faintly under the writing (off: write from memory).
+  bool guide = prefs.getBool('writeGuide') ?? true;
+
+  void toggleGuide() {
+    guide = !guide;
+    prefs.setBool('writeGuide', guide);
+    notifyListeners();
+  }
+
   /// Starts the test (with writing mode, which takes the pencil's strokes).
   void start() {
     on = true;
@@ -61,6 +72,7 @@ class WriteRecite extends ChangeNotifier {
     _pending.clear();
     _inFlight.clear();
     _pages.clear();
+    _kept.clear();
     note = null;
     if (PageInk.I.active) PageInk.I.setActive(false);
     notifyListeners();
@@ -145,6 +157,25 @@ class WriteRecite extends ChangeNotifier {
   /// Strokes to paint over [page] until they are read.
   Iterable<List<(double, double, int)>> strokesOn(int page) => _pendingPage == page ? [..._inFlight, ..._pending] : const [];
 
+  /// Handwriting read as right words, kept on its page: the strokes, the words
+  /// they wrote, and the matcher's step when they were read (undo takes them back).
+  final Map<int, List<({List<List<(double, double, int)>> strokes, Set<int> words, int step})>> _kept = {};
+
+  bool _shown(int page, ({List<List<(double, double, int)>> strokes, Set<int> words, int step}) k) {
+    final m = matcher(page);
+    // Hidden while its words are not marked right (the page restarted), back on undo.
+    return m != null && k.step <= m.steps && k.words.any((i) => m.marks[i] == WriteMark.right);
+  }
+
+  /// The reader's handwriting kept on [page].
+  Iterable<List<(double, double, int)>> keptOn(int page) => [
+        for (final k in _kept[page] ?? const <({List<List<(double, double, int)>> strokes, Set<int> words, int step})>[])
+          if (_shown(page, k)) ...k.strokes,
+      ];
+
+  /// Word [index] of [page] stands in the reader's handwriting.
+  bool handwritten(int page, int index) => (_kept[page] ?? const []).any((k) => k.words.contains(index) && _shown(page, k));
+
   /// The pause after the last stroke before the writing is read.
   static const pause = Duration(milliseconds: 900);
 
@@ -176,6 +207,7 @@ class WriteRecite extends ChangeNotifier {
     busy = true;
     _inFlight.addAll(_pending);
     _pending.clear();
+    final batch = List.of(_inFlight);
     // The words just before help the recogniser read the next ones.
     final before = [for (var i = math.max(0, m.cursor - 3); i < m.cursor; i++) m.words[i].plainNorm].join(' ');
     final readings = await _engine.recognize(
@@ -187,6 +219,9 @@ class WriteRecite extends ChangeNotifier {
     if (!on) return;
     if (_pendingPage == page) {
       final got = m.apply(readings);
+      final rights = {for (final e in got.entries) if (e.value == WriteMark.right) e.key};
+      // Words written right stay in the reader's hand; all wrong, the writing goes.
+      if (rights.isNotEmpty) (_kept[page] ??= []).add((strokes: batch, words: rights, step: m.steps));
       if (got.isEmpty) {
         _say(tr('لم أتمكن من قراءة الكتابة؛ اكتبها بوضوح أكبر'), error: true);
       } else {
@@ -208,7 +243,9 @@ class WriteRecite extends ChangeNotifier {
   }
 
   void undo(int page) {
-    matcher(page)?.undo();
+    final m = matcher(page);
+    m?.undo();
+    if (m != null) _kept[page]?.removeWhere((k) => k.step > m.steps);
     notifyListeners();
   }
 
@@ -227,7 +264,8 @@ class _PageWords {
   final WriteMatcher matcher;
 }
 
-/// Paints the handwriting waiting to be read, in the page's ink.
+/// Paints the reader's handwriting: kept words in the page's ink, writing not
+/// read yet lighter, so a word visibly settles once it is read right.
 class WriteRecitePainter extends CustomPainter {
   WriteRecitePainter(this.page, this.color, this.width) : super(repaint: WriteRecite.I);
   final int page;
@@ -239,13 +277,18 @@ class WriteRecitePainter extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
     final width = this.width();
+    _draw(canvas, WriteRecite.I.keptOn(page), color, width);
+    _draw(canvas, WriteRecite.I.strokesOn(page), color.withValues(alpha: .45), width);
+  }
+
+  static void _draw(Canvas canvas, Iterable<List<(double, double, int)>> strokes, Color color, double width) {
     final p = Paint()
       ..color = color
       ..style = PaintingStyle.stroke
       ..strokeWidth = width
       ..strokeCap = StrokeCap.round
       ..strokeJoin = StrokeJoin.round;
-    for (final s in WriteRecite.I.strokesOn(page)) {
+    for (final s in strokes) {
       if (s.length == 1) {
         canvas.drawCircle(Offset(s[0].$1, s[0].$2), width / 2, Paint()..color = color);
         continue;
@@ -344,13 +387,14 @@ class WriteReciteToolbar extends StatelessWidget {
               btn(Icons.check_rounded, tr('تم'), r.stop),
               _sep(context),
               ConstrainedBox(
-                constraints: BoxConstraints(minWidth: 90, maxWidth: math.max(120, screen - 24 - 12 - bw * 4 - 30)),
+                constraints: BoxConstraints(minWidth: 80, maxWidth: math.max(110, screen - 24 - 12 - bw * 5 - 30)),
                 child: Padding(
                   padding: const EdgeInsets.symmetric(horizontal: 6),
                   child: Center(widthFactor: 1, child: status),
                 ),
               ),
               _sep(context),
+              btn(r.guide ? Icons.visibility_rounded : Icons.visibility_off_rounded, r.guide ? tr('إخفاء النص') : tr('إظهار النص خافتاً'), r.toggleGuide),
               btn(Icons.lightbulb_outline_rounded, tr('تلميح: أظهر الكلمة التالية'), m == null || m.done ? null : () => r.hint(page)),
               btn(Icons.undo_rounded, tr('تراجع'), m != null && m.canUndo ? () => r.undo(page) : null),
               btn(Icons.restart_alt_rounded, tr('إعادة الصفحة'), m != null && m.cursor > 0 ? () => r.restart(page) : null),

@@ -239,14 +239,16 @@ class _MushafPageState extends State<MushafPage> {
     _recite = WriteRecite.I.matcher(widget.page);
   }
 
-  /// A word's colour while reciting in writing: faded until written, then the
-  /// page's ink when right, gold when given as a hint, red when wrong.
+  /// A word's colour while reciting in writing: faint (or hidden, writing from
+  /// memory) until written; a word written right stays in the reader's own hand
+  /// over the faint print; gold when given as a hint, red when wrong.
   Color _reciteInk(MWord w, Sk t) {
     final i = _reciteIndex[w];
     final m = i == null ? null : _recite?.marks[i];
+    final faint = WriteRecite.I.guide ? t.ink.withValues(alpha: .16) : Colors.transparent;
     return switch (m) {
-      null => t.ink.withValues(alpha: .16),
-      WriteMark.right => t.ink,
+      null => faint,
+      WriteMark.right => WriteRecite.I.handwritten(widget.page, i!) ? faint : t.ink,
       WriteMark.hinted => t.mushafGold,
       WriteMark.wrong => const Color(0xFFE5675F),
     };
