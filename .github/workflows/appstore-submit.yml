@@ -1,0 +1,50 @@
+name: iOS · Submit an uploaded build
+# Sends a build already uploaded (e.g. by testflight.yml) to App Review, without building
+# again. With "replace", a submission of the same version already waiting for or in review
+# is withdrawn first and the new build takes its place (the review starts over).
+on:
+  workflow_dispatch:
+    inputs:
+      build_name:
+        description: 'Version, e.g. 1.0.5'
+        required: true
+      build_number:
+        description: 'Build number, e.g. 20261228.0025'
+        required: true
+      replace:
+        description: 'Withdraw the submission already in review and send this build instead'
+        type: boolean
+        default: true
+      release:
+        description: 'After approval'
+        type: choice
+        options: [manual, after_approval]
+        default: manual
+concurrency:
+  group: ios-upload
+  cancel-in-progress: false
+defaults:
+  run:
+    working-directory: sakina
+jobs:
+  submit:
+    name: Attach build & submit for review
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: '3.12' }
+      - run: pip install "pyjwt[crypto]" requests
+      - name: Submit to App Review
+        env:
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+          ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
+          BUNDLE_ID: ${{ vars.IOS_BUNDLE_ID }}
+          BUILD_NAME: ${{ inputs.build_name }}
+          BUILD_NUMBER: ${{ inputs.build_number }}
+          CANCEL_REVIEW: ${{ inputs.replace }}
+          RELEASE: ${{ inputs.release }}
+          SUBMIT: 'true'
+        run: python ci/asc_submit.py

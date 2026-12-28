@@ -87,6 +87,30 @@ def main() -> int:
             "type": "builds", "id": build["id"], "attributes": {"usesNonExemptEncryption": False}}})
     print("Build processed.")
 
+    # Swapping the build of a version already sent: withdraw that submission first,
+    # then wait until the version can be edited again (Apple takes a moment).
+    if os.environ.get("CANCEL_REVIEW") == "true":
+        active = call("GET", "/reviewSubmissions", params={
+            "filter[app]": app_id, "filter[platform]": "IOS",
+            "filter[state]": "WAITING_FOR_REVIEW,IN_REVIEW,UNRESOLVED_ISSUES"})["data"]
+        for sub in active:
+            call("PATCH", f"/reviewSubmissions/{sub['id']}", json={"data": {
+                "type": "reviewSubmissions", "id": sub["id"], "attributes": {"canceled": True}}})
+            print(f"Withdrew the earlier submission ({sub['attributes'].get('state')}) from review.")
+        for _ in range(45):
+            busy = call("GET", "/reviewSubmissions", params={
+                "filter[app]": app_id, "filter[platform]": "IOS",
+                "filter[state]": "WAITING_FOR_REVIEW,IN_REVIEW,CANCELING"})["data"]
+            vs = call("GET", f"/apps/{app_id}/appStoreVersions", params={"filter[platform]": "IOS", "limit": 50})["data"]
+            st = next((v["attributes"]["appStoreState"] for v in vs if v["attributes"]["versionString"] == version), None)
+            if not busy and (st is None or st in EDITABLE):
+                break
+            print(f"  version {version}: {st}; submissions still open: {len(busy)} — checking again in 20 s")
+            time.sleep(20)
+        else:
+            print("::error::The earlier submission is still being withdrawn. Run this again in a few minutes.")
+            return 1
+
     # 2. The App Store version: reuse the one being prepared, or create it.
     versions = call("GET", f"/apps/{app_id}/appStoreVersions", params={"filter[platform]": "IOS", "limit": 50})["data"]
     same = [v for v in versions if v["attributes"]["versionString"] == version]
