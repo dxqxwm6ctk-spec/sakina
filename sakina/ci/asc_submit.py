@@ -111,6 +111,22 @@ def main() -> int:
             print("::error::The earlier submission is still being withdrawn. Run this again in a few minutes.")
             return 1
 
+    # An approved version waiting for a manual release blocks a new version: publish it first.
+    if os.environ.get("RELEASE_PENDING") == "true":
+        vs = call("GET", f"/apps/{app_id}/appStoreVersions", params={"filter[platform]": "IOS", "limit": 50})["data"]
+        for v in vs:
+            if v["attributes"]["appStoreState"] == "PENDING_DEVELOPER_RELEASE":
+                call("POST", "/appStoreVersionReleaseRequests", json={"data": {
+                    "type": "appStoreVersionReleaseRequests",
+                    "relationships": {"appStoreVersion": {"data": {"type": "appStoreVersions", "id": v["id"]}}}}})
+                print(f"Released {v['attributes']['versionString']} to the App Store.")
+                for _ in range(45):
+                    cur = call("GET", f"/appStoreVersions/{v['id']}")["data"]["attributes"]["appStoreState"]
+                    if cur != "PENDING_DEVELOPER_RELEASE":
+                        print(f"  {v['attributes']['versionString']} is now {cur}.")
+                        break
+                    time.sleep(20)
+
     # 2. The App Store version: reuse the one being prepared, or create it.
     versions = call("GET", f"/apps/{app_id}/appStoreVersions", params={"filter[platform]": "IOS", "limit": 50})["data"]
     same = [v for v in versions if v["attributes"]["versionString"] == version]

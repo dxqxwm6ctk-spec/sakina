@@ -15,6 +15,10 @@ on:
         description: 'Withdraw the submission already in review and send this build instead'
         type: boolean
         default: true
+      release_pending:
+        description: 'First publish a version that Apple approved and is waiting for manual release'
+        type: boolean
+        default: false
       release:
         description: 'After approval'
         type: choice
@@ -46,5 +50,6 @@ jobs:
           BUILD_NUMBER: ${{ inputs.build_number }}
           CANCEL_REVIEW: ${{ inputs.replace }}
           RELEASE: ${{ inputs.release }}
+          RELEASE_PENDING: ${{ inputs.release_pending }}
           SUBMIT: 'true'
         run: python ci/asc_submit.py
