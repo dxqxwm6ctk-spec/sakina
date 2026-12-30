@@ -1,0 +1,39 @@
+name: iOS · Store screenshots
+# download: saves the version's screenshots as an artifact.
+# upload: takes the screenshots from the branch's sakina/store/ios/screens/ folder and puts them on the
+# version (withdrawing it from review first if needed). Submit again with appstore-submit.yml.
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: 'Version, e.g. 1.0.6'
+        required: true
+      mode:
+        type: choice
+        options: [download, upload]
+        default: download
+defaults:
+  run:
+    working-directory: sakina
+jobs:
+  screens:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: '3.12' }
+      - run: pip install "pyjwt[crypto]" requests
+      - if: inputs.mode == 'upload'
+        run: cp -r store/ios/screens screens
+      - env:
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+          ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
+          BUNDLE_ID: ${{ vars.IOS_BUNDLE_ID }}
+          VERSION: ${{ inputs.version }}
+          MODE: ${{ inputs.mode }}
+        run: python ci/asc_screens.py
+      - if: inputs.mode == 'download'
+        uses: actions/upload-artifact@v4
+        with: { name: screens, path: sakina/screens }
