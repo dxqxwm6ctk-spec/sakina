@@ -15,6 +15,8 @@ on:
 defaults:
   run:
     working-directory: sakina
+permissions:
+  contents: write
 jobs:
   screens:
     runs-on: ubuntu-latest
@@ -35,5 +37,8 @@ jobs:
           MODE: ${{ inputs.mode }}
         run: python ci/asc_screens.py
       - if: inputs.mode == 'download'
-        uses: actions/upload-artifact@v4
-        with: { name: screens, path: sakina/screens }
+        run: |
+          cd screens
+          git init -q -b store-screens && git add -A
+          git -c user.name=ci -c user.email=ci@localhost commit -qm "Screenshots of ${{ inputs.version }}"
+          git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" store-screens
